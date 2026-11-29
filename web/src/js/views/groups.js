@@ -14,7 +14,11 @@ export function groupLink(app, group, compact = false) {
   if (compact) {
     return h('a.group-chip', { href }, `${group.name} `, h('span.muted.small', String(total)));
   }
-  const cover = group.species.find((s) => app.catalog.picture(s));
+  // Cover picture: the group's most often seen bird (clearest, most familiar photo), else its first.
+  const pictured = group.species.filter((s) => app.catalog.picture(s));
+  const members = new Set(pictured.map((s) => s.ebirdCode));
+  const cover = app.catalog.common.find((s) => members.has(s.ebirdCode))
+    ?? pictured.find((s) => app.catalog.rarity.get(s.ebirdCode) === 1) ?? pictured[0];
   return h('a.species-row.group-row', { href, 'aria-label': `${group.name}, ${have} of ${total} collected` },
     h('div.row-img', speciesImage(app.catalog.picture(cover), group.name, 'thumb')),
     h('div.row-text',
