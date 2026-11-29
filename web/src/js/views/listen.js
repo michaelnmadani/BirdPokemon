@@ -2,7 +2,7 @@
 // with BirdNET and list the birds heard, ready to log as sightings.
 import { MODEL_MB, Listener, SoundID, decodeFile, isAvailable, isDownloaded } from '../soundid.js';
 import { addToTally, detections, rankTally, windows } from '../soundid-core.js';
-import { backButton, h, speciesImage, toast } from '../ui.js';
+import { backButton, h, icon, speciesImage, toast } from '../ui.js';
 import { beginSoundSighting } from './capture.js';
 
 let engine = null;        // loaded once per page session
@@ -160,7 +160,7 @@ function render(app, state, rerender) {
 
   const listenButton = state.mode === 'listening'
     ? h('button.btn.danger.wide', { type: 'button', onclick: () => { stopListening(state); rerender(); } }, '■ Stop listening')
-    : h('button.btn.primary.wide', { type: 'button', disabled: busy, onclick: () => startListening(app, state, rerender) }, '🎙 Start listening');
+    : h('button.btn.primary.wide', { type: 'button', disabled: busy, onclick: () => startListening(app, state, rerender) }, icon('mic'), 'Start listening');
 
   return [
     header,

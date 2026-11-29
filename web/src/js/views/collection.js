@@ -1,7 +1,7 @@
 import { REGIONS, emptyCriteria, matches } from '../model.js';
 import { READ_ONLY } from '../mode.js';
 import { GRID_SIZES, GROUPINGS, sections } from '../sections.js';
-import { h, sightingPicture, speciesImage } from '../ui.js';
+import { h, icon, sightingPicture, speciesImage } from '../ui.js';
 import { filterBar } from './filters.js';
 
 const SHOW = [
@@ -107,8 +107,8 @@ export function collectionView(app) {
     h('header.top',
       h('h1', 'Collection'),
       READ_ONLY
-        ? h('a.iconbtn', { href: '#/credits', 'aria-label': 'Credits' }, 'ⓘ')
-        : h('a.iconbtn', { href: '#/settings', 'aria-label': 'Settings' }, '⚙︎'),
+        ? h('a.iconbtn', { href: '#/credits', 'aria-label': 'Credits' }, icon('info'))
+        : h('a.iconbtn', { href: '#/settings', 'aria-label': 'Settings' }, icon('gear')),
     ),
     READ_ONLY ? h('p.muted.small.showcase-note', 'A read-only look at a Down Under Bird Collector collection'
       + (store.exportedAt ? `, updated ${new Date(store.exportedAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })}.` : '.')) : null,
@@ -129,7 +129,6 @@ export function collectionView(app) {
 function sectionHeader(section, store) {
   const have = section.species.filter((s) => store.isCollected(s.ebirdCode)).length;
   return h('h2.section-head',
-    section.emoji ? h('span', { 'aria-hidden': 'true' }, section.emoji) : null,
     section.swatch ? h('span.swatch', { style: { background: section.swatch }, 'aria-hidden': 'true' }) : null,
     h('span.section-title', section.title),
     h('span.muted.small', `${have} / ${section.species.length}`));

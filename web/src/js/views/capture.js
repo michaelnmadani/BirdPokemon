@@ -4,18 +4,9 @@ import { readExif } from '../exif.js';
 import { identifyPhoto } from '../photoid.js';
 import { processPhoto } from '../images.js';
 import { REGIONS, emptyCriteria, matches } from '../model.js';
-import { formatCoord, formatDate, h, speciesImage, toast } from '../ui.js';
+import { formatCoord, formatDate, h, icon, speciesImage, toast } from '../ui.js';
 import { speciesRow } from './guide.js';
 
-function icon(name) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('class', 'icon');
-  svg.setAttribute('aria-hidden', 'true');
-  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-  use.setAttribute('href', `icons/sprite.svg#${name}`);
-  svg.append(use);
-  return svg;
-}
 
 function freshState() {
   return {
@@ -130,14 +121,14 @@ function startStep(app, state, rerender) {
   return [
     h('header.top', h('h1', 'Capture')),
     h('div.hero-cta',
-      h('div.big-icon', { 'aria-hidden': 'true' }, '📷'),
+      h('div.big-icon', icon('camera')),
       h('h2', 'Spot a bird?'),
       h('p.muted', 'Photograph it to add it to your collection — or just log it.'),
       h('label.btn.primary.wide.tall', { for: 'camera-input' }, icon('camera'), 'Take photo'), cameraInput,
       h('label.btn.wide', { for: 'library-input' }, 'Choose from photos'), libraryInput,
       h('p.or', 'No photo?'),
       h('div.pair',
-        h('a.btn', { href: '#/listen' }, '🎙 Identify by sound'),
+        h('a.btn', { href: '#/listen' }, icon('mic'), 'Identify by sound'),
         h('button.btn', { type: 'button', onclick: withoutPhoto }, 'Log without a photo')),
       h('p.muted.small', `${have} of ${species.length} ${REGIONS[app.region]?.name ?? ''} species collected`),
     ),
@@ -293,7 +284,7 @@ function confirmStep(app, state, rerender) {
     h('div.form',
       h('div.field', h('span.label', 'Species'),
         h('strong', s.commonName), h('em.muted.small', s.scientificName),
-        h(`span.pill${isNew ? '.accent' : ''}`, isNew ? '✨ New for your collection!' : 'Already in your collection')),
+        h(`span.pill${isNew ? '.accent' : ''}`, isNew ? 'New for your collection!' : 'Already in your collection')),
       h('label.field', h('span.label', 'When'), when),
       hasPhoto ? null : h('p.muted.small', state.source === 'sound'
         ? `Identified by sound with BirdNET (${Math.round((state.soundConfidence ?? 0) * 100)}% confidence).`
@@ -362,7 +353,7 @@ function locate(state, rerender) {
 
 function celebrate({ title, message }) {
   const dialog = h('dialog.sheet.confirm.celebrate',
-    h('div.big-icon', { 'aria-hidden': 'true' }, '🎉'),
+    h('div.big-icon', icon('star')),
     h('h2', title),
     h('p', message),
     h('div.row.end', h('button.btn.primary', { type: 'button', onclick: () => dialog.close() }, 'Nice!')));

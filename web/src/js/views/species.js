@@ -39,7 +39,7 @@ function groupsBlock(app, code) {
   const groups = app.catalog.groupsFor(app.region).byCode.get(code) ?? [];
   if (!groups.length) return null;
   return h('p.group-links', h('span.muted.small', 'Groups '), groups.map((g) =>
-    h('a.pill', { href: `#/group/${encodeURIComponent(g.id)}` }, g.kind === 'genus' ? `${g.name} (${g.genus})` : `${g.emoji} ${g.name}`)));
+    h('a.pill', { href: `#/group/${encodeURIComponent(g.id)}` }, g.kind === 'genus' ? `${g.name} (${g.genus})` : g.name)));
 }
 
 /** The species picture with its credit; a watercolour can be flipped to the photo it was painted from. */

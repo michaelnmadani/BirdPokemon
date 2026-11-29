@@ -27,7 +27,7 @@ export function baseMap(L, el) {
 }
 
 export function birdIcon(L) {
-  return L.divIcon({ className: 'pin', html: '<span>🐦</span>', iconSize: [32, 32], iconAnchor: [16, 30], popupAnchor: [0, -26] });
+  return L.divIcon({ className: 'pin', html: '<span><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#bird"/></svg></span>', iconSize: [32, 32], iconAnchor: [16, 30], popupAnchor: [0, -26] });
 }
 
 export async function smallMap(el, sighting) {
