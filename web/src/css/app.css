@@ -391,3 +391,30 @@ details.advanced > summary { cursor: pointer; font-weight: 600; font-size: 1.05r
 details.advanced > summary::-webkit-details-marker { display: none; }
 details.advanced > summary::after { content: '›'; font-size: 1.3rem; color: var(--muted); transition: transform .15s; }
 details.advanced[open] > summary::after { transform: rotate(90deg); }
+
+/* Rewards: milestone line, find strips, badges, rarity, bird of the day. */
+.milestone { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; text-decoration: none; color: var(--text); font-size: 0.88rem; }
+.finds { margin: 14px 0 4px; }
+.finds h2 { margin: 0 0 4px; font-size: 1rem; }
+.finds p { margin: 0 0 8px; }
+.find-strip { display: flex; gap: 10px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 8px; scrollbar-width: none; }
+.find-strip::-webkit-scrollbar { display: none; }
+.find { flex: 0 0 84px; display: grid; gap: 4px; text-decoration: none; color: var(--text); text-align: center; }
+.find-img { width: 84px; height: 84px; border-radius: 50%; overflow: hidden; background: var(--surface-2); box-shadow: var(--shadow); }
+.find-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.find .name { font-size: 0.76rem; font-weight: 600; line-height: 1.2; }
+.today { display: flex; align-items: center; gap: 12px; margin: 22px auto 0; max-width: 360px; padding: 10px 12px; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); text-decoration: none; color: var(--text); }
+.today-img { width: 60px; height: 60px; border-radius: 12px; overflow: hidden; background: var(--surface-2); flex: none; }
+.today-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.today-text { display: grid; flex: 1; min-width: 0; text-align: left; }
+.award-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.award { display: flex; align-items: center; gap: 12px; background: var(--surface); border-radius: var(--radius); padding: 10px 12px; }
+.award-mark { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--surface-2); color: var(--muted); font-weight: 700; font-size: 0.85rem; }
+.award.reached .award-mark { background: var(--accent); color: var(--accent-text); }
+.award-text { display: grid; gap: 3px; flex: 1; min-width: 0; text-decoration: none; color: var(--text); }
+.award-text progress { height: 6px; }
+.pill.rarity-1 { background: var(--surface-2); }
+.pill.rarity-2 { background: #dbe7f3; color: #1d4468; }
+.pill.rarity-3 { background: #ecdff5; color: #55307a; }
+.pill.rarity-4 { background: #f6e3c0; color: #7a4a05; }
+.badge-earned { display: inline-block; margin: 4px 0 0; padding: 6px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: 0.9rem; }

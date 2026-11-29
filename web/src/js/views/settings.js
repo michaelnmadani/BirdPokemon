@@ -83,8 +83,11 @@ export function settingsView(app) {
     h('div.card-list',
       h('div.item', h('span', 'Species collected'), h('strong', `${species.filter((s) => app.store.isCollected(s.ebirdCode)).length} of ${species.length}`)),
       h('div.item', h('span', 'Sightings'), h('strong', String(app.store.sightings.length))),
-      h('p.muted.small', 'Your sightings are saved on this device, in this browser only.'),
+      h('p.muted.small', 'Your sightings are saved on this device, in this browser only. Save a backup now and then so you can’t lose them.'),
     ),
+
+    h('h2', 'Backup'),
+    backupCard(app),
 
     multiRegion ? [h('h2', 'Region'), regionCard] : null,
 
@@ -144,6 +147,55 @@ function pictureStyleCard(app) {
   return h('div.card-list',
     group,
     h('p.muted.small', `Watercolours of ${app.catalog.art.size} species, painted from the field guide photos. Species without one show the photo. Your own sightings always show your photos.`));
+}
+
+/** Save every sighting (with photos, places and notes) to a file, and load one back. */
+function backupCard(app) {
+  const save = h('button.btn.wide', { type: 'button' }, 'Save a backup');
+  save.addEventListener('click', async () => {
+    if (!app.store.sightings.length) return toast('There are no sightings to back up yet.');
+    save.disabled = true;
+    try {
+      const data = await app.store.exportBackup();
+      const name = `bird-collection-backup-${data.exportedAt.slice(0, 10)}.json`;
+      const file = new File([JSON.stringify(data)], name, { type: 'application/json' });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Bird collection backup' });
+      } else {
+        const url = URL.createObjectURL(file);
+        const link = h('a', { href: url, download: name });
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+        toast(`Saved ${name} to your downloads.`);
+      }
+    } catch (err) {
+      if (err.name !== 'AbortError') toast(`Couldn’t save a backup: ${err.message}`);
+    }
+    save.disabled = false;
+  });
+
+  const input = h('input.visually-hidden', { type: 'file', accept: 'application/json,.json', id: 'restore-input' });
+  input.addEventListener('change', async () => {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      const { added, skipped } = await app.store.importBackup(JSON.parse(await file.text()));
+      toast(added
+        ? `Restored ${added} sighting${added === 1 ? '' : 's'}${skipped ? ` (${skipped} already here)` : ''}.`
+        : 'Everything in that backup is already here.');
+      app.render();
+    } catch (err) {
+      toast(err instanceof SyntaxError ? 'That file isn’t a bird collection backup.' : `Couldn’t restore: ${err.message}`);
+    }
+  });
+
+  return h('div.card-list',
+    h('p.muted.small', 'A backup is one file with every sighting: photos, places and notes. Keep it somewhere safe (Files, Drive, email). Restoring adds whatever is missing and never deletes anything.'),
+    save,
+    h('label.btn.wide', { for: 'restore-input' }, 'Restore from a backup'), input);
 }
 
 /** Export the collection for the public read-only page (web/showcase in the repo). */

@@ -228,6 +228,7 @@ try {
   await step('Save celebrates a new species', async () => {
     await page.getByRole('button', { name: 'Save sighting' }).click();
     await page.getByText('New species collected!').waitFor();
+    await page.getByText('Badge earned: First find').waitFor();
     await page.getByRole('button', { name: 'Nice!' }).click();
     await page.getByText(/1 of 500 Australia species collected/).waitFor();
   });
@@ -405,6 +406,41 @@ try {
     await page.getByRole('link', { name: 'Settings' }).click();
     await page.getByText('Ready to use offline').waitFor();
     if (existsSync(resolve(root, 'dist/models/birdnet'))) await page.getByText('Downloaded — works offline').waitFor();
+  });
+
+  await step('A backup restores every sighting after they are deleted', async () => {
+    const before = await page.evaluate(() => window.dubc.store.sightings.length);
+    assert.ok(before >= 2);
+    const result = await page.evaluate(async () => {
+      const { store } = window.dubc;
+      const backup = JSON.parse(JSON.stringify(await store.exportBackup()));
+      const again = await store.importBackup(backup);          // nothing new: all skipped
+      await store.deleteAll();
+      const emptied = store.sightings.length;
+      const restored = await store.importBackup(backup);
+      const photo = await store.photoURL(store.sightings.find((s) => s.hasPhoto).id, 'full');
+      const rejected = await store.importBackup({ sightings: [] }).then(() => false, () => true);
+      return { again, emptied, restored, photo: Boolean(photo), rejected, withPlace: backup.sightings.some((s) => s.latitude != null) };
+    });
+    assert.deepEqual(result.again, { added: 0, skipped: before });
+    assert.equal(result.emptied, 0);
+    assert.deepEqual(result.restored, { added: before, skipped: 0 });
+    assert.ok(result.photo, 'photos come back');
+    assert.ok(result.withPlace, 'locations are in the backup');
+    assert.ok(result.rejected, 'other files are refused');
+    await page.goto(`${base}#/settings`);
+    await page.getByRole('button', { name: 'Save a backup' }).waitFor();
+    await page.getByText('Restore from a backup').waitFor();
+  });
+
+  await step('Badges show milestones, rarity and group progress', async () => {
+    await page.goto(`${base}#/collection`);
+    await page.getByRole('link', { name: /more for “Getting started”/ }).click();
+    await page.getByRole('heading', { name: 'Badges' }).waitFor();
+    assert.equal(await page.locator('.award.reached', { hasText: 'First find' }).count(), 1);
+    assert.equal(await page.locator('.award.reached', { hasText: 'Getting started' }).count(), 0);
+    await page.getByRole('heading', { name: 'By rarity' }).waitFor();
+    await page.getByRole('heading', { name: /Bird groups completed \(0 of/ }).waitFor();
   });
 
   await step('Read-only showcase shows an exported collection and nothing can be changed', async () => {

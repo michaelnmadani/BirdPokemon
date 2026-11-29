@@ -4,6 +4,7 @@ import { readExif } from '../exif.js';
 import { identifyPhoto } from '../photoid.js';
 import { processPhoto } from '../images.js';
 import { REGIONS, emptyCriteria, matches } from '../model.js';
+import { RARITY, birdOfTheDay, unlocked } from '../rewards.js';
 import { formatCoord, formatDate, h, icon, speciesImage, toast } from '../ui.js';
 import { speciesRow } from './guide.js';
 
@@ -132,7 +133,22 @@ function startStep(app, state, rerender) {
         h('button.btn', { type: 'button', onclick: withoutPhoto }, 'Log without a photo')),
       h('p.muted.small', `${have} of ${species.length} ${REGIONS[app.region]?.name ?? ''} species collected`),
     ),
+    todaysBird(app, species),
   ];
+}
+
+/** A bird to look for today (one you haven't collected), linking to its page. */
+function todaysBird(app, species) {
+  const bird = birdOfTheDay(species, (code) => app.store.isCollected(code), app.catalog.rarity);
+  if (!bird) return null;
+  const rarity = RARITY[app.catalog.rarity.get(bird.ebirdCode)];
+  return h('a.today', { href: `#/species/${encodeURIComponent(bird.ebirdCode)}` },
+    speciesImage(app.catalog.picture(bird), bird.commonName, 'today-img'),
+    h('span.today-text',
+      h('span.muted.small', 'Bird to find today'),
+      h('strong', bird.commonName),
+      h('span.muted.small', [bird.familyDisplayName, rarity?.label].filter(Boolean).join(' · '))),
+    h('span.muted', { 'aria-hidden': 'true' }, '›'));
 }
 
 // ── Step 2: which species? ──────────────────────────────────────────────────
@@ -259,8 +275,15 @@ function confirmStep(app, state, rerender) {
       const total = app.catalog.species(app.region).length;
       const have = app.catalog.species(app.region).filter((x) => app.store.isCollected(x.ebirdCode)).length;
       reset(app, state);
+      const badge = isNew ? unlocked(have - 1, have, total) : null;
+      const rarity = isNew ? app.catalog.rarity.get(s.ebirdCode) : null;
       celebrate(isNew
-        ? { title: 'New species collected!', message: `${s.commonName} is now in your collection — ${have} of ${total}.` }
+        ? {
+          title: 'New species collected!',
+          message: `${s.commonName} is now in your collection — ${have} of ${total}.`,
+          extra: [badge ? `Badge earned: ${badge.name}` : null, rarity >= 3 ? `${RARITY[rarity].label} bird — ${RARITY[rarity].note.toLowerCase()}.` : null]
+            .filter(Boolean).join(' · ') || null,
+        }
         : { title: 'Sighting saved', message: `Another ${s.commonName} for your log.` });
       rerender();
     } catch (err) {
@@ -351,11 +374,12 @@ function locate(state, rerender) {
   );
 }
 
-function celebrate({ title, message }) {
+function celebrate({ title, message, extra = null }) {
   const dialog = h('dialog.sheet.confirm.celebrate',
     h('div.big-icon', icon('star')),
     h('h2', title),
     h('p', message),
+    extra ? h('p.badge-earned', extra) : null,
     h('div.row.end', h('button.btn.primary', { type: 'button', onclick: () => dialog.close() }, 'Nice!')));
   dialog.addEventListener('close', () => dialog.remove());
   document.body.append(dialog);

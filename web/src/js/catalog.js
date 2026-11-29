@@ -11,6 +11,8 @@ export class Catalog {
     this.groupCache = new Map();
     this.art = new Map();          // species code -> painting (url + credits)
     this.pictureStyle = readStyle();
+    this.rarity = new Map();       // species code -> 1 (common) … 4 (very rare)
+    this.common = [];              // the most often recorded species, commonest first
   }
 
   async load() {
@@ -31,6 +33,7 @@ export class Catalog {
         this.issues.push(`${code}: couldn't load species list (${err.message})`);
       }
       await this.loadArt(code);
+      await this.loadRarity(code);
     }
     return this;
   }
@@ -46,6 +49,19 @@ export class Catalog {
       }
     } catch {
       // No paintings in this build — photos are used everywhere.
+    }
+  }
+
+  /** How often each species is recorded (scripts/photo-model/rarity.py), if this build has it. */
+  async loadRarity(region) {
+    try {
+      const resp = await fetch(`data/rarity_${region}.json`);
+      if (!resp.ok) return;
+      const data = await resp.json();
+      for (const [code, tier] of Object.entries(data.tiers ?? {})) this.rarity.set(code, tier);
+      this.common.push(...(data.common ?? []).map((code) => this.byCode.get(code)).filter(Boolean));
+    } catch {
+      // No rarity data — the app just doesn't show rarity.
     }
   }
 

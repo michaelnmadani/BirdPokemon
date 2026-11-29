@@ -1,5 +1,6 @@
 import { REGIONS, emptyCriteria, matches } from '../model.js';
 import { READ_ONLY } from '../mode.js';
+import { latestFinds, progress } from '../rewards.js';
 import { GRID_SIZES, GROUPINGS, sections } from '../sections.js';
 import { h, icon, sightingPicture, speciesImage } from '../ui.js';
 import { filterBar } from './filters.js';
@@ -118,12 +119,43 @@ export function collectionView(app) {
         h('span.spacer'),
         h('span.muted.small', have === species.length ? 'Complete!' : `${species.length - have} to find`)),
       h('progress', { max: Math.max(species.length, 1), value: have }),
+      milestoneLine(have, species.length),
     ),
+    finds(app, species, have),
     segmented,
     bar.node,
     results,
     empty,
   );
+}
+
+/** "3 more for Backyard birder" with a link to the badges page. */
+function milestoneLine(have, total) {
+  const { next, toGo } = progress(have, total);
+  return h('a.milestone', { href: '#/badges' },
+    h('span', next ? `${toGo} more for “${next.name}”` : 'Every species collected!'),
+    h('span.muted.small', 'Badges ›'));
+}
+
+/**
+ * A strip above the grid: your latest finds, or — while the collection is
+ * nearly empty — common birds to start with, in colour.
+ */
+function finds(app, species, have) {
+  const tile = (s, picture, note) => h('a.find', { href: `#/species/${encodeURIComponent(s.ebirdCode)}` },
+    picture, h('span.name', s.commonName), note ? h('span.muted.small', note) : null);
+  if (have >= 3) {
+    const latest = latestFinds(app.store.sightings).map(({ code, sighting }) => ({ s: app.catalog.get(code), sighting })).filter((x) => x.s);
+    return h('div.finds', h('h2', 'Latest finds'),
+      h('div.find-strip', latest.map(({ s, sighting }) => tile(s, sightingPicture(app, sighting, 'thumb', 'find-img')))));
+  }
+  if (READ_ONLY) return null;
+  const inRegion = new Set(species.map((s) => s.ebirdCode));
+  const starters = app.catalog.common.filter((s) => inRegion.has(s.ebirdCode) && !app.store.isCollected(s.ebirdCode)).slice(0, 8);
+  if (!starters.length) return null;
+  return h('div.finds', h('h2', 'Good first finds'),
+    h('p.muted.small', 'Birds turn from grey to colour as you collect them. These are the ones people spot most often.'),
+    h('div.find-strip', starters.map((s) => tile(s, speciesImage(app.catalog.picture(s), s.commonName, 'find-img')))));
 }
 
 function sectionHeader(section, store) {

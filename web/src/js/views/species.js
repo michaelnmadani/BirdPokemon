@@ -1,4 +1,5 @@
 import { READ_ONLY } from '../mode.js';
+import { RARITY } from '../rewards.js';
 import { COLORS, artCredit, callCredit, photoCredit, sizeInfo } from '../model.js';
 import { backButton, colorDot, h, speciesImage } from '../ui.js';
 import { beginSpeciesSighting } from './capture.js';
@@ -67,6 +68,7 @@ export function speciesView(app, code) {
   const collected = app.store.isCollected(code);
   const mine = app.store.ofSpecies(code);
   const size = sizeInfo(species.sizeCategory);
+  const rarity = RARITY[app.catalog.rarity.get(code)];
 
   return h('section.view.detail',
     h('header.top', backButton(app, 'guide')),
@@ -76,6 +78,7 @@ export function speciesView(app, code) {
     h('div.pills',
       collected ? h('span.pill.accent', '✓ Collected') : h('span.pill', 'Not collected yet'),
       h('span.pill', `${size.label} · ${size.length}`),
+      rarity ? h('span', { className: `pill rarity-${app.catalog.rarity.get(code)}`, title: rarity.note }, rarity.label) : null,
     ),
     species.primaryColors.length
       ? h('p.colors', h('span.muted.small', 'Colours '), species.primaryColors.map((c) => colorDot(COLORS[c], c, 16)))
