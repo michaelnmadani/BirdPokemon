@@ -60,6 +60,12 @@ label smoothing were tried and didn't beat the plain softmax layer.
 
 ## Notes
 
+- **Field-guide photos changed after this run**: about 120 odd guide photos
+  (a cygnet for Black Swan, a leucistic magpie, birds in the hand) were later
+  replaced with the training photo this model scores highest for the species.
+  Those are no longer "never seen" photos, so re-running step 5 on today's guide
+  will score higher than the table above; the table is the fair figure.
+
 - **Fair test**: the field guide's photos are left out of training, so step 5's
   "field-guide photos" score is on pictures the model has never seen. It also
   holds back 10% of each species' iNaturalist photos.

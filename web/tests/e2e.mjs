@@ -176,7 +176,7 @@ try {
     await page.getByRole('radio', { name: 'Watercolour' }).click();
     await page.getByRole('link', { name: 'Photo, painting & sound credits' }).click();
     await page.getByRole('heading', { name: 'Credits' }).waitFor();
-    await page.getByText(/496 species photos by iNaturalist contributors, .* and 2 watercolours/).waitFor();
+    await page.getByText(/497 species photos by iNaturalist contributors, .* and 2 watercolours/).waitFor();
     await page.getByRole('searchbox', { name: 'Search credits' }).fill('kookaburra');
     const kooka = page.locator('.credit-entry', { hasText: 'Laughing Kookaburra' });
     await kooka.getByText('Watercolour:').waitFor();
