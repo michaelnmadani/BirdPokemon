@@ -196,7 +196,7 @@ function pickStep(app, state, rerender) {
     h('header.top',
       h('button.back', { type: 'button', onclick: () => { reset(app, state); rerender(); } }, 'Discard'),
       h('h1', 'Which bird?')),
-    state.previewURL ? h('img.preview', { src: state.previewURL, alt: 'Your photo' }) : null,
+    state.previewURL ? h('img.preview.compact', { src: state.previewURL, alt: 'Your photo' }) : null,
     photoSuggestions(app, state, choose),
     h('p.muted.small', state.previewURL ? 'Choose the species you photographed.' : 'Choose the species you saw or heard.'),
     search,

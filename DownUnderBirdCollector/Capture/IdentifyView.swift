@@ -18,7 +18,7 @@ struct IdentifyView: View {
                 Image(uiImage: photo.image)
                     .resizable()
                     .scaledToFit()
-                    .frame(maxWidth: .infinity, maxHeight: 360)
+                    .frame(maxWidth: .infinity, maxHeight: 220)   // small, so the suggestions fit on screen
                     .clipShape(RoundedRectangle(cornerRadius: 16))
                     .padding(.horizontal)
 
