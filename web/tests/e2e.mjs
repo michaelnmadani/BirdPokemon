@@ -143,6 +143,15 @@ try {
     await page.getByText('Not collected yet').waitFor();
   });
 
+  await step('A species page can log a sighting of that bird', async () => {
+    await page.getByRole('button', { name: 'I saw this bird — log it' }).click();
+    await page.getByRole('heading', { name: 'Save sighting' }).waitFor();
+    await page.getByText('Laughing Kookaburra').first().waitFor();
+    await page.getByText('Logged without a photo').waitFor();
+    await page.goBack();
+    await page.getByRole('heading', { name: 'Laughing Kookaburra' }).waitFor();
+  });
+
   await step('Watercolour shows with its credit and flips to the photo', async () => {
     const hero = page.locator('.hero-picture');
     assert.match(await hero.locator('img').getAttribute('src'), /art\/AU\/laukoo1\.jpg$/);

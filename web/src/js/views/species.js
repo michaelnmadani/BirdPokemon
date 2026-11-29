@@ -1,6 +1,7 @@
 import { READ_ONLY } from '../mode.js';
 import { COLORS, artCredit, callCredit, photoCredit, sizeInfo } from '../model.js';
 import { backButton, colorDot, h, speciesImage } from '../ui.js';
+import { beginSpeciesSighting } from './capture.js';
 import { sightingRow } from './sightings.js';
 
 /** "Hear its call": streams the recording; needs a connection. */
@@ -80,6 +81,8 @@ export function speciesView(app, code) {
       ? h('p.colors', h('span.muted.small', 'Colours '), species.primaryColors.map((c) => colorDot(COLORS[c], c, 16)))
       : null,
     callPlayer(species),
+    READ_ONLY ? null : h('button.btn.wide.log-sighting', { type: 'button', onclick: () => beginSpeciesSighting(app, species) },
+      collected ? 'Log another sighting' : 'I saw this bird — log it'),
     groupsBlock(app, code),
     h('h2', 'Taxonomy'),
     h('dl.facts',

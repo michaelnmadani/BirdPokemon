@@ -31,6 +31,7 @@ function freshState() {
     notes: '',
     search: '',
     saving: false,
+    fromSpecies: false,     // started from a species page ("I saw this bird")
   };
 }
 
@@ -57,6 +58,22 @@ export function beginSoundSighting(app, species, confidence) {
   Object.assign(state, { step: 'confirm', source: 'sound', species, takenAt: new Date(), soundConfidence: confidence });
   locate(state, () => activeRerender?.());
   app.navigate('capture');
+}
+
+/** From a species page: log a sighting of `species` here and now, without a photo. */
+export function beginSpeciesSighting(app, species) {
+  const state = app.viewState('capture', freshState);
+  reset(app, state);
+  Object.assign(state, { step: 'confirm', source: 'none', species, takenAt: new Date(), fromSpecies: true });
+  locate(state, () => activeRerender?.());
+  app.navigate('capture');
+  // Leaving without saving abandons it, so the Capture tab starts fresh next time.
+  const abandon = () => {
+    if (app.route().name === 'capture') return;
+    window.removeEventListener('hashchange', abandon);
+    if (state.fromSpecies && state.species === species && !state.saving) reset(app, state);
+  };
+  setTimeout(() => window.addEventListener('hashchange', abandon), 0);
 }
 
 function reset(app, state) {
@@ -266,7 +283,9 @@ function confirmStep(app, state, rerender) {
     h('header.top',
       state.source === 'sound'
         ? h('a.back', { href: '#/listen' }, '‹ Sounds')
-        : h('button.back', { type: 'button', onclick: () => { state.step = 'pick'; rerender(); } }, '‹ Species'),
+        : state.fromSpecies
+          ? h('button.back', { type: 'button', onclick: () => history.back() }, '‹ Back')
+          : h('button.back', { type: 'button', onclick: () => { state.step = 'pick'; rerender(); } }, '‹ Species'),
       h('h1', 'Save sighting')),
     hasPhoto
       ? h('img.preview', { src: state.previewURL, alt: 'Your photo' })

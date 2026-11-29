@@ -8,6 +8,8 @@ struct SpeciesDetailView: View {
     @EnvironmentObject private var catalog: SpeciesCatalog
     /// nil follows the Settings choice; the button flips between painting and photo.
     @State private var showPainting: Bool?
+    /// Logging a sighting of this bird without a photo, straight from its page.
+    @State private var isLogging = false
 
     private var mySightings: [Sighting] {
         store.sightings(of: species.ebirdCode)
@@ -94,6 +96,27 @@ struct SpeciesDetailView: View {
 
                 CallPlayerView(species: species)
                     .padding(.horizontal)
+
+                Button {
+                    isLogging = true
+                } label: {
+                    Label(store.isCaptured(species) ? "Log another sighting" : "I saw this bird — log it", systemImage: "binoculars")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.bordered)
+                .padding(.horizontal)
+                .sheet(isPresented: $isLogging) {
+                    NavigationStack {
+                        SightingConfirmView(photo: nil, species: species, prediction: .manual(species), mlTopPrediction: nil) { _, _ in
+                            isLogging = false
+                        }
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("Cancel") { isLogging = false }
+                            }
+                        }
+                    }
+                }
 
                 let groups = catalog.groups(containing: species.ebirdCode, in: appState.selectedRegion)
                 if !groups.isEmpty {
