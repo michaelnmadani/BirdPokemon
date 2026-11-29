@@ -69,7 +69,7 @@ final class IdentifyViewModel: ObservableObject {
                 }
             }
             unsure = result.unsure
-            // Never claim a confident match when the model's real best guess is a foreign bird.
+            // Never claim a confident match when the model itself isn't sure.
             state = .done(unsure ? .ambiguous(top: predictions) : PredictionDecision.decide(from: predictions))
         } catch {
             state = .failed(message: "Couldn't identify that photo: \(error.localizedDescription)")

@@ -7,13 +7,17 @@ struct PhotoLabel: Equatable {
 }
 
 /// Pure helpers for photo identification, testable without the model.
-/// Mirrors `web/src/js/photoid-core.js`. The model (MobileNet V2 trained on
-/// iNaturalist bird photos, Google, Apache-2.0) knows ~960 species worldwide,
-/// 77 of them in the Australian field guide: only those are ever suggested.
+/// Mirrors `web/src/js/photoid-core.js`. The model is Google's MobileNet V2
+/// iNaturalist bird model (Apache-2.0) with its last layer retrained for the
+/// field guide (`scripts/photo-model/`): one class per Australian species that
+/// has iNaturalist photos (493 of 500). It only suggests; people confirm.
 enum PhotoIDCore {
     static let inputSize = 224
     static let minConfidence = 0.05
     static let maxSuggestions = 3
+    /// Below this the best guess is "not sure" (on test photos, a best guess
+    /// at 50% or more was right 88% of the time).
+    static let sureConfidence = 0.5
 
     static func parseLabels(_ text: String) -> [PhotoLabel] {
         text.split(whereSeparator: \.isNewline).compactMap { raw in
@@ -40,17 +44,23 @@ enum PhotoIDCore {
     }
 
     /// For each model class, the matching field-guide species code or nil: by
+    /// scientific and common name together (the catalog has a few variants
+    /// sharing a scientific name, e.g. "White-browed Scrubwren (AU)"), then
     /// scientific name, then common name, then the same Latin stem when the
     /// common names share a word (Australian Ibis ~ Australian White Ibis).
     static func mapLabels(_ labels: [PhotoLabel], to species: [Species]) -> [String?] {
+        var byBoth: [String: Species] = [:]
         var bySci: [String: Species] = [:], byCommon: [String: Species] = [:], byStem: [String: Species] = [:]
+        func both(_ sci: String, _ common: String) -> String { "\(sci.lowercased())|\(common.lowercased())" }
         for s in species {
+            byBoth[both(s.scientificName, s.commonName)] = s
             bySci[s.scientificName.lowercased()] = s
             byCommon[s.commonName.lowercased()] = s
             byStem[latinStem(s.scientificName)] = s
         }
         return labels.map { label in
-            if let exact = bySci[label.scientificName.lowercased()]
+            if let exact = byBoth[both(label.scientificName, label.commonName)]
+                ?? bySci[label.scientificName.lowercased()]
                 ?? (label.commonName.isEmpty ? nil : byCommon[label.commonName.lowercased()]) {
                 return exact.ebirdCode
             }
@@ -63,8 +73,8 @@ enum PhotoIDCore {
     struct Result: Equatable {
         /// Field-guide species, best first: (code, confidence 0…1).
         var suggestions: [(code: String, confidence: Double)]
-        /// The model's overall best guess isn't in the field guide, so it may
-        /// simply not know this bird.
+        /// The best guess is below `sureConfidence`, or the model's overall best
+        /// guess isn't in the species list it was given (e.g. another region's).
         var unsure: Bool
 
         static func == (a: Result, b: Result) -> Bool {
@@ -78,8 +88,8 @@ enum PhotoIDCore {
         bytes.map { Double($0) / 256 }
     }
 
-    static func suggestions(_ probs: [Double], codes: [String?],
-                            min: Double = minConfidence, max: Int = maxSuggestions) -> Result {
+    static func suggestions(_ probs: [Double], codes: [String?], min: Double = minConfidence,
+                            max: Int = maxSuggestions, sure: Double = sureConfidence) -> Result {
         var best = 0.0, bestKnown = 0.0
         var found: [(code: String, confidence: Double)] = []
         for (i, p) in probs.enumerated() {
@@ -91,6 +101,6 @@ enum PhotoIDCore {
         found.sort { $0.confidence > $1.confidence }
         var seen = Set<String>()
         let unique = found.filter { seen.insert($0.code).inserted }   // several classes can map to one species
-        return Result(suggestions: Array(unique.prefix(max)), unsure: best > bestKnown)
+        return Result(suggestions: Array(unique.prefix(max)), unsure: best > bestKnown || bestKnown < sure)
     }
 }

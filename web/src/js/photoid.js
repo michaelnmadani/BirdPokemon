@@ -1,11 +1,14 @@
-// Photo identification in the browser: MobileNet V2 trained on iNaturalist
-// bird photos (Google, Apache-2.0), run with LiteRT.js. Only suggests species
-// in the field guide (see photoid-core.js); the user always confirms.
+// Photo identification in the browser: Google's MobileNet V2 iNaturalist bird
+// model (Apache-2.0) retrained for the field guide's species, run with
+// LiteRT.js (see photoid-core.js). The user always confirms.
 import { liteRt } from './litert-runtime.js';
 import { INPUT_SIZE, centreSquare, dequantize, mapLabels, parseLabels, suggestions } from './photoid-core.js';
 
-const MODEL_URL = new URL('../models/photo/BirdPhotoClassifier.tflite', import.meta.url).href;
-const LABELS_URL = new URL('../models/photo/BirdPhotoClassifier_labels.txt', import.meta.url).href;
+// Bump with each new model: the service worker keeps models by URL, and
+// deletes other photo-model folders when it updates.
+export const PHOTO_MODEL_DIR = 'photo-au1';
+const MODEL_URL = new URL(`../models/${PHOTO_MODEL_DIR}/BirdPhotoClassifier.tflite`, import.meta.url).href;
+const LABELS_URL = new URL(`../models/${PHOTO_MODEL_DIR}/BirdPhotoClassifier_labels.txt`, import.meta.url).href;
 
 let loading = null;
 

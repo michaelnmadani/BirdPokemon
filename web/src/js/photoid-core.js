@@ -1,13 +1,17 @@
 // Pure helpers for photo identification (no browser APIs), so they run under
 // node --test. Mirrors PhotoIDCore.swift on iOS.
 //
-// The model (MobileNet V2 trained on iNaturalist bird photos, Google, Apache-2.0)
-// knows ~960 species worldwide, of which 77 are in the Australian field guide:
-// it only ever suggests those, and the user always confirms.
+// The model is Google's MobileNet V2 iNaturalist bird model (Apache-2.0) with
+// its last layer retrained for the field guide (scripts/photo-model/): one
+// class per Australian species that has iNaturalist photos (493 of 500). It
+// only suggests; the user always confirms.
 
 export const INPUT_SIZE = 224;
 export const MIN_CONFIDENCE = 0.05;
 export const MAX_SUGGESTIONS = 3;
+/** Below this, the best guess is shown as "not sure" (on test photos, a best
+ *  guess at 50% or more was right 88% of the time). */
+export const SURE_CONFIDENCE = 0.5;
 
 /** "Dacelo novaeguineae (Laughing Kookaburra)" lines -> [{ sci, common }] ("background" has no common name). */
 export function parseLabels(text) {
@@ -27,20 +31,26 @@ const words = (name) => new Set(name.toLowerCase().match(/[a-z]+/g) ?? []);
 
 /**
  * For each model class, the matching field-guide species code or null: by
- * scientific name, then common name, then the same Latin stem when the
- * common names share a word (Australian Ibis ~ Australian White Ibis).
+ * scientific and common name together (the catalog has a few variants sharing
+ * a scientific name, e.g. "White-browed Scrubwren (AU)"), then scientific name,
+ * then common name, then the same Latin stem when the common names share a
+ * word (Australian Ibis ~ Australian White Ibis).
  */
 export function mapLabels(labels, catalogSpecies) {
+  const byBoth = new Map();
   const bySci = new Map();
   const byCommon = new Map();
   const byStem = new Map();
+  const both = (sci, common) => `${sci.toLowerCase()}|${common.toLowerCase()}`;
   for (const s of catalogSpecies) {
+    byBoth.set(both(s.scientificName, s.commonName), s);
     bySci.set(s.scientificName.toLowerCase(), s);
     byCommon.set(s.commonName.toLowerCase(), s);
     byStem.set(latinStem(s.scientificName), s);
   }
   return labels.map(({ sci, common }) => {
-    const exact = bySci.get(sci.toLowerCase()) ?? (common && byCommon.get(common.toLowerCase()));
+    const exact = byBoth.get(both(sci, common)) ?? bySci.get(sci.toLowerCase())
+      ?? (common && byCommon.get(common.toLowerCase()));
     if (exact) return exact.ebirdCode;
     const stem = byStem.get(latinStem(sci));
     const shared = stem && [...words(common)].some((w) => words(stem.commonName).has(w));
@@ -55,11 +65,11 @@ export function dequantize(bytes) {
 
 /**
  * Field-guide suggestions from the model's probabilities, best first:
- * { suggestions: [{ code, confidence }], unsure } — `unsure` when the model's
- * overall best guess is a bird that isn't in the field guide (so it may simply
- * not know this one).
+ * { suggestions: [{ code, confidence }], unsure } — `unsure` when the best
+ * guess is below `sure`, or when the model's overall best guess is a bird
+ * that isn't in the species list it was given (e.g. another region's).
  */
-export function suggestions(probs, codes, { min = MIN_CONFIDENCE, max = MAX_SUGGESTIONS } = {}) {
+export function suggestions(probs, codes, { min = MIN_CONFIDENCE, max = MAX_SUGGESTIONS, sure = SURE_CONFIDENCE } = {}) {
   let best = 0;
   let bestKnown = 0;
   const found = [];
@@ -73,7 +83,7 @@ export function suggestions(probs, codes, { min = MIN_CONFIDENCE, max = MAX_SUGG
   // Several classes can map to one species; keep the best of each.
   const seen = new Set();
   const unique = found.filter((s) => !seen.has(s.code) && seen.add(s.code));
-  return { suggestions: unique.slice(0, max), unsure: best > bestKnown };
+  return { suggestions: unique.slice(0, max), unsure: best > bestKnown || bestKnown < sure };
 }
 
 /** Centre square of a width × height image: { sx, sy, size }. */

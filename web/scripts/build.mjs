@@ -56,11 +56,14 @@ cpSync(join(amr, 'decode-amr.js'), join(dist, 'vendor/amr/decode-amr.js'));
 cpSync(join(amr, 'src/amr.wasm.js'), join(dist, 'vendor/amr/src/amr.wasm.js'));
 cpSync(join(amr, 'LICENSE'), join(dist, 'vendor/amr/LICENSE'));
 
-// Photo identification model (Apache-2.0), kept in the repo.
+// Photo identification model (Apache-2.0), kept in the repo. Its folder is
+// versioned (PHOTO_MODEL_DIR in js/photoid.js) because the service worker keeps
+// models by URL: a new folder makes phones fetch the new model.
 const photoModel = resolve(root, '../DownUnderBirdCollector/Resources/ML');
-mkdirSync(join(dist, 'models/photo'), { recursive: true });
+const photoDir = readFileSync(join(src, 'js/photoid.js'), 'utf8').match(/PHOTO_MODEL_DIR = '([\w-]+)'/)[1];
+mkdirSync(join(dist, 'models', photoDir), { recursive: true });
 for (const f of ['BirdPhotoClassifier.tflite', 'BirdPhotoClassifier_labels.txt', 'LICENSE-BirdPhotoClassifier.txt']) {
-  cpSync(join(photoModel, f), join(dist, 'models/photo', f));
+  cpSync(join(photoModel, f), join(dist, 'models', photoDir, f));
 }
 
 // BirdNET model (CC BY-NC-SA 4.0), fetched by scripts/birdnet/fetch-model.sh.
@@ -103,6 +106,7 @@ const version = hash.digest('hex').slice(0, 12);
 const precache = ['./', ...files.map((f) => `./${relative(dist, f).split('\\').join('/')}`)];
 writeFileSync(swPath, readFileSync(swPath, 'utf8')
   .replace('__VERSION__', version)
+  .replace('__PHOTO_MODEL_DIR__', photoDir)
   .replace('__PRECACHE__', JSON.stringify(precache, null, 2)));
 
 const indexPath = join(dist, 'index.html');

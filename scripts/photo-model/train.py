@@ -34,7 +34,7 @@ log_prior = np.log(np.maximum(cnt, 1) / cnt.sum())
 
 def norm(a): return (a - mu) / sd
 
-def train(Xn, yv, epochs=40, lr=2e-3, wd=1e-4, bs=1024):
+def train(Xn, yv, epochs=20, lr=2e-3, wd=3e-3, bs=1024):
     W = np.zeros((1280, K), np.float32); b = np.zeros(K, np.float32)
     m = [np.zeros_like(W), np.zeros_like(b)]; v = [np.zeros_like(W), np.zeros_like(b)]; t = 0
     n = len(yv)

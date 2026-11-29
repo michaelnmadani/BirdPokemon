@@ -43,6 +43,21 @@ cp BirdPhotoClassifier.tflite BirdPhotoClassifier_labels.txt ../../DownUnderBird
 Both apps read the model from `DownUnderBirdCollector/Resources/ML/` (the web
 build copies it), and match labels to species by scientific name.
 
+## Results (November 2026 run)
+
+99,957 photos of 493 species (up to 220 per species); 10% of each species held
+back for testing. Scores are for a single centre crop, as the app takes it.
+
+| Test photos | First guess right | Right bird in top 3 | Best guess ≥ 50% → right |
+| --- | --- | --- | --- |
+| 9,508 held-back iNaturalist photos | 61% | 76% | 89% |
+| 495 field-guide photos (never trained on) | 67% | 79% | 88% |
+| same, original 965-class model | 7% | 7% | — |
+
+Some field-guide misses are unusual photos rather than model mistakes (a
+leucistic magpie, a cygnet, a myna beside a camel). A hidden layer and stronger
+label smoothing were tried and didn't beat the plain softmax layer.
+
 ## Notes
 
 - **Fair test**: the field guide's photos are left out of training, so step 5's

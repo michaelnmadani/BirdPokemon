@@ -154,11 +154,11 @@ function photoSuggestions(app, state, choose) {
   if (id.status === 'loading') return h('p.identifying', h('span.pulse', { 'aria-hidden': 'true' }), ' Identifying the bird…');
   if (id.status === 'failed') return h('p.muted.small', `Photo identification isn’t available right now (${id.message}). Choose the species below.`);
   if (!id.suggestions.length) {
-    return h('p.notice', 'Couldn’t recognise this bird. The identifier knows only some Australian birds (77 of 500), so choose it below.');
+    return h('p.notice', 'Couldn’t recognise this bird, so choose it below. A photo where the bird fills more of the frame may work better.');
   }
   return h('div.suggestions',
     h('h2', id.unsure ? 'Possible matches' : 'Suggested from your photo'),
-    id.unsure ? h('p.muted.small', 'Not sure — this may be a bird the identifier doesn’t know. Compare with your photo before choosing.') : null,
+    id.unsure ? h('p.muted.small', 'Not sure about this one — compare with your photo before choosing.') : null,
     h('ul.rows', id.suggestions.map(({ code, confidence }) => {
       const s = app.catalog.get(code);
       return s ? h('li.suggestion', speciesRow(app, s, null, () => choose(s)), h('span.pct', `${Math.round(confidence * 100)}%`)) : null;

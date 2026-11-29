@@ -5,7 +5,8 @@
 const VERSION = '__VERSION__';
 const APP_CACHE = `app-${VERSION}`;
 const PHOTO_CACHE = 'species-photos';
-const BIRDNET_CACHE = 'birdnet-v2.4'; // same name as js/soundid.js
+const BIRDNET_CACHE = 'birdnet-v2.4'; // same name as js/soundid.js; also holds the photo model
+const PHOTO_MODEL_DIR = '__PHOTO_MODEL_DIR__'; // from js/photoid.js
 const PRECACHE = __PRECACHE__;
 const PHOTO_HOSTS = ['inaturalist-open-data.s3.amazonaws.com', 'static.inaturalist.org'];
 
@@ -17,6 +18,14 @@ self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     for (const key of await caches.keys()) {
       if (key.startsWith('app-') && key !== APP_CACHE) await caches.delete(key);
+    }
+    // Drop photo models this version no longer uses.
+    const models = await caches.open(BIRDNET_CACHE);
+    for (const request of await models.keys()) {
+      const { pathname } = new URL(request.url);
+      if (/\/models\/photo[\w-]*\//.test(pathname) && !pathname.includes(`/models/${PHOTO_MODEL_DIR}/`)) {
+        await models.delete(request);
+      }
     }
     await self.clients.claim();
   })());

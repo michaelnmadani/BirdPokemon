@@ -88,12 +88,12 @@ struct IdentifyView: View {
                     .font(.headline)
                     .padding(.horizontal)
                 if predictions.isEmpty {
-                    Text("The identifier knows only some Australian birds (77 of 500), so choose it from the field guide.")
+                    Text("Choose it from the field guide. A photo where the bird fills more of the frame may work better.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .padding(.horizontal)
                 } else if viewModel.unsure {
-                    Text("Not sure — this may be a bird the identifier doesn't know. Compare with your photo before choosing.")
+                    Text("Not sure about this one — compare with your photo before choosing.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .padding(.horizontal)

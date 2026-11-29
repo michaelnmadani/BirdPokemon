@@ -93,12 +93,14 @@ testing on a phone.
   two JPEGs per sighting, included in iPhone backups). "Collected" is worked
   out from your sightings, so deleting your only sighting of a species
   un-collects it.
-- **Photo identification**: after you take or pick a photo, a MobileNet V2
-  model trained on iNaturalist bird photos (Google, Apache-2.0, 3.5 MB, in
-  `Resources/ML/`) suggests up to three species. It knows ~960 birds worldwide
-  but only **77 of the 500 Australian species**, so it only ever suggests those,
-  says "not sure" when its best guess is a non-Australian bird, and you always
-  confirm. A region-specific Core ML model trained with
+- **Photo identification**: after you take or pick a photo, Google's MobileNet
+  V2 iNaturalist bird model (Apache-2.0, 2.9 MB, in `Resources/ML/`) with its
+  last layer retrained for **493 of the 500 Australian species** suggests up to
+  three. On field-guide photos it had never seen, its first suggestion was
+  right 67% of the time and the right bird was among its suggestions 78% of
+  the time (the original model managed 7%). It says "not sure" below 50%, and
+  you always confirm. [`scripts/photo-model/`](scripts/photo-model/README.md)
+  retrains it on a laptop CPU. A region-specific Core ML model trained with
   [`scripts/train-model/`](scripts/train-model/README.md) takes over in the
   iPhone app if one is bundled.
 - **Bird calls**: `scripts/seed-ebird/fetch-calls.ts` (or the *Fetch bird
