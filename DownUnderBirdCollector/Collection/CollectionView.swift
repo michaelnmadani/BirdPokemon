@@ -57,8 +57,6 @@ struct CollectionView: View {
 
                     FilterBarView(state: filterState, resultCount: entries.count)
 
-                    gridOptions
-
                     LazyVGrid(columns: gridColumns, spacing: 14) {
                         ForEach(entries.isEmpty ? [] : sections) { section in
                             Section {
@@ -86,6 +84,7 @@ struct CollectionView: View {
             .searchable(text: $filterState.criteria.searchText, prompt: "Search your collection")
             .navigationTitle("Collection")
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { viewMenu }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         showSettings = true
@@ -117,27 +116,20 @@ struct CollectionView: View {
         }
     }
 
-    private var gridOptions: some View {
-        HStack {
-            Menu {
-                Picker("Group by", selection: $grouping) {
-                    ForEach(CollectionGrouping.allCases) { Text($0.label).tag($0) }
-                }
-            } label: {
-                Label(grouping == .none ? "Group by" : "Grouped by \(grouping.label.lowercased())",
-                      systemImage: "square.grid.3x1.below.line.grid.1x2")
-                    .font(.subheadline)
+    /// Grouping and picture size live in a toolbar menu so the grid starts higher.
+    private var viewMenu: some View {
+        Menu {
+            Picker("Group by", selection: $grouping) {
+                ForEach(CollectionGrouping.allCases) { Text($0.label).tag($0) }
             }
-            Spacer()
             Picker("Picture size", selection: $gridSize) {
                 ForEach(CollectionGridSize.allCases) { size in
-                    Text(size.label).tag(size).accessibilityLabel("\(size.rawValue) pictures")
+                    Text("\(size.rawValue.capitalized) pictures").tag(size)
                 }
             }
-            .pickerStyle(.segmented)
-            .fixedSize()
+        } label: {
+            Label("View", systemImage: "square.grid.2x2")
         }
-        .padding(.horizontal)
     }
 
     private func sectionHeader(_ section: CollectionSection) -> some View {

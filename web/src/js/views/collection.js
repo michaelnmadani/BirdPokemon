@@ -72,10 +72,10 @@ export function collectionView(app) {
       },
     }, z.label)));
 
+  // Grouping and picture size sit in the filter sheet, so the grid starts higher up the screen.
   const bar = filterBar(state.criteria, species, renderGrid, 'Search your collection', [
-    h('label.group-by', h('span.muted.small', 'Group by'), groupSelect),
-    h('span.spacer'),
-    sizePicker,
+    h('label.group-by', h('span', 'Group by'), h('span.spacer'), groupSelect),
+    h('div.group-by', h('span', 'Picture size'), h('span.spacer'), sizePicker),
   ]);
 
   function applySize() {

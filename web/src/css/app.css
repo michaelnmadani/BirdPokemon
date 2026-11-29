@@ -145,7 +145,8 @@ progress::-moz-progress-bar { background: linear-gradient(90deg, var(--accent), 
 .search-row .search { flex: 1; min-width: 0; }
 .search-row .btn { flex: 0 0 auto; }
 .filter-meta { min-height: 28px; gap: 10px; }
-.group-by { display: inline-flex; align-items: center; gap: 8px; }
+.group-by { display: flex; align-items: center; gap: 8px; }
+.view-options { display: grid; gap: 10px; }
 .group-by select { width: auto; padding: 6px 10px; }
 .size-picker { display: inline-grid; grid-auto-flow: column; background: var(--surface-2); border-radius: 10px; padding: 3px; }
 .size-picker button {

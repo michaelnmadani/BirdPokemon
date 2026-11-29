@@ -6,7 +6,7 @@ import { h } from '../ui.js';
  * Returns { node, update(count) }. `onChange` runs whenever search or
  * filters change; the caller re-renders its results.
  */
-export function filterBar(criteria, allSpecies, onChange, placeholder = 'Search species', extras = null) {
+export function filterBar(criteria, allSpecies, onChange, placeholder = 'Search species', view = null) {
   const count = h('span.muted.small');
   const badge = h('span.badge');
   const clear = h('button.link', { type: 'button', onclick: () => {
@@ -24,8 +24,10 @@ export function filterBar(criteria, allSpecies, onChange, placeholder = 'Search 
     onChange();
   });
 
-  const button = h('button.btn.small', { type: 'button', onclick: () => openSheet(criteria, allSpecies, () => { sync(); onChange(); }) },
-    'Filters', badge);
+  // `view` (the collection's grouping and size controls) opens in the same sheet, above the filters.
+  const label = view ? 'View & filter' : 'Filters';
+  const button = h('button.btn.small', { type: 'button', onclick: () => openSheet(criteria, allSpecies, () => { sync(); onChange(); }, label, view) },
+    label, badge);
 
   function sync() {
     const n = activeFilterCount(criteria);
@@ -36,10 +38,9 @@ export function filterBar(criteria, allSpecies, onChange, placeholder = 'Search 
   sync();
 
   return {
-    // `extras` (e.g. the collection's grouping and size controls) replace the count on the second row.
     node: h('div.filterbar',
       h('div.row.search-row', search, button),
-      extras ? h('div.row.filter-meta', extras, clear) : h('div.row.filter-meta', count, h('span.spacer'), clear)),
+      h('div.row.filter-meta', count, h('span.spacer'), clear)),
     update(n) {
       count.textContent = `${n} species`;
     },
@@ -51,7 +52,7 @@ function toggle(set, value, on) {
   else set.delete(value);
 }
 
-function openSheet(criteria, allSpecies, onChange) {
+function openSheet(criteria, allSpecies, onChange, title, view) {
   const sizeRows = SIZES.map((size) => {
     const input = h('input', { type: 'checkbox', checked: criteria.sizes.has(size.id) });
     input.addEventListener('change', () => { toggle(criteria.sizes, size.id, input.checked); onChange(); });
@@ -77,8 +78,9 @@ function openSheet(criteria, allSpecies, onChange) {
   });
 
   const dialog = h('dialog.sheet',
-    h('div.sheet-head', h('h2', 'Filters'), h('button.btn.primary.small', { type: 'button', onclick: () => dialog.close() }, 'Done')),
-    h('h3', 'Size'), h('div.list', sizeRows),
+    h('div.sheet-head', h('h2', title), h('button.btn.primary.small', { type: 'button', onclick: () => dialog.close() }, 'Done')),
+    view ? [h('h3', 'View'), h('div.view-options', view)] : null,
+    h('h3', 'Bird size'), h('div.list', sizeRows),
     h('h3', 'Main colours'), h('div.chips', chips),
     h('h3', 'Family'), h('div.list.scroll', familyRows),
   );

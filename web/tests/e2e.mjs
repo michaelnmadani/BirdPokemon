@@ -92,6 +92,8 @@ try {
   await step('Collection shows uncollected birds in greyscale, groups them, and resizes', async () => {
     const filter = await page.locator('.card.hidden .card-img img').first().evaluate((img) => getComputedStyle(img).filter);
     assert.match(filter, /grayscale\(1\)/);
+    // Grouping and picture size live in the "View & filter" sheet.
+    await page.getByRole('button', { name: 'View & filter' }).click();
     await page.getByLabel('Group by').selectOption('group');
     await page.locator('.section-head', { hasText: 'Flightless birds' }).getByText('0 / 3').waitFor();
     assert.equal(await page.locator('.card').count(), 500, 'every bird still shown once');
@@ -108,6 +110,7 @@ try {
       ['colour', 'large']);
     await page.getByLabel('Group by').selectOption('none');
     await page.getByRole('radio', { name: 'medium pictures' }).click();
+    await page.getByRole('button', { name: 'Done' }).click();
     assert.equal(await page.locator('.section-head').count(), 0);
   });
 
