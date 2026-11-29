@@ -6,6 +6,8 @@ on:
     paths:
       - 'web/**'
       - 'DownUnderBirdCollector/Resources/Seeds/**'
+      - 'DownUnderBirdCollector/Resources/ML/**'
+      - 'DownUnderBirdCollector/Resources/Art/**'
       - 'scripts/birdnet/**'
       - '.github/workflows/web.yml'
   pull_request:
