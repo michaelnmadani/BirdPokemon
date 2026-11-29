@@ -111,7 +111,7 @@ export function collectionView(app) {
         : h('a.iconbtn', { href: '#/settings', 'aria-label': 'Settings' }, '⚙︎'),
     ),
     READ_ONLY ? h('p.muted.small.showcase-note', 'A read-only look at a Down Under Bird Collector collection'
-      + (store.exportedAt ? `, updated ${new Date(store.exportedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}.` : '.')) : null,
+      + (store.exportedAt ? `, updated ${new Date(store.exportedAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })}.` : '.')) : null,
     h('div.progress-card',
       h('div.row',
         h('strong', `${region.flag} ${have} of ${species.length} collected`),

@@ -92,9 +92,12 @@ export function confirmDialog({ title, message, confirm = 'Delete', destructive 
   });
 }
 
+/** Australian date order (29 Nov 2026, 10:56 pm) whatever the browser's language. */
+export const DATE_LOCALE = 'en-AU';
+
 export function formatDate(iso, withTime = true) {
   const date = iso instanceof Date ? iso : new Date(iso);
-  return date.toLocaleString(undefined, withTime
+  return date.toLocaleString(DATE_LOCALE, withTime
     ? { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }
     : { day: 'numeric', month: 'short', year: 'numeric' });
 }
