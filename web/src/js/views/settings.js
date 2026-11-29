@@ -72,31 +72,25 @@ export function settingsView(app) {
     toast('All sightings deleted.');
   };
 
+  const multiRegion = app.catalog.regions.length > 1;
+  const regionCard = h('div.card-list', h('div.item', h('span', 'Region'), regionPicker),
+    multiRegion ? null : h('p.muted.small', 'New Zealand, the UK and the US are planned for later versions.'));
+
   return h('section.view.settings',
     h('header.top', backButton(app, 'collection'), h('h1', 'Settings')),
 
-    h('h2', 'Region'),
-    h('div.card-list', h('div.item', h('span', 'Region'), regionPicker),
-      app.catalog.regions.length < 2 ? h('p.muted.small', 'New Zealand, the UK and the US are planned for later versions.') : null),
-
-    h('h2', 'Your data'),
+    h('h2', 'Your collection'),
     h('div.card-list',
-      h('div.item', h('span', 'Sightings'), h('strong', String(app.store.sightings.length))),
       h('div.item', h('span', 'Species collected'), h('strong', `${species.filter((s) => app.store.isCollected(s.ebirdCode)).length} of ${species.length}`)),
-      h('div.item', h('span', 'Stored'), h('span.muted', 'In this browser only')),
-      h('div.item', h('span', 'Storage'), storageStatus),
-      h('button.btn.danger.wide', { type: 'button', onclick: deleteAll }, 'Delete all sightings'),
+      h('div.item', h('span', 'Sightings'), h('strong', String(app.store.sightings.length))),
+      h('p.muted.small', 'Your sightings are saved on this device, in this browser only.'),
     ),
+
+    multiRegion ? [h('h2', 'Region'), regionCard] : null,
 
     app.catalog.hasArt ? [h('h2', 'Bird pictures'), pictureStyleCard(app)] : null,
 
-    h('h2', 'Nearby birds (eBird)'),
-    ebirdKeyCard(),
-
-    h('h2', 'Sound ID (BirdNET)'),
-    soundCard(app),
-
-    h('h2', 'Offline'),
+    h('h2', 'Use without signal'),
     h('div.card-list',
       h('div.item', h('span', 'App'), offlineStatus),
       h('div.item', h('span', 'Photos'), photoStatus),
@@ -104,11 +98,27 @@ export function settingsView(app) {
       h('p.muted.small', 'Species photos you’ve already looked at are kept automatically. Download them all before heading somewhere without signal.'),
     ),
 
-    h('h2', 'Showcase'),
-    showcaseCard(app),
+    h('h2', 'Sound ID'),
+    soundCard(app),
 
-    h('h2', 'Install on iPhone'),
-    h('p.muted', 'In Safari, tap Share → “Add to Home Screen”. The app then opens full-screen and works without a connection.'),
+    h('h2', 'Nearby birds'),
+    ebirdKeyCard(),
+
+    h('h2', 'Add to your home screen'),
+    h('p.muted', 'iPhone: in Safari, tap Share → “Add to Home Screen”. Android: in Chrome, tap ⋮ → “Add to Home screen” or “Install app”. The app then opens full-screen and works without a connection.'),
+
+    h('details.advanced',
+      h('summary', 'Advanced'),
+      multiRegion ? null : [h('h3', 'Region'), regionCard],
+      h('h3', 'Storage'),
+      h('div.card-list', h('div.item', h('span', 'Used on this device'), storageStatus)),
+      h('h3', 'Public showcase page'),
+      showcaseCard(app),
+      h('h3', 'Start again'),
+      h('div.card-list',
+        h('p.muted.small', 'Removes every sighting and photo saved in this browser. This can’t be undone.'),
+        h('button.btn.danger.wide', { type: 'button', onclick: deleteAll }, 'Delete all sightings')),
+    ),
 
     h('h2', 'About'),
     h('a.btn.wide', { href: '#/credits' }, 'Photo, painting & sound credits'),
@@ -162,7 +172,7 @@ function showcaseCard(app) {
     button.disabled = false;
   });
   return h('div.card-list',
-    h('p.muted.small', 'Makes a showcase.json for the public read-only page: each sighting’s bird, date and a small photo. Locations and notes are not included.'),
+    h('p.muted.small', 'Makes the file for your public read-only page: each sighting’s bird, date and a small photo. Locations and notes are not included.'),
     button);
 }
 

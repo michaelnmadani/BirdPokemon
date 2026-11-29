@@ -374,3 +374,10 @@ label.btn[aria-disabled="true"] { opacity: 0.55; pointer-events: none; }
 
 /* Read-only showcase */
 .showcase-note { margin: -2px 0 10px; }
+
+/* Settings → Advanced: rarely needed items, folded away. */
+details.advanced { margin-top: 24px; }
+details.advanced > summary { cursor: pointer; font-weight: 600; font-size: 1.05rem; padding: 12px 14px; background: var(--surface); border-radius: var(--radius); list-style: none; display: flex; justify-content: space-between; align-items: center; }
+details.advanced > summary::-webkit-details-marker { display: none; }
+details.advanced > summary::after { content: '›'; font-size: 1.3rem; color: var(--muted); transition: transform .15s; }
+details.advanced[open] > summary::after { transform: rotate(90deg); }
