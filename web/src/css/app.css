@@ -321,6 +321,12 @@ input[type="datetime-local"] { font: inherit; color: var(--text); background: va
 /* Nearby */
 .nearmap { height: 260px; border-radius: var(--radius); overflow: hidden; background: var(--surface-2); margin: 6px 0 12px; }
 .notice { background: var(--accent-soft); border-radius: 12px; padding: 10px 12px; font-size: 0.88rem; }
+.key-card { padding: 14px; display: grid; gap: 8px; margin: 12px 0; }
+.key-card strong { font-size: 1rem; }
+.key-card p, .key-card ol { margin: 0; }
+.key-card ol { padding-left: 1.2em; }
+.key-card .row { gap: 8px; }
+.key-card input { flex: 1; min-width: 0; }
 .segmented.two { grid-template-columns: repeat(2, 1fr); }
 .top .btn.small { flex: 0 0 auto; }
 

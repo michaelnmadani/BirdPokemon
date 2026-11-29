@@ -313,7 +313,7 @@ try {
     await page.getByText(/1 species spotted within 5 km/).waitFor();
     await page.locator('.species-row', { hasText: 'Emu' }).getByText('You: 1 sighting').waitFor();
     assert.equal(await page.locator('.species-row', { hasText: 'Laughing Kookaburra' }).count(), 0, 'Brisbane sighting is far away');
-    await page.getByText('Add a free eBird API key').waitFor();
+    await page.getByText('See what other birdwatchers are spotting here').waitFor();
   });
 
   await step('Nearby adds recent eBird reports once a key is set', async () => {
@@ -332,10 +332,9 @@ try {
         ]),
       });
     });
-    await page.goto(`${base}#/settings`);
-    await page.getByLabel('eBird API key').fill('test-key-123');
-    await page.getByRole('button', { name: 'Save key' }).click();
-    await go('Nearby');
+    // The key is entered right on the Nearby screen.
+    await page.getByLabel('eBird key', { exact: true }).fill('test-key-123');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
     await page.getByText(/4 species spotted within 5 km/).waitFor();
     assert.match(requestedUrl, /dist=6/);
     assert.match(requestedUrl, /lat=-33\.87&lng=151\.21/);
