@@ -17,6 +17,8 @@ function freshState() {
     source: null,           // 'camera' | 'library' | 'none' (no photo) | 'sound' (BirdNET)
     soundConfidence: null,
     photoID: null,          // { status: 'loading' | 'done' | 'failed', suggestions, unsure, message }
+    crop: null,             // { cx, cy, size }: the part of the photo to identify (null = centre square)
+    cropping: false,        // choosing that part
     takenAt: null,
     location: { status: 'none' },
     species: null,
@@ -158,7 +160,7 @@ function startPhotoID(app, state, rerender) {
   if (!state.file || state.photoID) return;
   state.photoID = { status: 'loading' };
   const file = state.file;
-  identifyPhoto(file, app.catalog.species(app.region))
+  identifyPhoto(file, app.catalog.species(app.region), state.crop)
     .then((result) => {
       if (state.file !== file) return; // photo discarded meanwhile
       state.photoID = { status: 'done', ...result };
@@ -188,6 +190,62 @@ function photoSuggestions(app, state, choose) {
       return s ? h('li.suggestion', speciesRow(app, s, null, () => choose(s)), h('span.pct', `${Math.round(confidence * 100)}%`)) : null;
     })),
     h('p.muted.small', 'Suggestions are only a guide — pick the bird you actually saw.'));
+}
+
+/**
+ * Choosing the part of the photo to identify: a square to drag over the bird
+ * and a slider for its size. Only the identifier uses it; the saved photo is
+ * the whole picture.
+ */
+function cropper(state, rerender) {
+  const crop = { cx: 0.5, cy: 0.5, size: 0.6, ...state.crop };
+  const box = h('div.crop-box');
+  const img = h('img', { src: state.previewURL, alt: 'Your photo', draggable: false });
+  const stage = h('div.crop-stage', img, box);
+
+  const place = () => {
+    const w = img.naturalWidth || 1;
+    const hgt = img.naturalHeight || 1;
+    const side = crop.size * Math.min(w, hgt);
+    const bw = side / w;
+    const bh = side / hgt;
+    crop.cx = Math.min(Math.max(crop.cx, bw / 2), 1 - bw / 2);
+    crop.cy = Math.min(Math.max(crop.cy, bh / 2), 1 - bh / 2);
+    Object.assign(box.style, {
+      width: `${bw * 100}%`, height: `${bh * 100}%`, left: `${(crop.cx - bw / 2) * 100}%`, top: `${(crop.cy - bh / 2) * 100}%`,
+    });
+  };
+  img.addEventListener('load', place);
+  place();
+
+  const moveTo = (event) => {
+    const rect = stage.getBoundingClientRect();
+    crop.cx = (event.clientX - rect.left) / rect.width;
+    crop.cy = (event.clientY - rect.top) / rect.height;
+    place();
+  };
+  stage.addEventListener('pointerdown', (event) => { stage.setPointerCapture(event.pointerId); moveTo(event); });
+  stage.addEventListener('pointermove', (event) => { if (stage.hasPointerCapture(event.pointerId)) moveTo(event); });
+
+  const size = h('input', { type: 'range', min: '15', max: '100', value: String(Math.round(crop.size * 100)), 'aria-label': 'Size of the area' });
+  size.addEventListener('input', () => { crop.size = Number(size.value) / 100; place(); });
+
+  const finish = (apply) => {
+    if (apply) {
+      state.crop = { cx: crop.cx, cy: crop.cy, size: crop.size };
+      state.photoID = null; // identify again, from this area
+    }
+    state.cropping = false;
+    rerender();
+  };
+  return h('div.cropper',
+    h('p.muted.small', 'Drag the square over the bird and set its size, so the bird fills it.'),
+    stage,
+    h('label.crop-size', h('span.muted.small', 'Smaller'), size, h('span.muted.small', 'Larger')),
+    h('div.row',
+      h('button.btn.small', { type: 'button', onclick: () => finish(false) }, 'Cancel'),
+      h('span.spacer'),
+      h('button.btn.small.primary', { type: 'button', onclick: () => finish(true) }, 'Identify this area')));
 }
 
 function pickStep(app, state, rerender) {
@@ -220,8 +278,12 @@ function pickStep(app, state, rerender) {
     h('header.top',
       h('button.back', { type: 'button', onclick: () => { reset(app, state); rerender(); } }, 'Discard'),
       h('h1', 'Which bird?')),
-    state.previewURL ? h('img.preview.compact', { src: state.previewURL, alt: 'Your photo' }) : null,
-    photoSuggestions(app, state, choose),
+    ...(state.cropping ? [cropper(state, rerender)] : [
+      state.previewURL ? h('img.preview.compact', { src: state.previewURL, alt: 'Your photo' }) : null,
+      state.previewURL ? h('p.crop-link', h('button.link', { type: 'button', onclick: () => { state.cropping = true; rerender(); } },
+        state.crop ? 'Choose a different part of the photo' : 'Bird small in the photo? Zoom in on it')) : null,
+      photoSuggestions(app, state, choose),
+    ]),
     h('p.muted.small', state.previewURL ? 'Choose the species you photographed.' : 'Choose the species you saw or heard.'),
     search,
     list,
