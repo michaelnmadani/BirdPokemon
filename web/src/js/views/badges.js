@@ -32,7 +32,7 @@ export function badgesView(app) {
     tiers.length ? [
       h('h2', 'By rarity'),
       h('div.card-list', tiers.map((t) => h('div.item.rarity-row',
-        h('span', h('span.pill', { className: `pill rarity-${t.tier}` }, t.label), h('span.muted.small', ` ${t.note}`)),
+        h('span', h(`span.pill.rarity-${t.tier}`, t.label), h('span.muted.small', ` ${t.note}`)),
         h('strong', `${t.have} / ${t.total}`)))),
     ] : null,
 

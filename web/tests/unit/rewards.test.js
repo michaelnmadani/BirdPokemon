@@ -61,4 +61,5 @@ test('best months finds the busy season, even across the new year', () => {
   assert.equal(bestMonths([90, 80, 20, 10, 10, 10, 10, 10, 10, 30, 75, 100]), 'Nov to Feb');
   assert.equal(bestMonths([10, 10, 10, 100, 10, 10, 10, 10, 10, 10, 10, 10]), 'Apr');
   assert.equal(bestMonths(new Array(12).fill(100)), null);
+  assert.equal(bestMonths([60, 55, 62, 80, 63, 60, 63, 72, 100, 99, 80, 60]), null, 'a resident with a mild spring bump');
 });

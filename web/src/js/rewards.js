@@ -81,10 +81,14 @@ export function latestFinds(sightings, max = 6) {
 
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** "June to August" for a run of months, wrapping over the new year. */
+/**
+ * "Jun to Aug" for the busiest run of months (shares of the peak month,
+ * 0–100), wrapping over the new year. Null when the bird is around all year:
+ * no month falls below half the peak.
+ */
 export function bestMonths(months) {
   const busy = months.map((m) => m >= 70);
-  if (busy.every(Boolean) || !busy.some(Boolean)) return null;
+  if (Math.min(...months) >= 50 || !busy.some(Boolean)) return null;
   // Longest run of busy months, treating December and January as neighbours.
   let best = { start: 0, length: 0 };
   for (let start = 0; start < 12; start++) {

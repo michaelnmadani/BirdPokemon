@@ -3,7 +3,10 @@
 # -> { code: { similar: [codes], months: [12 shares, 0-100], zones: [zone ids], n } }
 #  - similar: the birds the photo identifier most confuses with this one (either way)
 #  - months / zones: when and where it is recorded in Australia (whenwhere.py);
-#    only with at least 60 observations, zones holding 15% or more of them.
+#    zones with at least 60 observations (those holding 15% or more of them),
+#    months with at least 300.
+#    Months are divided by how many birds of any kind are recorded that month,
+#    so they show the bird's season rather than when people go birdwatching.
 import json, sys, numpy as np
 from whenwhere import ZONES
 WW, HEAD, FEATS, TAX, OUT = sys.argv[1:6]
@@ -18,6 +21,8 @@ for s in range(0, len(y), 20000):
 M /= np.maximum(np.bincount(y, minlength=K), 1)[:, None]
 S = (M + M.T) / 2; np.fill_diagonal(S, 0)
 
+effort = np.sum([w['months'] for w in ww.values()], axis=0).astype(float); effort /= effort.mean()
+
 facts = {}
 for s in json.load(open(TAX)):
     c = s['ebirdCode']; f = {}
@@ -28,8 +33,9 @@ for s in json.load(open(TAX)):
     if w:
         n = sum(w['zones'].values())
         if n >= 60:
-            peak = max(w['months']) or 1
-            f['months'] = [round(100 * m / peak) for m in w['months']]
+            if n >= 300:  # fewer sightings make a noisy calendar
+                share = np.array(w['months']) / effort; peak = share.max() or 1
+                f['months'] = [int(round(100 * m / peak)) for m in share]
             f['zones'] = [z for z in sorted(ZONES, key=lambda z: -w['zones'].get(z, 0)) if w['zones'].get(z, 0) >= 0.15 * n]
             f['n'] = n
     if f: facts[c] = f

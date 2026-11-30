@@ -77,16 +77,17 @@ const ZONES = {
 /** When and where it's recorded in Australia, from iNaturalist sightings. */
 function whenWhere(app, species) {
   const f = app.catalog.facts.get(species.ebirdCode);
-  if (!f?.months) return null;
-  const season = bestMonths(f.months);
+  if (!f?.zones) return null;
+  const season = f.months ? bestMonths(f.months) : null;
   const places = (f.zones ?? []).map((z) => ZONES[z]).filter(Boolean);
   const list = places.length > 1 ? `${places.slice(0, -1).join(', ')} and ${places.at(-1)}` : places[0];
   return [h('h2', 'When and where'),
     h('div.card-list.when',
-      h('div.months', { role: 'img', 'aria-label': season ? `Recorded most from ${season}` : 'Recorded all year' },
-        f.months.map((m, i) => h('div.month', h('span.bar', { style: { height: `${Math.max(6, m)}%` } }), h('span.muted', MONTHS[i][0])))),
-      h('p', season ? `Recorded most from ${season}.` : 'Recorded all year round.', list ? ` Mostly in ${list}.` : ''),
-      h('p.muted.small', `From ${f.n.toLocaleString('en-AU')} iNaturalist sightings in Australia, so it also reflects when and where people go birdwatching.`))];
+      f.months ? h('div.months', { role: 'img', 'aria-label': season ? `Seen most ${season}` : 'Seen all year' },
+        f.months.map((m, i) => h('div.month', h('span.bar', { style: { height: `${Math.max(6, m)}%` } }), h('span.muted', MONTHS[i][0])))) : null,
+      h('p', f.months ? (season ? `Seen most ${season.includes(' to ') ? `from ${season}` : `in ${season}`}. ` : 'Seen all year round. ') : '',
+        list ? `Mostly recorded in ${list}.` : ''),
+      h('p.muted.small', `From ${f.n.toLocaleString('en-AU')} iNaturalist sightings in Australia. Places also reflect where people go birdwatching.`))];
 }
 
 /** Birds the photo identifier most often mixes up with this one. */
@@ -116,7 +117,7 @@ export function speciesView(app, code) {
     h('div.pills',
       collected ? h('span.pill.accent', '✓ Collected') : h('span.pill', 'Not collected yet'),
       h('span.pill', `${size.label} · ${size.length}`),
-      rarity ? h('span', { className: `pill rarity-${app.catalog.rarity.get(code)}`, title: rarity.note }, rarity.label) : null,
+      rarity ? h(`span.pill.rarity-${app.catalog.rarity.get(code)}`, { title: rarity.note }, rarity.label) : null,
     ),
     species.primaryColors.length
       ? h('p.colors', h('span.muted.small', 'Colours '), species.primaryColors.map((c) => colorDot(COLORS[c], c, 16)))

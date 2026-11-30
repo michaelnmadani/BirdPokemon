@@ -141,6 +141,9 @@ try {
     await page.locator('.species-row', { hasText: 'Laughing Kookaburra' }).click();
     await page.getByRole('heading', { name: 'Laughing Kookaburra' }).waitFor();
     await page.getByText('Not collected yet').waitFor();
+    // When and where it's recorded, and its look-alike.
+    await page.getByText(/Seen all year round\. Mostly recorded in the east coast and the south-east\./).waitFor();
+    await page.locator('.similar .find', { hasText: 'Blue-winged Kookaburra' }).waitFor();
   });
 
   await step('A species page can log a sighting of that bird', async () => {
