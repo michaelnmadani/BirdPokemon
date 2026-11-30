@@ -18,7 +18,10 @@ const refresh = hasFlag("refresh");
 const out = join(dirname(fileURLToPath(import.meta.url)), `../../DownUnderBirdCollector/Resources/Seeds/descriptions_${region}.json`);
 
 type Description = { text: string; url: string };
-type Summary = { type?: string; extract?: string; description?: string; content_urls?: { desktop?: { page?: string } } };
+type Page = { title: string; extract?: string; missing?: boolean; pageprops?: { disambiguation?: string } };
+type QueryResult = {
+  query?: { normalized?: { from: string; to: string }[]; redirects?: { from: string; to: string }[]; pages?: Page[] };
+};
 
 /** The first sentences of an extract, up to about `max` characters, ending at a full stop. */
 export function shorten(extract: string, max = 320): string {
@@ -32,44 +35,73 @@ export function shorten(extract: string, max = 320): string {
   return text.trim();
 }
 
-async function summary(title: string): Promise<Summary | null> {
-  const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, "_"))}?redirect=true`;
-  const resp = await fetch(url, { headers: { "User-Agent": USER_AGENT, Accept: "application/json" } });
-  if (resp.status === 404) return null;
-  if (!resp.ok) throw new Error(`Wikipedia ${resp.status}`);
-  return (await resp.json()) as Summary;
+/** GET with retries: Wikipedia answers 429 when asked too fast. */
+async function getJSON(url: string): Promise<unknown> {
+  for (let attempt = 0; ; attempt++) {
+    const resp = await fetch(url, { headers: { "User-Agent": USER_AGENT, Accept: "application/json" } });
+    if (resp.ok) return resp.json();
+    if (attempt >= 5 || (resp.status !== 429 && resp.status < 500)) throw new Error(`Wikipedia ${resp.status}`);
+    const wait = Number(resp.headers.get("retry-after")) || 2 ** attempt * 2;
+    console.warn(`Wikipedia ${resp.status}; waiting ${wait}s`);
+    await sleep(wait * 1000);
+  }
 }
 
-/** A page about this bird: a standard article that mentions birds or the species. */
-function usable(s: Summary | null, scientificName: string): s is Summary {
-  if (!s || s.type !== "standard" || !s.extract || !s.content_urls?.desktop?.page) return false;
-  const text = `${s.description ?? ""} ${s.extract}`.toLowerCase();
+/** Intro text for up to 20 titles in one request: asked-for title -> page (following redirects). */
+async function intros(titles: string[]): Promise<Map<string, Page>> {
+  const url = new URL("https://en.wikipedia.org/w/api.php");
+  for (const [k, v] of Object.entries({
+    action: "query", format: "json", formatversion: "2", redirects: "1", prop: "extracts|pageprops", ppprop: "disambiguation",
+    exintro: "1", explaintext: "1", exlimit: "20", titles: titles.join("|"),
+  })) url.searchParams.set(k, v);
+  const data = (await getJSON(url.href)) as QueryResult;
+  const step = new Map<string, string>();
+  for (const r of [...(data.query?.normalized ?? []), ...(data.query?.redirects ?? [])]) step.set(r.from, r.to);
+  const byTitle = new Map((data.query?.pages ?? []).map((p) => [p.title, p]));
+  const found = new Map<string, Page>();
+  for (const asked of titles) {
+    let title = asked;
+    for (let hops = 0; step.has(title) && hops < 4; hops++) title = step.get(title)!;
+    const page = byTitle.get(title);
+    if (page) found.set(asked, page);
+  }
+  return found;
+}
+
+/** A page about this bird: an article (not a list of meanings) that mentions birds or the species. */
+function usable(page: Page | undefined, scientificName: string): page is Page {
+  if (!page || page.missing || !page.extract || page.pageprops?.disambiguation !== undefined) return false;
+  const text = page.extract.toLowerCase();
   return /\b(bird|species|parrot|duck|owl|honeyeater|seabird|wader)\b/.test(text) || text.includes(scientificName.toLowerCase());
 }
+
+const binomial = (s: { scientificName: string }) => s.scientificName.split(/\s+/).slice(0, 2).join(" ");
+const plainName = (s: { commonName: string }) => s.commonName.replace(/\s*\(.*\)$/, "");
+const pageURL = (title: string) => `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}`;
 
 const species = readBundle(region).slice(0, limit);
 const done: Record<string, Description> = existsSync(out) && !refresh ? JSON.parse(readFileSync(out, "utf8")) : {};
 let added = 0;
-const missing: string[] = [];
-for (const s of species) {
-  if (done[s.ebirdCode]) continue;
-  try {
-    // Scientific name first (unambiguous), then the common name without "(AU)"-style suffixes.
-    const common = s.commonName.replace(/\s*\(.*\)$/, "");
-    let page = await summary(s.scientificName.split(/\s+/).slice(0, 2).join(" "));
-    if (!usable(page, s.scientificName)) page = await summary(common);
-    if (usable(page, s.scientificName)) {
-      done[s.ebirdCode] = { text: shorten(page.extract!), url: page.content_urls!.desktop!.page! };
-      added++;
-    } else {
-      missing.push(s.commonName);
+// Scientific names first (unambiguous), then common names for whatever is left.
+for (const titleOf of [binomial, plainName]) {
+  const todo = species.filter((s) => !done[s.ebirdCode]);
+  for (let i = 0; i < todo.length; i += 20) {
+    const batch = todo.slice(i, i + 20);
+    try {
+      const pages = await intros([...new Set(batch.map(titleOf))]);
+      for (const s of batch) {
+        const page = pages.get(titleOf(s));
+        if (!usable(page, s.scientificName)) continue;
+        done[s.ebirdCode] = { text: shorten(page.extract!), url: pageURL(page.title) };
+        added++;
+      }
+    } catch (err) {
+      console.warn(`${titleOf(batch[0])}…: ${(err as Error).message}`);
     }
-  } catch (err) {
-    console.warn(`${s.commonName}: ${(err as Error).message}`);
-    missing.push(s.commonName);
+    await sleep(1000);
   }
-  await sleep(120);
 }
-const sorted = Object.fromEntries(Object.entries(done).sort(([a], [b]) => a.localeCompare(b)));
+const missing = species.filter((s) => !done[s.ebirdCode]).map((s) => s.commonName);
+const sorted = Object.fromEntries(Object.entries(done).sort(([x], [y]) => x.localeCompare(y)));
 writeFileSync(out, `${JSON.stringify(sorted, null, 1)}\n`);
 console.log(`${region}: ${added} descriptions added, ${Object.keys(sorted).length} in total; none found for ${missing.length}: ${missing.join(", ")}`);
