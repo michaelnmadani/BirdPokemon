@@ -13,6 +13,8 @@ export class Catalog {
     this.pictureStyle = readStyle();
     this.rarity = new Map();       // species code -> 1 (common) … 4 (very rare)
     this.common = [];              // the most often recorded species, commonest first
+    this.facts = new Map();        // species code -> { similar, months, zones, n } (scripts/photo-model/facts.py)
+    this.descriptions = new Map(); // species code -> { text, url } from Wikipedia
   }
 
   async load() {
@@ -34,6 +36,8 @@ export class Catalog {
       }
       await this.loadArt(code);
       await this.loadRarity(code);
+      await this.loadOptional(`data/facts_${code}.json`, this.facts);
+      await this.loadOptional(`data/descriptions_${code}.json`, this.descriptions);
     }
     return this;
   }
@@ -62,6 +66,17 @@ export class Catalog {
       this.common.push(...(data.common ?? []).map((code) => this.byCode.get(code)).filter(Boolean));
     } catch {
       // No rarity data — the app just doesn't show rarity.
+    }
+  }
+
+  /** Fills `map` from a { code: value } file that a build may not have. */
+  async loadOptional(url, map) {
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) return;
+      for (const [code, value] of Object.entries(await resp.json())) map.set(code, value);
+    } catch {
+      // Not in this build — the species page just leaves that part out.
     }
   }
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { birdOfTheDay, dayNumber, groupProgress, latestFinds, milestonesFor, progress, unlocked } from '../../src/js/rewards.js';
+import { bestMonths, birdOfTheDay, dayNumber, groupProgress, latestFinds, milestonesFor, progress, unlocked } from '../../src/js/rewards.js';
 
 test('milestones end with the whole list', () => {
   assert.equal(milestonesFor(500).at(-1).count, 500);
@@ -54,4 +54,11 @@ test('latest finds lists species by when they were first collected', () => {
   ];
   assert.deepEqual(latestFinds(sightings).map((f) => f.code), ['galah', 'emu']);
   assert.equal(latestFinds(sightings, 1).length, 1);
+});
+
+test('best months finds the busy season, even across the new year', () => {
+  assert.equal(bestMonths([10, 10, 20, 30, 50, 80, 100, 90, 60, 30, 20, 10]), 'Jun to Aug');
+  assert.equal(bestMonths([90, 80, 20, 10, 10, 10, 10, 10, 10, 30, 75, 100]), 'Nov to Feb');
+  assert.equal(bestMonths([10, 10, 10, 100, 10, 10, 10, 10, 10, 10, 10, 10]), 'Apr');
+  assert.equal(bestMonths(new Array(12).fill(100)), null);
 });

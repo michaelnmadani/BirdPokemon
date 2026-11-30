@@ -26,7 +26,7 @@ cpSync(src, dist, { recursive: true });
 mkdirSync(join(dist, 'data'), { recursive: true });
 const regions = [];
 for (const file of readdirSync(seeds).sort()) {
-  if (/^rarity_[A-Z]{2}\.json$/.test(file)) cpSync(join(seeds, file), join(dist, 'data', file));
+  if (/^(rarity|facts|descriptions)_[A-Z]{2}\.json$/.test(file)) cpSync(join(seeds, file), join(dist, 'data', file));
   const match = file.match(/^taxonomy_([A-Z]{2})\.json$/);
   if (!match) continue;
   cpSync(join(seeds, file), join(dist, 'data', file));

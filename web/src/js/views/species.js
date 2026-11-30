@@ -1,5 +1,5 @@
 import { READ_ONLY } from '../mode.js';
-import { RARITY } from '../rewards.js';
+import { MONTHS, RARITY, bestMonths } from '../rewards.js';
 import { COLORS, artCredit, callCredit, photoCredit, sizeInfo } from '../model.js';
 import { backButton, colorDot, h, speciesImage } from '../ui.js';
 import { beginSpeciesSighting } from './capture.js';
@@ -60,6 +60,44 @@ function heroPicture(app, species) {
   return wrap;
 }
 
+/** A short description from Wikipedia, credited. */
+function about(app, species) {
+  const d = app.catalog.descriptions.get(species.ebirdCode);
+  if (!d?.text) return null;
+  return [h('h2', 'About'),
+    h('p.about', d.text),
+    h('p.muted.small.about-credit', 'From ', h('a', { href: d.url, target: '_blank', rel: 'noopener' }, 'Wikipedia'), ', CC BY-SA 4.0.')];
+}
+
+const ZONES = {
+  north: 'the tropical north', east: 'the east coast', southeast: 'the south-east', tasmania: 'Tasmania',
+  south: 'southern South Australia', inland: 'the inland', west: 'the west',
+};
+
+/** When and where it's recorded in Australia, from iNaturalist sightings. */
+function whenWhere(app, species) {
+  const f = app.catalog.facts.get(species.ebirdCode);
+  if (!f?.months) return null;
+  const season = bestMonths(f.months);
+  const places = (f.zones ?? []).map((z) => ZONES[z]).filter(Boolean);
+  const list = places.length > 1 ? `${places.slice(0, -1).join(', ')} and ${places.at(-1)}` : places[0];
+  return [h('h2', 'When and where'),
+    h('div.card-list.when',
+      h('div.months', { role: 'img', 'aria-label': season ? `Recorded most from ${season}` : 'Recorded all year' },
+        f.months.map((m, i) => h('div.month', h('span.bar', { style: { height: `${Math.max(6, m)}%` } }), h('span.muted', MONTHS[i][0])))),
+      h('p', season ? `Recorded most from ${season}.` : 'Recorded all year round.', list ? ` Mostly in ${list}.` : ''),
+      h('p.muted.small', `From ${f.n.toLocaleString('en-AU')} iNaturalist sightings in Australia, so it also reflects when and where people go birdwatching.`))];
+}
+
+/** Birds the photo identifier most often mixes up with this one. */
+function lookAlikes(app, species) {
+  const birds = (app.catalog.facts.get(species.ebirdCode)?.similar ?? []).map((code) => app.catalog.get(code)).filter(Boolean);
+  if (!birds.length) return null;
+  return [h('h2', 'Looks similar'),
+    h('div.find-strip.similar', birds.map((s) => h('a.find', { href: `#/species/${encodeURIComponent(s.ebirdCode)}` },
+      speciesImage(app.catalog.picture(s), s.commonName, 'find-img'), h('span.name', s.commonName))))];
+}
+
 export function speciesView(app, code) {
   const species = app.catalog.get(code);
   if (!species) {
@@ -87,6 +125,9 @@ export function speciesView(app, code) {
     READ_ONLY ? null : h('button.btn.wide.log-sighting', { type: 'button', onclick: () => beginSpeciesSighting(app, species) },
       collected ? 'Log another sighting' : 'I saw this bird — log it'),
     groupsBlock(app, code),
+    about(app, species),
+    whenWhere(app, species),
+    lookAlikes(app, species),
     h('h2', 'Taxonomy'),
     h('dl.facts',
       h('dt', 'Family'), h('dd', species.familyDisplayName),

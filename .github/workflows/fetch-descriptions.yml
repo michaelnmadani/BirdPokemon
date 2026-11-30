@@ -1,0 +1,62 @@
+name: Fetch species descriptions
+
+# Fetches a short description of each species from Wikipedia (CC BY-SA) for
+# the species pages and commits descriptions_<REGION>.json to this branch.
+# Run the Web workflow afterwards to publish it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      region:
+        description: 'Region code'
+        required: true
+        default: 'AU'
+        type: choice
+        options: [AU, NZ, GB, US]
+      refresh:
+        description: 'Fetch every description again'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  fetch-descriptions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      REGION: ${{ inputs.region }}
+      REFRESH: ${{ inputs.refresh }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        working-directory: scripts/seed-ebird
+        run: npm ci
+
+      - name: Fetch descriptions
+        working-directory: scripts/seed-ebird
+        run: |
+          ARGS=(--region "$REGION")
+          if [[ "$REFRESH" == "true" ]]; then ARGS+=(--refresh); fi
+          npm run fetch-descriptions -- "${ARGS[@]}"
+
+      - name: Commit descriptions
+        run: |
+          FILE="DownUnderBirdCollector/Resources/Seeds/descriptions_${REGION}.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add "$FILE"
+          if git diff --staged --quiet; then
+            echo "No description changes to commit."
+          else
+            git commit -m "Add species descriptions for ${REGION}"
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push
+          fi

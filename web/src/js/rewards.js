@@ -78,3 +78,22 @@ export function latestFinds(sightings, max = 6) {
   return [...first.values()].sort((a, b) => (a.capturedAt < b.capturedAt ? 1 : -1)).slice(0, max)
     .map((sighting) => ({ code: sighting.speciesCode, sighting }));
 }
+
+export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "June to August" for a run of months, wrapping over the new year. */
+export function bestMonths(months) {
+  const busy = months.map((m) => m >= 70);
+  if (busy.every(Boolean) || !busy.some(Boolean)) return null;
+  // Longest run of busy months, treating December and January as neighbours.
+  let best = { start: 0, length: 0 };
+  for (let start = 0; start < 12; start++) {
+    if (!busy[start] || busy[(start + 11) % 12]) continue;
+    let length = 0;
+    while (busy[(start + length) % 12]) length++;
+    if (length > best.length) best = { start, length };
+  }
+  const first = MONTHS[best.start];
+  const last = MONTHS[(best.start + best.length - 1) % 12];
+  return best.length === 1 ? first : `${first} to ${last}`;
+}

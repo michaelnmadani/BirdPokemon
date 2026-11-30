@@ -428,3 +428,12 @@ details.advanced[open] > summary::after { transform: rotate(90deg); }
 .crop-box { position: absolute; border: 2px solid #fff; border-radius: 6px; box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.5); pointer-events: none; }
 .crop-size { display: flex; align-items: center; gap: 10px; }
 .crop-size input { flex: 1; }
+
+/* Species page: about, when and where, look-alikes. */
+.about { margin: 0 0 4px; line-height: 1.5; }
+.about-credit { margin: 0; }
+.when p { margin: 0; }
+.months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; height: 76px; align-items: end; }
+.month { display: grid; grid-template-rows: 1fr auto; height: 100%; justify-items: center; font-size: 0.7rem; gap: 2px; }
+.month .bar { width: 100%; align-self: end; background: var(--accent); border-radius: 3px 3px 0 0; opacity: 0.85; }
+.find-strip.similar { margin-bottom: 4px; }
