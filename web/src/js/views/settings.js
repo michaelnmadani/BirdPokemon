@@ -72,31 +72,28 @@ export function settingsView(app) {
     toast('All sightings deleted.');
   };
 
+  const multiRegion = app.catalog.regions.length > 1;
+  const regionCard = h('div.card-list', h('div.item', h('span', 'Region'), regionPicker),
+    multiRegion ? null : h('p.muted.small', 'New Zealand, the UK and the US are planned for later versions.'));
+
   return h('section.view.settings',
     h('header.top', backButton(app, 'collection'), h('h1', 'Settings')),
 
-    h('h2', 'Region'),
-    h('div.card-list', h('div.item', h('span', 'Region'), regionPicker),
-      app.catalog.regions.length < 2 ? h('p.muted.small', 'New Zealand, the UK and the US are planned for later versions.') : null),
-
-    h('h2', 'Your data'),
+    h('h2', 'Your collection'),
     h('div.card-list',
-      h('div.item', h('span', 'Sightings'), h('strong', String(app.store.sightings.length))),
       h('div.item', h('span', 'Species collected'), h('strong', `${species.filter((s) => app.store.isCollected(s.ebirdCode)).length} of ${species.length}`)),
-      h('div.item', h('span', 'Stored'), h('span.muted', 'In this browser only')),
-      h('div.item', h('span', 'Storage'), storageStatus),
-      h('button.btn.danger.wide', { type: 'button', onclick: deleteAll }, 'Delete all sightings'),
+      h('div.item', h('span', 'Sightings'), h('strong', String(app.store.sightings.length))),
+      h('p.muted.small', 'Your sightings are saved on this device, in this browser only. Save a backup now and then so you can’t lose them.'),
     ),
+
+    h('h2', 'Backup'),
+    backupCard(app),
+
+    multiRegion ? [h('h2', 'Region'), regionCard] : null,
 
     app.catalog.hasArt ? [h('h2', 'Bird pictures'), pictureStyleCard(app)] : null,
 
-    h('h2', 'Nearby birds (eBird)'),
-    ebirdKeyCard(),
-
-    h('h2', 'Sound ID (BirdNET)'),
-    soundCard(app),
-
-    h('h2', 'Offline'),
+    h('h2', 'Use without signal'),
     h('div.card-list',
       h('div.item', h('span', 'App'), offlineStatus),
       h('div.item', h('span', 'Photos'), photoStatus),
@@ -104,11 +101,27 @@ export function settingsView(app) {
       h('p.muted.small', 'Species photos you’ve already looked at are kept automatically. Download them all before heading somewhere without signal.'),
     ),
 
-    h('h2', 'Showcase'),
-    showcaseCard(app),
+    h('h2', 'Sound ID'),
+    soundCard(app),
 
-    h('h2', 'Install on iPhone'),
-    h('p.muted', 'In Safari, tap Share → “Add to Home Screen”. The app then opens full-screen and works without a connection.'),
+    h('h2', 'Nearby birds'),
+    ebirdKeyCard(),
+
+    h('h2', 'Add to your home screen'),
+    h('p.muted', 'iPhone: in Safari, tap Share → “Add to Home Screen”. Android: in Chrome, tap ⋮ → “Add to Home screen” or “Install app”. The app then opens full-screen and works without a connection.'),
+
+    h('details.advanced',
+      h('summary', 'Advanced'),
+      multiRegion ? null : [h('h3', 'Region'), regionCard],
+      h('h3', 'Storage'),
+      h('div.card-list', h('div.item', h('span', 'Used on this device'), storageStatus)),
+      h('h3', 'Public showcase page'),
+      showcaseCard(app),
+      h('h3', 'Start again'),
+      h('div.card-list',
+        h('p.muted.small', 'Removes every sighting and photo saved in this browser. This can’t be undone.'),
+        h('button.btn.danger.wide', { type: 'button', onclick: deleteAll }, 'Delete all sightings')),
+    ),
 
     h('h2', 'About'),
     h('a.btn.wide', { href: '#/credits' }, 'Photo, painting & sound credits'),
@@ -134,6 +147,55 @@ function pictureStyleCard(app) {
   return h('div.card-list',
     group,
     h('p.muted.small', `Watercolours of ${app.catalog.art.size} species, painted from the field guide photos. Species without one show the photo. Your own sightings always show your photos.`));
+}
+
+/** Save every sighting (with photos, places and notes) to a file, and load one back. */
+function backupCard(app) {
+  const save = h('button.btn.wide', { type: 'button' }, 'Save a backup');
+  save.addEventListener('click', async () => {
+    if (!app.store.sightings.length) return toast('There are no sightings to back up yet.');
+    save.disabled = true;
+    try {
+      const data = await app.store.exportBackup();
+      const name = `bird-collection-backup-${data.exportedAt.slice(0, 10)}.json`;
+      const file = new File([JSON.stringify(data)], name, { type: 'application/json' });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Bird collection backup' });
+      } else {
+        const url = URL.createObjectURL(file);
+        const link = h('a', { href: url, download: name });
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+        toast(`Saved ${name} to your downloads.`);
+      }
+    } catch (err) {
+      if (err.name !== 'AbortError') toast(`Couldn’t save a backup: ${err.message}`);
+    }
+    save.disabled = false;
+  });
+
+  const input = h('input.visually-hidden', { type: 'file', accept: 'application/json,.json', id: 'restore-input' });
+  input.addEventListener('change', async () => {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      const { added, skipped } = await app.store.importBackup(JSON.parse(await file.text()));
+      toast(added
+        ? `Restored ${added} sighting${added === 1 ? '' : 's'}${skipped ? ` (${skipped} already here)` : ''}.`
+        : 'Everything in that backup is already here.');
+      app.render();
+    } catch (err) {
+      toast(err instanceof SyntaxError ? 'That file isn’t a bird collection backup.' : `Couldn’t restore: ${err.message}`);
+    }
+  });
+
+  return h('div.card-list',
+    h('p.muted.small', 'A backup is one file with every sighting: photos, places and notes. Keep it somewhere safe (Files, Drive, email). Restoring adds whatever is missing and never deletes anything.'),
+    save,
+    h('label.btn.wide', { for: 'restore-input' }, 'Restore from a backup'), input);
 }
 
 /** Export the collection for the public read-only page (web/showcase in the repo). */
@@ -162,7 +224,7 @@ function showcaseCard(app) {
     button.disabled = false;
   });
   return h('div.card-list',
-    h('p.muted.small', 'Makes a showcase.json for the public read-only page: each sighting’s bird, date and a small photo. Locations and notes are not included.'),
+    h('p.muted.small', 'Makes the file for your public read-only page: each sighting’s bird, date and a small photo. Locations and notes are not included.'),
     button);
 }
 

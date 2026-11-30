@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { centreSquare, dequantize, latinStem, mapLabels, parseLabels, suggestions } from '../../src/js/photoid-core.js';
+import { centreSquare, cropSquare, dequantize, latinStem, mapLabels, parseLabels, suggestions } from '../../src/js/photoid-core.js';
 import { normalizeSpecies } from '../../src/js/model.js';
 
 const resources = new URL('../../../DownUnderBirdCollector/Resources/', import.meta.url);
@@ -55,4 +55,11 @@ test('dequantize and centre crop', () => {
   assert.deepEqual(Array.from(dequantize(new Uint8Array([0, 128, 255]))), [0, 0.5, 255 / 256]);
   assert.deepEqual(centreSquare(400, 286), { sx: 57, sy: 0, size: 286 });
   assert.deepEqual(centreSquare(300, 500), { sx: 0, sy: 100, size: 300 });
+});
+
+test('a chosen area becomes a square inside the photo', () => {
+  assert.deepEqual(cropSquare(400, 286), centreSquare(400, 286), 'no choice = centre square');
+  assert.deepEqual(cropSquare(1000, 500, { cx: 0.5, cy: 0.5, size: 0.4 }), { sx: 400, sy: 150, size: 200 });
+  assert.deepEqual(cropSquare(1000, 500, { cx: 0.02, cy: 0.99, size: 0.4 }), { sx: 0, sy: 300, size: 200 }, 'kept inside');
+  assert.deepEqual(cropSquare(1000, 500, { cx: 0.5, cy: 0.5, size: 5 }), { sx: 250, sy: 0, size: 500 }, 'no bigger than the photo');
 });

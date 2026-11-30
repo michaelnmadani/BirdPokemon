@@ -92,9 +92,12 @@ export function confirmDialog({ title, message, confirm = 'Delete', destructive 
   });
 }
 
+/** Australian date order (29 Nov 2026, 10:56 pm) whatever the browser's language. */
+export const DATE_LOCALE = 'en-AU';
+
 export function formatDate(iso, withTime = true) {
   const date = iso instanceof Date ? iso : new Date(iso);
-  return date.toLocaleString(undefined, withTime
+  return date.toLocaleString(DATE_LOCALE, withTime
     ? { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }
     : { day: 'numeric', month: 'short', year: 'numeric' });
 }
@@ -109,4 +112,15 @@ export function backButton(app, fallback, label = 'Back') {
     type: 'button',
     onclick: () => (history.length > 1 ? history.back() : app.navigate(fallback)),
   }, `‹ ${label}`);
+}
+
+/** A line icon from icons/sprite.svg (the same set as the tab bar). */
+export function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'icon');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  use.setAttribute('href', `icons/sprite.svg#${name}`);
+  svg.append(use);
+  return svg;
 }

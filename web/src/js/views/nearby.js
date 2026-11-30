@@ -1,8 +1,8 @@
 // Birds spotted within 5 km of where you are: your own sightings (always
 // available, even offline) plus recent eBird reports (with an API key).
-import { EBirdError, getApiKey, recentNearby } from '../ebird.js';
+import { EBirdError, getApiKey, recentNearby, setApiKey } from '../ebird.js';
 import { RADIUS_KM, daysAgo, parseEbirdDate, summarizeNearby } from '../nearby.js';
-import { formatDate, h, speciesImage } from '../ui.js';
+import { formatDate, h, speciesImage, toast } from '../ui.js';
 import { baseMap, birdIcon, loadLeaflet } from './map.js';
 
 const SHOW = [
@@ -31,7 +31,7 @@ export function nearbyView(app) {
   let fittedTo = null;
 
   const render = () => {
-    body.replaceChildren(...content(app, state, render, locate));
+    body.replaceChildren(...content(app, state, render, locate, loadReports));
     drawMap();
   };
 
@@ -145,7 +145,7 @@ function entries(app, state) {
   });
 }
 
-function content(app, state, render, locate) {
+function content(app, state, render, locate, loadReports) {
   if (state.locStatus === 'locating' && !state.center) return [h('p.empty', 'Finding your location…')];
   if (state.locStatus === 'error' && !state.center) {
     return [h('div.empty-state', h('p', state.locMessage), h('button.btn.primary', { type: 'button', onclick: locate }, 'Try again'))];
@@ -167,20 +167,43 @@ function content(app, state, render, locate) {
       h('strong', `${all.length} species spotted within ${RADIUS_KM} km`),
       h('span.muted.small', `${missing.length} you haven’t collected yet`),
     ),
-    ebirdNotice(state),
+    ebirdNotice(state, loadReports),
     segmented,
     shown.length
       ? h('ul.rows', shown.map((e) => h('li', nearbyRow(app, e))))
-      : h('p.empty', state.show === 'missing' && all.length ? 'You’ve collected everything spotted here. Nice!' : 'Nothing recorded within 5 km yet.'),
+      : h('p.empty', state.show === 'missing' && all.length ? 'You’ve collected everything spotted here. Nice!'
+        : state.ebird.status === 'nokey' ? 'You haven’t logged a sighting within 5 km yet.' : 'Nothing recorded within 5 km yet.'),
   ];
 }
 
-function ebirdNotice(state) {
+/** Without a key the list only has your own sightings: explain the benefit and take the key right here. */
+function keyCard(loadReports) {
+  const input = h('input.search', {
+    type: 'text', placeholder: 'Paste your eBird key', 'aria-label': 'eBird key',
+    autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false',
+  });
+  const save = () => {
+    const key = input.value.trim();
+    if (!key) return toast('Paste your eBird key first.');
+    setApiKey(key);
+    toast('Key saved — checking what’s been seen nearby.');
+    loadReports();
+  };
+  return h('div.notice.key-card',
+    h('strong', 'See what other birdwatchers are spotting here'),
+    h('p', 'So far this shows only your own sightings. Add a free eBird key to list every bird reported within 5 km in the last 30 days, and which ones you still need.'),
+    h('ol',
+      h('li', h('a', { href: 'https://ebird.org/api/keygen', target: '_blank', rel: 'noopener' }, 'Get a key from eBird ↗'), ' (free account, about a minute)'),
+      h('li', 'Paste it here:')),
+    h('div.row', input, h('button.btn.small.primary', { type: 'button', onclick: save }, 'Save')),
+    h('p.muted.small', 'Kept only in this browser. You can change it in Settings.'));
+}
+
+function ebirdNotice(state, loadReports) {
   const e = state.ebird;
   switch (e.status) {
     case 'nokey':
-      return h('p.notice', 'Add a free eBird API key in ', h('a', { href: '#/settings' }, 'Settings'),
-        ' to also see what other birdwatchers have reported here in the last 30 days.');
+      return keyCard(loadReports);
     case 'loading':
       return h('p.muted.small', 'Checking eBird for recent reports…');
     case 'error':

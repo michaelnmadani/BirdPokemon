@@ -12,13 +12,17 @@ export function groupLink(app, group, compact = false) {
   const { have, total } = progress(app, group);
   const href = `#/group/${encodeURIComponent(group.id)}`;
   if (compact) {
-    return h('a.group-chip', { href }, h('span', { 'aria-hidden': 'true' }, group.emoji), ` ${group.name} `, h('span.muted.small', String(total)));
+    return h('a.group-chip', { href }, `${group.name} `, h('span.muted.small', String(total)));
   }
-  const cover = group.species.find((s) => app.catalog.picture(s));
+  // Cover picture: the group's most often seen bird (clearest, most familiar photo), else its first.
+  const pictured = group.species.filter((s) => app.catalog.picture(s));
+  const members = new Set(pictured.map((s) => s.ebirdCode));
+  const cover = app.catalog.common.find((s) => members.has(s.ebirdCode))
+    ?? pictured.find((s) => app.catalog.rarity.get(s.ebirdCode) === 1) ?? pictured[0];
   return h('a.species-row.group-row', { href, 'aria-label': `${group.name}, ${have} of ${total} collected` },
     h('div.row-img', speciesImage(app.catalog.picture(cover), group.name, 'thumb')),
     h('div.row-text',
-      h('strong', group.kind === 'genus' ? group.name : `${group.emoji} ${group.name}`),
+      h('strong', group.name),
       group.kind === 'genus' ? h('em.muted.small', `Genus ${group.genus}`) : h('span.muted.small', 'Bird group'),
       h('span.meta', `${have} of ${total} collected`),
     ),
@@ -66,7 +70,7 @@ export function groupView(app, id) {
     : [];
 
   return h('section.view',
-    h('header.top', backButton(app, 'groups'), h('h1', group.kind === 'genus' ? group.name : `${group.emoji} ${group.name}`)),
+    h('header.top', backButton(app, 'groups'), h('h1', group.name)),
     group.kind === 'genus' ? h('p.sci', `Genus ${group.genus}`) : null,
     parents.length ? h('p.muted.small', 'Part of ', parents.map((g, i) => [i ? ', ' : '', h('a', { href: `#/group/${encodeURIComponent(g.id)}` }, g.name)])) : null,
     h('div.progress-card',

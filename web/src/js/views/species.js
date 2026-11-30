@@ -1,6 +1,8 @@
 import { READ_ONLY } from '../mode.js';
-import { COLORS, REGIONS, artCredit, callCredit, photoCredit, sizeInfo } from '../model.js';
+import { MONTHS, RARITY, bestMonths } from '../rewards.js';
+import { COLORS, artCredit, callCredit, photoCredit, sizeInfo } from '../model.js';
 import { backButton, colorDot, h, speciesImage } from '../ui.js';
+import { beginSpeciesSighting } from './capture.js';
 import { sightingRow } from './sightings.js';
 
 /** "Hear its call": streams the recording; needs a connection. */
@@ -38,7 +40,7 @@ function groupsBlock(app, code) {
   const groups = app.catalog.groupsFor(app.region).byCode.get(code) ?? [];
   if (!groups.length) return null;
   return h('p.group-links', h('span.muted.small', 'Groups '), groups.map((g) =>
-    h('a.pill', { href: `#/group/${encodeURIComponent(g.id)}` }, g.kind === 'genus' ? `${g.name} (${g.genus})` : `${g.emoji} ${g.name}`)));
+    h('a.pill', { href: `#/group/${encodeURIComponent(g.id)}` }, g.kind === 'genus' ? `${g.name} (${g.genus})` : g.name)));
 }
 
 /** The species picture with its credit; a watercolour can be flipped to the photo it was painted from. */
@@ -58,6 +60,45 @@ function heroPicture(app, species) {
   return wrap;
 }
 
+/** A short description from Wikipedia, credited. */
+function about(app, species) {
+  const d = app.catalog.descriptions.get(species.ebirdCode);
+  if (!d?.text) return null;
+  return [h('h2', 'About'),
+    h('p.about', d.text),
+    h('p.muted.small.about-credit', 'From ', h('a', { href: d.url, target: '_blank', rel: 'noopener' }, 'Wikipedia'), ', CC BY-SA 4.0.')];
+}
+
+const ZONES = {
+  north: 'the tropical north', east: 'the east coast', southeast: 'the south-east', tasmania: 'Tasmania',
+  south: 'southern South Australia', inland: 'the inland', west: 'the west',
+};
+
+/** When and where it's recorded in Australia, from iNaturalist sightings. */
+function whenWhere(app, species) {
+  const f = app.catalog.facts.get(species.ebirdCode);
+  if (!f?.zones) return null;
+  const season = f.months ? bestMonths(f.months) : null;
+  const places = (f.zones ?? []).map((z) => ZONES[z]).filter(Boolean);
+  const list = places.length > 1 ? `${places.slice(0, -1).join(', ')} and ${places.at(-1)}` : places[0];
+  return [h('h2', 'When and where'),
+    h('div.card-list.when',
+      f.months ? h('div.months', { role: 'img', 'aria-label': season ? `Seen most ${season}` : 'Seen all year' },
+        f.months.map((m, i) => h('div.month', h('span.bar', { style: { height: `${Math.max(6, m)}%` } }), h('span.muted', MONTHS[i][0])))) : null,
+      h('p', f.months ? (season ? `Seen most ${season.includes(' to ') ? `from ${season}` : `in ${season}`}. ` : 'Seen all year round. ') : '',
+        list ? `Mostly recorded in ${list}.` : ''),
+      h('p.muted.small', `From ${f.n.toLocaleString('en-AU')} iNaturalist sightings in Australia. Places also reflect where people go birdwatching.`))];
+}
+
+/** Birds the photo identifier most often mixes up with this one. */
+function lookAlikes(app, species) {
+  const birds = (app.catalog.facts.get(species.ebirdCode)?.similar ?? []).map((code) => app.catalog.get(code)).filter(Boolean);
+  if (!birds.length) return null;
+  return [h('h2', 'Looks similar'),
+    h('div.find-strip.similar', birds.map((s) => h('a.find', { href: `#/species/${encodeURIComponent(s.ebirdCode)}` },
+      speciesImage(app.catalog.picture(s), s.commonName, 'find-img'), h('span.name', s.commonName))))];
+}
+
 export function speciesView(app, code) {
   const species = app.catalog.get(code);
   if (!species) {
@@ -66,6 +107,7 @@ export function speciesView(app, code) {
   const collected = app.store.isCollected(code);
   const mine = app.store.ofSpecies(code);
   const size = sizeInfo(species.sizeCategory);
+  const rarity = RARITY[app.catalog.rarity.get(code)];
 
   return h('section.view.detail',
     h('header.top', backButton(app, 'guide')),
@@ -75,22 +117,26 @@ export function speciesView(app, code) {
     h('div.pills',
       collected ? h('span.pill.accent', '✓ Collected') : h('span.pill', 'Not collected yet'),
       h('span.pill', `${size.label} · ${size.length}`),
+      rarity ? h(`span.pill.rarity-${app.catalog.rarity.get(code)}`, { title: rarity.note }, rarity.label) : null,
     ),
     species.primaryColors.length
       ? h('p.colors', h('span.muted.small', 'Colours '), species.primaryColors.map((c) => colorDot(COLORS[c], c, 16)))
       : null,
     callPlayer(species),
+    READ_ONLY ? null : h('button.btn.wide.log-sighting', { type: 'button', onclick: () => beginSpeciesSighting(app, species) },
+      collected ? 'Log another sighting' : 'I saw this bird — log it'),
     groupsBlock(app, code),
+    about(app, species),
+    whenWhere(app, species),
+    lookAlikes(app, species),
     h('h2', 'Taxonomy'),
     h('dl.facts',
       h('dt', 'Family'), h('dd', species.familyDisplayName),
       h('dt', 'Order'), h('dd', species.order),
-      h('dt', 'Regions'), h('dd', species.regionCodes.map((r) => REGIONS[r]?.flag ?? r).join(' ')),
     ),
-    h('h2', READ_ONLY ? 'Sightings' : 'Your sightings'),
-    mine.length
-      ? h('ul.rows', mine.map((s) => h('li', sightingRow(app, s))))
-      : h('p.muted', READ_ONLY ? 'Not collected yet.' : 'You haven’t collected one yet — go find it!'),
+    // No sightings: the "Not collected yet" pill at the top already says so.
+    mine.length ? h('h2', READ_ONLY ? 'Sightings' : 'Your sightings') : null,
+    mine.length ? h('ul.rows', mine.map((s) => h('li', sightingRow(app, s)))) : null,
     h('p.links',
       h('a', { href: species.ebirdURL, target: '_blank', rel: 'noopener' }, 'Read more on eBird ↗'),
       species.wikipediaURL ? h('a', { href: species.wikipediaURL, target: '_blank', rel: 'noopener' }, 'Wikipedia ↗') : null,

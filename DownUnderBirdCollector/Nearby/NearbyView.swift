@@ -154,9 +154,17 @@ struct NearbyView: View {
     private var ebirdNotice: some View {
         switch ebird {
         case .noKey:
-            Text("Add a free eBird API key in Settings (gear on the Collection tab) to also see what other birdwatchers reported here in the last 30 days.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("See what other birdwatchers are spotting here")
+                    .font(.subheadline.weight(.semibold))
+                Text("So far this shows only your own sightings. Add a free eBird key in Settings (gear on the Collection tab) to list every bird reported within 5 km in the last 30 days.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                if let url = URL(string: "https://ebird.org/api/keygen") {
+                    Link("Get a key from eBird", destination: url)
+                        .font(.footnote.weight(.medium))
+                }
+            }
         case .loading:
             HStack { ProgressView(); Text("Checking eBird…").font(.footnote) }
         case .loaded(let fetchedAt, let cached):

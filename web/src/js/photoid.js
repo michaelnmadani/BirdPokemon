@@ -2,7 +2,7 @@
 // model (Apache-2.0) retrained for the field guide's species, run with
 // LiteRT.js (see photoid-core.js). The user always confirms.
 import { liteRt } from './litert-runtime.js';
-import { INPUT_SIZE, centreSquare, dequantize, mapLabels, parseLabels, suggestions } from './photoid-core.js';
+import { INPUT_SIZE, cropSquare, dequantize, mapLabels, parseLabels, suggestions } from './photoid-core.js';
 
 // Bump with each new model: the service worker keeps models by URL, and
 // deletes other photo-model folders when it updates.
@@ -32,10 +32,10 @@ function load(catalogSpecies) {
   return loading;
 }
 
-/** The photo's centre square at 224 × 224, as RGB bytes. */
-async function pixels(file) {
+/** The photo's centre square (or the chosen `crop`) at 224 × 224, as RGB bytes. */
+async function pixels(file, crop) {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
-  const { sx, sy, size } = centreSquare(bitmap.width, bitmap.height);
+  const { sx, sy, size } = cropSquare(bitmap.width, bitmap.height, crop);
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = INPUT_SIZE;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -52,10 +52,10 @@ async function pixels(file) {
   return rgb;
 }
 
-/** -> { suggestions: [{ code, confidence }], unsure } for a photo file. */
-export async function identifyPhoto(file, catalogSpecies) {
+/** -> { suggestions: [{ code, confidence }], unsure } for a photo file (see cropSquare for `crop`). */
+export async function identifyPhoto(file, catalogSpecies, crop = null) {
   const { model, Tensor, codes } = await load(catalogSpecies);
-  const input = new Tensor(await pixels(file), [1, INPUT_SIZE, INPUT_SIZE, 3]);
+  const input = new Tensor(await pixels(file, crop), [1, INPUT_SIZE, INPUT_SIZE, 3]);
   try {
     const results = await model.run(input);
     const output = await results[0].moveTo('wasm');

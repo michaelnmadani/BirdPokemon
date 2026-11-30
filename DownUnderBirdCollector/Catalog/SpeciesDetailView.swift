@@ -8,6 +8,8 @@ struct SpeciesDetailView: View {
     @EnvironmentObject private var catalog: SpeciesCatalog
     /// nil follows the Settings choice; the button flips between painting and photo.
     @State private var showPainting: Bool?
+    /// Logging a sighting of this bird without a photo, straight from its page.
+    @State private var isLogging = false
 
     private var mySightings: [Sighting] {
         store.sightings(of: species.ebirdCode)
@@ -63,6 +65,12 @@ struct SpeciesDetailView: View {
                                 .padding(.vertical, 4)
                                 .background(Color.accentColor, in: Capsule())
                                 .foregroundStyle(.white)
+                        } else {
+                            Text("Not collected yet")
+                                .font(.caption)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 4)
+                                .background(Color(.secondarySystemBackground), in: Capsule())
                         }
                         Text("\(species.sizeCategory.displayName) · \(species.sizeCategory.approxLength)")
                             .font(.caption)
@@ -88,6 +96,27 @@ struct SpeciesDetailView: View {
 
                 CallPlayerView(species: species)
                     .padding(.horizontal)
+
+                Button {
+                    isLogging = true
+                } label: {
+                    Label(store.isCaptured(species) ? "Log another sighting" : "I saw this bird — log it", systemImage: "binoculars")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.bordered)
+                .padding(.horizontal)
+                .sheet(isPresented: $isLogging) {
+                    NavigationStack {
+                        SightingConfirmView(photo: nil, species: species, prediction: .manual(species), mlTopPrediction: nil) { _, _ in
+                            isLogging = false
+                        }
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("Cancel") { isLogging = false }
+                            }
+                        }
+                    }
+                }
 
                 let groups = catalog.groups(containing: species.ebirdCode, in: appState.selectedRegion)
                 if !groups.isEmpty {
@@ -116,19 +145,15 @@ struct SpeciesDetailView: View {
                     Text("Taxonomy").font(.headline)
                     LabeledContent("Family", value: species.familyDisplayName)
                     LabeledContent("Order", value: species.order)
-                    LabeledContent("Regions", value: species.regions.map(\.flag).joined(separator: " "))
                 }
                 .padding(.horizontal)
 
-                Divider()
+                // No sightings: the "Not collected yet" label at the top already says so.
+                if !mySightings.isEmpty {
+                    Divider()
 
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Your sightings").font(.headline)
-                    if mySightings.isEmpty {
-                        Text("You haven't collected one yet — go find it!")
-                            .foregroundStyle(.secondary)
-                            .font(.subheadline)
-                    } else {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Your sightings").font(.headline)
                         ForEach(mySightings) { sighting in
                             NavigationLink {
                                 SightingDetailView(sightingID: sighting.id)
@@ -138,8 +163,8 @@ struct SpeciesDetailView: View {
                             .buttonStyle(.plain)
                         }
                     }
+                    .padding(.horizontal)
                 }
-                .padding(.horizontal)
 
                 VStack(alignment: .leading, spacing: 10) {
                     if let url = URL(string: species.ebirdURL) {

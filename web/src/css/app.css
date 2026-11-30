@@ -145,7 +145,8 @@ progress::-moz-progress-bar { background: linear-gradient(90deg, var(--accent), 
 .search-row .search { flex: 1; min-width: 0; }
 .search-row .btn { flex: 0 0 auto; }
 .filter-meta { min-height: 28px; gap: 10px; }
-.group-by { display: inline-flex; align-items: center; gap: 8px; }
+.group-by { display: flex; align-items: center; gap: 8px; }
+.view-options { display: grid; gap: 10px; }
 .group-by select { width: auto; padding: 6px 10px; }
 .size-picker { display: inline-grid; grid-auto-flow: column; background: var(--surface-2); border-radius: 10px; padding: 3px; }
 .size-picker button {
@@ -213,7 +214,10 @@ progress::-moz-progress-bar { background: linear-gradient(90deg, var(--accent), 
 /* Capture */
 .hero-cta { display: grid; justify-items: center; text-align: center; gap: 4px; padding: 6vh 8px 0; }
 .hero-cta .btn.wide { max-width: 360px; }
-.big-icon { font-size: 4rem; line-height: 1; }
+.big-icon { width: 88px; height: 88px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; margin: 0 auto; }
+.big-icon .icon { width: 44px; height: 44px; }
+.iconbtn .icon { width: 22px; height: 22px; }
+.pin .icon { width: 18px; height: 18px; color: var(--accent); }
 .preview { width: 100%; max-height: 300px; object-fit: contain; border-radius: var(--radius); background: var(--surface-2); display: block; margin-bottom: 8px; }
 .capture input.search { margin: 6px 0 10px; }
 .form { display: grid; gap: 12px; }
@@ -300,6 +304,8 @@ dialog::backdrop { background: rgb(0 0 0 / 0.4); }
   * { transition: none !important; animation: none !important; }
 }
 
+/* "Which bird?" step: a small photo, so the suggestions are on screen without scrolling. */
+.preview.compact { width: auto; max-width: 100%; max-height: 180px; margin: 0 auto 10px; background: none; }
 .preview-species { width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radius); overflow: hidden; background: var(--surface-2); margin-bottom: 8px; }
 .preview-species img { width: 100%; height: 100%; object-fit: cover; display: block; }
 input[type="datetime-local"] { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; width: 100%; }
@@ -318,6 +324,12 @@ input[type="datetime-local"] { font: inherit; color: var(--text); background: va
 /* Nearby */
 .nearmap { height: 260px; border-radius: var(--radius); overflow: hidden; background: var(--surface-2); margin: 6px 0 12px; }
 .notice { background: var(--accent-soft); border-radius: 12px; padding: 10px 12px; font-size: 0.88rem; }
+.key-card { padding: 14px; display: grid; gap: 8px; margin: 12px 0; }
+.key-card strong { font-size: 1rem; }
+.key-card p, .key-card ol { margin: 0; }
+.key-card ol { padding-left: 1.2em; }
+.key-card .row { gap: 8px; }
+.key-card input { flex: 1; min-width: 0; }
 .segmented.two { grid-template-columns: repeat(2, 1fr); }
 .top .btn.small { flex: 0 0 auto; }
 
@@ -372,3 +384,56 @@ label.btn[aria-disabled="true"] { opacity: 0.55; pointer-events: none; }
 
 /* Read-only showcase */
 .showcase-note { margin: -2px 0 10px; }
+
+/* Settings → Advanced: rarely needed items, folded away. */
+details.advanced { margin-top: 24px; }
+details.advanced > summary { cursor: pointer; font-weight: 600; font-size: 1.05rem; padding: 12px 14px; background: var(--surface); border-radius: var(--radius); list-style: none; display: flex; justify-content: space-between; align-items: center; }
+details.advanced > summary::-webkit-details-marker { display: none; }
+details.advanced > summary::after { content: '›'; font-size: 1.3rem; color: var(--muted); transition: transform .15s; }
+details.advanced[open] > summary::after { transform: rotate(90deg); }
+
+/* Rewards: milestone line, find strips, badges, rarity, bird of the day. */
+.milestone { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; text-decoration: none; color: var(--text); font-size: 0.88rem; }
+.finds { margin: 14px 0 4px; }
+.finds h2 { margin: 0 0 4px; font-size: 1rem; }
+.finds p { margin: 0 0 8px; }
+.find-strip { display: flex; gap: 10px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 8px; scrollbar-width: none; }
+.find-strip::-webkit-scrollbar { display: none; }
+.find { flex: 0 0 84px; display: grid; gap: 4px; text-decoration: none; color: var(--text); text-align: center; }
+.find-img { width: 84px; height: 84px; border-radius: 50%; overflow: hidden; background: var(--surface-2); box-shadow: var(--shadow); }
+.find-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.find .name { font-size: 0.76rem; font-weight: 600; line-height: 1.2; }
+.today { display: flex; align-items: center; gap: 12px; margin: 22px auto 0; max-width: 360px; padding: 10px 12px; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); text-decoration: none; color: var(--text); }
+.today-img { width: 60px; height: 60px; border-radius: 12px; overflow: hidden; background: var(--surface-2); flex: none; }
+.today-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.today-text { display: grid; flex: 1; min-width: 0; text-align: left; }
+.award-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.award { display: flex; align-items: center; gap: 12px; background: var(--surface); border-radius: var(--radius); padding: 10px 12px; }
+.award-mark { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--surface-2); color: var(--muted); font-weight: 700; font-size: 0.85rem; }
+.award.reached .award-mark { background: var(--accent); color: var(--accent-text); }
+.award-text { display: grid; gap: 3px; flex: 1; min-width: 0; text-decoration: none; color: var(--text); }
+.award-text progress { height: 6px; }
+.pill.rarity-1 { background: var(--surface-2); }
+.pill.rarity-2 { background: #dbe7f3; color: #1d4468; }
+.pill.rarity-3 { background: #ecdff5; color: #55307a; }
+.pill.rarity-4 { background: #f6e3c0; color: #7a4a05; }
+.badge-earned { display: inline-block; margin: 4px 0 0; padding: 6px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: 0.9rem; }
+
+/* "Zoom in on the bird": choose the part of the photo to identify. */
+.crop-link { text-align: center; margin: 0 0 10px; }
+.cropper { display: grid; gap: 10px; margin-bottom: 14px; }
+.cropper p { margin: 0; }
+.crop-stage { position: relative; justify-self: center; line-height: 0; touch-action: none; user-select: none; -webkit-user-select: none; border-radius: var(--radius); overflow: hidden; }
+.crop-stage img { max-width: 100%; max-height: 52vh; display: block; pointer-events: none; }
+.crop-box { position: absolute; border: 2px solid #fff; border-radius: 6px; box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.5); pointer-events: none; }
+.crop-size { display: flex; align-items: center; gap: 10px; }
+.crop-size input { flex: 1; }
+
+/* Species page: about, when and where, look-alikes. */
+.about { margin: 0 0 4px; line-height: 1.5; }
+.about-credit { margin: 0; }
+.when p { margin: 0; }
+.months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; height: 76px; align-items: end; }
+.month { display: grid; grid-template-rows: 1fr auto; height: 100%; justify-items: center; font-size: 0.7rem; gap: 2px; }
+.month .bar { width: 100%; align-self: end; background: var(--accent); border-radius: 3px 3px 0 0; opacity: 0.85; }
+.find-strip.similar { margin-bottom: 4px; }

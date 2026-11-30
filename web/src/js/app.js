@@ -13,6 +13,7 @@ import { nearbyView } from './views/nearby.js';
 import { listenView } from './views/listen.js';
 import { settingsView } from './views/settings.js';
 import { creditsView } from './views/credits.js';
+import { badgesView } from './views/badges.js';
 
 const TABS = [
   { route: 'collection', label: 'Collection', icon: 'grid' },
@@ -24,7 +25,7 @@ const TABS = [
 
 const SHOWCASE_TABS = TABS.filter((tab) => ['collection', 'guide', 'sightings'].includes(tab.route));
 // Screens that make sense without capturing or saving anything.
-const SHOWCASE_ROUTES = ['collection', 'guide', 'species', 'groups', 'group', 'sightings', 'sighting', 'credits'];
+const SHOWCASE_ROUTES = ['collection', 'guide', 'species', 'groups', 'group', 'sightings', 'sighting', 'credits', 'badges'];
 
 const ROUTES = {
   collection: collectionView,
@@ -40,10 +41,11 @@ const ROUTES = {
   listen: listenView,
   settings: settingsView,
   credits: creditsView,
+  badges: badgesView,
 };
 
 // Which tab a detail screen belongs to, for highlighting.
-const TAB_FOR = { species: 'guide', groups: 'guide', group: 'guide', sighting: 'sightings', map: 'sightings', listen: 'capture', settings: 'collection', credits: 'collection' };
+const TAB_FOR = { species: 'guide', groups: 'guide', group: 'guide', sighting: 'sightings', map: 'sightings', listen: 'capture', settings: 'collection', credits: 'collection', badges: 'collection' };
 
 function readPref(key, fallback) {
   try {

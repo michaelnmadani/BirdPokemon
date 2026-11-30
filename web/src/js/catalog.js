@@ -11,6 +11,10 @@ export class Catalog {
     this.groupCache = new Map();
     this.art = new Map();          // species code -> painting (url + credits)
     this.pictureStyle = readStyle();
+    this.rarity = new Map();       // species code -> 1 (common) … 4 (very rare)
+    this.common = [];              // the most often recorded species, commonest first
+    this.facts = new Map();        // species code -> { similar, months, zones, n } (scripts/photo-model/facts.py)
+    this.descriptions = new Map(); // species code -> { text, url } from Wikipedia
   }
 
   async load() {
@@ -31,6 +35,9 @@ export class Catalog {
         this.issues.push(`${code}: couldn't load species list (${err.message})`);
       }
       await this.loadArt(code);
+      await this.loadRarity(code);
+      await this.loadOptional(`data/facts_${code}.json`, this.facts);
+      await this.loadOptional(`data/descriptions_${code}.json`, this.descriptions);
     }
     return this;
   }
@@ -46,6 +53,30 @@ export class Catalog {
       }
     } catch {
       // No paintings in this build — photos are used everywhere.
+    }
+  }
+
+  /** How often each species is recorded (scripts/photo-model/rarity.py), if this build has it. */
+  async loadRarity(region) {
+    try {
+      const resp = await fetch(`data/rarity_${region}.json`);
+      if (!resp.ok) return;
+      const data = await resp.json();
+      for (const [code, tier] of Object.entries(data.tiers ?? {})) this.rarity.set(code, tier);
+      this.common.push(...(data.common ?? []).map((code) => this.byCode.get(code)).filter(Boolean));
+    } catch {
+      // No rarity data — the app just doesn't show rarity.
+    }
+  }
+
+  /** Fills `map` from a { code: value } file that a build may not have. */
+  async loadOptional(url, map) {
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) return;
+      for (const [code, value] of Object.entries(await resp.json())) map.set(code, value);
+    } catch {
+      // Not in this build — the species page just leaves that part out.
     }
   }
 

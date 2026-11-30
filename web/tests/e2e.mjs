@@ -92,6 +92,8 @@ try {
   await step('Collection shows uncollected birds in greyscale, groups them, and resizes', async () => {
     const filter = await page.locator('.card.hidden .card-img img').first().evaluate((img) => getComputedStyle(img).filter);
     assert.match(filter, /grayscale\(1\)/);
+    // Grouping and picture size live in the "View & filter" sheet.
+    await page.getByRole('button', { name: 'View & filter' }).click();
     await page.getByLabel('Group by').selectOption('group');
     await page.locator('.section-head', { hasText: 'Flightless birds' }).getByText('0 / 3').waitFor();
     assert.equal(await page.locator('.card').count(), 500, 'every bird still shown once');
@@ -108,6 +110,7 @@ try {
       ['colour', 'large']);
     await page.getByLabel('Group by').selectOption('none');
     await page.getByRole('radio', { name: 'medium pictures' }).click();
+    await page.getByRole('button', { name: 'Done' }).click();
     assert.equal(await page.locator('.section-head').count(), 0);
   });
 
@@ -138,6 +141,18 @@ try {
     await page.locator('.species-row', { hasText: 'Laughing Kookaburra' }).click();
     await page.getByRole('heading', { name: 'Laughing Kookaburra' }).waitFor();
     await page.getByText('Not collected yet').waitFor();
+    // When and where it's recorded, and its look-alike.
+    await page.getByText(/Seen all year round\. Mostly recorded in the east coast and the south-east\./).waitFor();
+    await page.locator('.similar .find', { hasText: 'Blue-winged Kookaburra' }).waitFor();
+  });
+
+  await step('A species page can log a sighting of that bird', async () => {
+    await page.getByRole('button', { name: 'I saw this bird — log it' }).click();
+    await page.getByRole('heading', { name: 'Save sighting' }).waitFor();
+    await page.getByText('Laughing Kookaburra').first().waitFor();
+    await page.getByText('Logged without a photo').waitFor();
+    await page.goBack();
+    await page.getByRole('heading', { name: 'Laughing Kookaburra' }).waitFor();
   });
 
   await step('Watercolour shows with its credit and flips to the photo', async () => {
@@ -164,7 +179,7 @@ try {
     await page.getByRole('radio', { name: 'Watercolour' }).click();
     await page.getByRole('link', { name: 'Photo, painting & sound credits' }).click();
     await page.getByRole('heading', { name: 'Credits' }).waitFor();
-    await page.getByText(/496 species photos by iNaturalist contributors, .* and 2 watercolours/).waitFor();
+    await page.getByText(/497 species photos by iNaturalist contributors, .* and 2 watercolours/).waitFor();
     await page.getByRole('searchbox', { name: 'Search credits' }).fill('kookaburra');
     const kooka = page.locator('.credit-entry', { hasText: 'Laughing Kookaburra' });
     await kooka.getByText('Watercolour:').waitFor();
@@ -192,6 +207,13 @@ try {
     await page.getByRole('heading', { name: 'Which bird?' }).waitFor();
     const suggestion = page.locator('.suggestions .suggestion').first();
     await suggestion.waitFor({ timeout: 60_000 });
+    // Zooming in on part of the photo identifies again from that area.
+    await page.getByRole('button', { name: 'Bird small in the photo? Zoom in on it' }).click();
+    await page.getByLabel('Size of the area').fill('80');
+    await page.getByRole('button', { name: 'Identify this area' }).click();
+    await page.getByRole('button', { name: 'Choose a different part of the photo' }).waitFor();
+    assert.equal(await page.evaluate(() => window.dubc.viewState('capture').crop.size), 0.8);
+    await suggestion.waitFor({ timeout: 60_000 });
     assert.match(await suggestion.innerText(), /Laughing Kookaburra[\s\S]*\b([5-9]\d|100)%/);
     await suggestion.locator('.species-row').click();
     await page.getByRole('heading', { name: 'Save sighting' }).waitFor();
@@ -216,6 +238,7 @@ try {
   await step('Save celebrates a new species', async () => {
     await page.getByRole('button', { name: 'Save sighting' }).click();
     await page.getByText('New species collected!').waitFor();
+    await page.getByText('Badge earned: First find').waitFor();
     await page.getByRole('button', { name: 'Nice!' }).click();
     await page.getByText(/1 of 500 Australia species collected/).waitFor();
   });
@@ -301,7 +324,7 @@ try {
     await page.getByText(/1 species spotted within 5 km/).waitFor();
     await page.locator('.species-row', { hasText: 'Emu' }).getByText('You: 1 sighting').waitFor();
     assert.equal(await page.locator('.species-row', { hasText: 'Laughing Kookaburra' }).count(), 0, 'Brisbane sighting is far away');
-    await page.getByText('Add a free eBird API key').waitFor();
+    await page.getByText('See what other birdwatchers are spotting here').waitFor();
   });
 
   await step('Nearby adds recent eBird reports once a key is set', async () => {
@@ -320,10 +343,9 @@ try {
         ]),
       });
     });
-    await page.goto(`${base}#/settings`);
-    await page.getByLabel('eBird API key').fill('test-key-123');
-    await page.getByRole('button', { name: 'Save key' }).click();
-    await go('Nearby');
+    // The key is entered right on the Nearby screen.
+    await page.getByLabel('eBird key', { exact: true }).fill('test-key-123');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
     await page.getByText(/4 species spotted within 5 km/).waitFor();
     assert.match(requestedUrl, /dist=6/);
     assert.match(requestedUrl, /lat=-33\.87&lng=151\.21/);
@@ -394,6 +416,41 @@ try {
     await page.getByRole('link', { name: 'Settings' }).click();
     await page.getByText('Ready to use offline').waitFor();
     if (existsSync(resolve(root, 'dist/models/birdnet'))) await page.getByText('Downloaded — works offline').waitFor();
+  });
+
+  await step('A backup restores every sighting after they are deleted', async () => {
+    const before = await page.evaluate(() => window.dubc.store.sightings.length);
+    assert.ok(before >= 2);
+    const result = await page.evaluate(async () => {
+      const { store } = window.dubc;
+      const backup = JSON.parse(JSON.stringify(await store.exportBackup()));
+      const again = await store.importBackup(backup);          // nothing new: all skipped
+      await store.deleteAll();
+      const emptied = store.sightings.length;
+      const restored = await store.importBackup(backup);
+      const photo = await store.photoURL(store.sightings.find((s) => s.hasPhoto).id, 'full');
+      const rejected = await store.importBackup({ sightings: [] }).then(() => false, () => true);
+      return { again, emptied, restored, photo: Boolean(photo), rejected, withPlace: backup.sightings.some((s) => s.latitude != null) };
+    });
+    assert.deepEqual(result.again, { added: 0, skipped: before });
+    assert.equal(result.emptied, 0);
+    assert.deepEqual(result.restored, { added: before, skipped: 0 });
+    assert.ok(result.photo, 'photos come back');
+    assert.ok(result.withPlace, 'locations are in the backup');
+    assert.ok(result.rejected, 'other files are refused');
+    await page.goto(`${base}#/settings`);
+    await page.getByRole('button', { name: 'Save a backup' }).waitFor();
+    await page.getByText('Restore from a backup').waitFor();
+  });
+
+  await step('Badges show milestones, rarity and group progress', async () => {
+    await page.goto(`${base}#/collection`);
+    await page.getByRole('link', { name: /more for “Getting started”/ }).click();
+    await page.getByRole('heading', { name: 'Badges' }).waitFor();
+    assert.equal(await page.locator('.award.reached', { hasText: 'First find' }).count(), 1);
+    assert.equal(await page.locator('.award.reached', { hasText: 'Getting started' }).count(), 0);
+    await page.getByRole('heading', { name: 'By rarity' }).waitFor();
+    await page.getByRole('heading', { name: /Bird groups completed \(0 of/ }).waitFor();
   });
 
   await step('Read-only showcase shows an exported collection and nothing can be changed', async () => {

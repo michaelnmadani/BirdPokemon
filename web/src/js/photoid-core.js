@@ -91,3 +91,15 @@ export function centreSquare(width, height) {
   const size = Math.min(width, height);
   return { sx: Math.floor((width - size) / 2), sy: Math.floor((height - size) / 2), size };
 }
+
+/**
+ * The square to identify. `crop` is the area the user chose — { cx, cy } its
+ * centre as fractions of the width and height, `size` its side as a fraction
+ * of the shorter side — or null for the centre square. Kept inside the image.
+ */
+export function cropSquare(width, height, crop = null) {
+  if (!crop) return centreSquare(width, height);
+  const size = Math.max(1, Math.round(Math.min(width, height) * Math.min(1, Math.max(0.05, crop.size))));
+  const clamp = (v, max) => Math.min(Math.max(0, Math.round(v)), max);
+  return { sx: clamp(crop.cx * width - size / 2, width - size), sy: clamp(crop.cy * height - size / 2, height - size), size };
+}

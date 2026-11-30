@@ -1,4 +1,4 @@
-import { backButton, confirmDialog, formatCoord, formatDate, h, sightingPicture } from '../ui.js';
+import { backButton, confirmDialog, formatCoord, formatDate, h, icon, sightingPicture } from '../ui.js';
 import { READ_ONLY } from '../mode.js';
 import { smallMap } from './map.js';
 
@@ -21,7 +21,7 @@ export function sightingsView(app) {
     sightings.length
       ? h('ul.rows', sightings.map((s) => h('li', sightingRow(app, s))))
       : h('div.empty-state',
-        h('p.big', '🐦'),
+        h('div.big-icon', icon('bird')),
         h('p', 'No sightings yet.'),
         READ_ONLY ? null : h('a.btn.primary', { href: '#/capture' }, 'Capture your first bird')),
   );

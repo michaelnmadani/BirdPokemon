@@ -1,7 +1,8 @@
 import { REGIONS, emptyCriteria, matches } from '../model.js';
 import { READ_ONLY } from '../mode.js';
+import { latestFinds, progress } from '../rewards.js';
 import { GRID_SIZES, GROUPINGS, sections } from '../sections.js';
-import { h, sightingPicture, speciesImage } from '../ui.js';
+import { h, icon, sightingPicture, speciesImage } from '../ui.js';
 import { filterBar } from './filters.js';
 
 const SHOW = [
@@ -72,10 +73,10 @@ export function collectionView(app) {
       },
     }, z.label)));
 
+  // Grouping and picture size sit in the filter sheet, so the grid starts higher up the screen.
   const bar = filterBar(state.criteria, species, renderGrid, 'Search your collection', [
-    h('label.group-by', h('span.muted.small', 'Group by'), groupSelect),
-    h('span.spacer'),
-    sizePicker,
+    h('label.group-by', h('span', 'Group by'), h('span.spacer'), groupSelect),
+    h('div.group-by', h('span', 'Picture size'), h('span.spacer'), sizePicker),
   ]);
 
   function applySize() {
@@ -107,18 +108,20 @@ export function collectionView(app) {
     h('header.top',
       h('h1', 'Collection'),
       READ_ONLY
-        ? h('a.iconbtn', { href: '#/credits', 'aria-label': 'Credits' }, 'ⓘ')
-        : h('a.iconbtn', { href: '#/settings', 'aria-label': 'Settings' }, '⚙︎'),
+        ? h('a.iconbtn', { href: '#/credits', 'aria-label': 'Credits' }, icon('info'))
+        : h('a.iconbtn', { href: '#/settings', 'aria-label': 'Settings' }, icon('gear')),
     ),
     READ_ONLY ? h('p.muted.small.showcase-note', 'A read-only look at a Down Under Bird Collector collection'
-      + (store.exportedAt ? `, updated ${new Date(store.exportedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}.` : '.')) : null,
+      + (store.exportedAt ? `, updated ${new Date(store.exportedAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })}.` : '.')) : null,
     h('div.progress-card',
       h('div.row',
         h('strong', `${region.flag} ${have} of ${species.length} collected`),
         h('span.spacer'),
         h('span.muted.small', have === species.length ? 'Complete!' : `${species.length - have} to find`)),
       h('progress', { max: Math.max(species.length, 1), value: have }),
+      milestoneLine(have, species.length),
     ),
+    finds(app, species, have),
     segmented,
     bar.node,
     results,
@@ -126,10 +129,38 @@ export function collectionView(app) {
   );
 }
 
+/** "3 more for Backyard birder" with a link to the badges page. */
+function milestoneLine(have, total) {
+  const { next, toGo } = progress(have, total);
+  return h('a.milestone', { href: '#/badges' },
+    h('span', next ? `${toGo} more for “${next.name}”` : 'Every species collected!'),
+    h('span.muted.small', 'Badges ›'));
+}
+
+/**
+ * A strip above the grid: your latest finds, or — while the collection is
+ * nearly empty — common birds to start with, in colour.
+ */
+function finds(app, species, have) {
+  const tile = (s, picture, note) => h('a.find', { href: `#/species/${encodeURIComponent(s.ebirdCode)}` },
+    picture, h('span.name', s.commonName), note ? h('span.muted.small', note) : null);
+  if (have >= 3) {
+    const latest = latestFinds(app.store.sightings).map(({ code, sighting }) => ({ s: app.catalog.get(code), sighting })).filter((x) => x.s);
+    return h('div.finds', h('h2', 'Latest finds'),
+      h('div.find-strip', latest.map(({ s, sighting }) => tile(s, sightingPicture(app, sighting, 'thumb', 'find-img')))));
+  }
+  if (READ_ONLY) return null;
+  const inRegion = new Set(species.map((s) => s.ebirdCode));
+  const starters = app.catalog.common.filter((s) => inRegion.has(s.ebirdCode) && !app.store.isCollected(s.ebirdCode)).slice(0, 8);
+  if (!starters.length) return null;
+  return h('div.finds', h('h2', 'Good first finds'),
+    h('p.muted.small', 'Birds turn from grey to colour as you collect them. These are the ones people spot most often.'),
+    h('div.find-strip', starters.map((s) => tile(s, speciesImage(app.catalog.picture(s), s.commonName, 'find-img')))));
+}
+
 function sectionHeader(section, store) {
   const have = section.species.filter((s) => store.isCollected(s.ebirdCode)).length;
   return h('h2.section-head',
-    section.emoji ? h('span', { 'aria-hidden': 'true' }, section.emoji) : null,
     section.swatch ? h('span.swatch', { style: { background: section.swatch }, 'aria-hidden': 'true' }) : null,
     h('span.section-title', section.title),
     h('span.muted.small', `${have} / ${section.species.length}`));

@@ -145,6 +145,43 @@ export class SightingStore extends EventTarget {
     return { version: 1, exportedAt: new Date().toISOString(), sightings };
   }
 
+  /** Everything needed to restore the collection elsewhere: all sightings with their photos. */
+  async exportBackup() {
+    const sightings = [];
+    for (const s of this.sightings) {
+      const record = await request(this.db.transaction('photos').objectStore('photos').get(s.id));
+      sightings.push({
+        ...s,
+        photo: record ? { full: await blobToDataURL(record.full), thumb: record.thumb ? await blobToDataURL(record.thumb) : null } : null,
+      });
+    }
+    return { app: 'down-under-bird-collector', kind: 'backup', version: 1, exportedAt: new Date().toISOString(), sightings };
+  }
+
+  /**
+   * Adds the sightings from a backup that aren't here already (matched by
+   * id), so restoring twice or onto a phone with newer sightings is safe.
+   * -> { added, skipped }
+   */
+  async importBackup(data) {
+    if (data?.kind !== 'backup' || !Array.isArray(data.sightings)) throw new Error('That file isn’t a bird collection backup.');
+    const have = new Set(this.sightings.map((s) => s.id));
+    const fresh = data.sightings.filter((s) => s?.id && s.speciesCode && s.capturedAt && !have.has(s.id));
+    // Decode photos before opening the transaction (it closes if left idle).
+    const photos = new Map();
+    for (const s of fresh) {
+      if (!s.photo?.full) continue;
+      photos.set(s.id, { id: s.id, full: await dataURLToBlob(s.photo.full), thumb: s.photo.thumb ? await dataURLToBlob(s.photo.thumb) : undefined });
+    }
+    const records = fresh.map(({ photo, ...sighting }) => ({ ...sighting, hasPhoto: photos.has(sighting.id) }));
+    const tx = this.db.transaction(['sightings', 'photos'], 'readwrite');
+    for (const r of records) tx.objectStore('sightings').put(r);
+    for (const p of photos.values()) tx.objectStore('photos').put(p);
+    await done(tx);
+    this.#set([...this.sightings, ...records]);
+    return { added: records.length, skipped: data.sightings.length - records.length };
+  }
+
   #revoke(id) {
     for (const kind of ['thumb', 'full']) {
       const key = `${id}:${kind}`;
@@ -154,6 +191,11 @@ export class SightingStore extends EventTarget {
       }
     }
   }
+}
+
+async function dataURLToBlob(dataURL) {
+  if (!/^data:image\//.test(dataURL)) throw new Error('The backup has a photo that isn’t an image.');
+  return (await fetch(dataURL)).blob();
 }
 
 function blobToDataURL(blob) {
