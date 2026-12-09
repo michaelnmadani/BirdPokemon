@@ -16,6 +16,7 @@ export class Catalog {
     this.rank = new Map();         // species code -> 0 for the most often recorded, 1 for the next…
     this.facts = new Map();        // species code -> { similar, months, zones, n } (scripts/photo-model/facts.py)
     this.descriptions = new Map(); // species code -> { text, url } from Wikipedia
+    this.inatTaxa = new Map();     // iNaturalist taxon id -> species code (scripts/photo-model/taxa.py)
   }
 
   async load() {
@@ -39,6 +40,7 @@ export class Catalog {
       await this.loadRarity(code);
       await this.loadOptional(`data/facts_${code}.json`, this.facts);
       await this.loadOptional(`data/descriptions_${code}.json`, this.descriptions);
+      await this.loadOptional(`data/inat_${code}.json`, this.inatTaxa);
     }
     return this;
   }

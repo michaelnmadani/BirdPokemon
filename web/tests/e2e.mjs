@@ -5,7 +5,7 @@
 //   npm run e2e            (builds first)
 //   SCREENSHOTS=1 npm run e2e   also saves screenshots to web/test-results/
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
@@ -385,15 +385,61 @@ try {
     await page.getByText(/2 of 500 collected/).waitFor();
   });
 
+  // iNaturalist taxon ids for the birds in the canned responses below.
+  const inatTaxa = JSON.parse(readFileSync(resolve(root, '../DownUnderBirdCollector/Resources/Seeds/inat_AU.json'), 'utf8'));
+  const taxonOf = (code) => Number(Object.keys(inatTaxa).find((id) => inatTaxa[id] === code));
+  let inatUrl = '';
+  let inatResults = [];
+  await context.route('https://api.inaturalist.org/**', (route) => {
+    inatUrl = route.request().url();
+    route.fulfill({
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({ total_results: inatResults.length, page: 1, per_page: 200, results: inatResults }),
+    });
+  });
+
   await step('Nearby shows your sightings within 5 km', async () => {
     await go('Nearby');
     await page.getByText(/1 species spotted within 5 km/).waitFor();
     await page.locator('.species-row', { hasText: 'Emu' }).getByText('You: 1 sighting').waitFor();
     assert.equal(await page.locator('.species-row', { hasText: 'Laughing Kookaburra' }).count(), 0, 'Brisbane sighting is far away');
-    await page.getByText('See what other birdwatchers are spotting here').waitFor();
+    await page.getByText('Includes what other people reported in the last 30 days (iNaturalist).').waitFor();
+    assert.equal(await page.getByText('eBird key').count(), 0, 'no key is asked for');
   });
 
-  await step('Nearby adds recent eBird reports once a key is set', async () => {
+  await step('Nearby lists what others reported on iNaturalist, with no key', async () => {
+    const bird = (code, name, sci, extra = {}) => ({
+      observed_on: '2026-10-18', place_guess: 'Hyde Park, Sydney', location: '-33.873,151.211', geojson: { type: 'Point', coordinates: [151.211, -33.873] },
+      quality_grade: 'research', taxon: { id: taxonOf(code), name: sci, rank: 'species', rank_level: 10, preferred_common_name: name, ancestor_ids: [48460, 1, 2, 355675, 3] }, ...extra,
+    });
+    inatResults = [
+      bird('rainbowlor1', 'Rainbow Lorikeet', 'Trichoglossus moluccanus'),
+      bird('sufrewr1', 'Superb Fairywren', 'Malurus cyaneus', { observed_on: '2026-10-19', place_guess: 'The Domain' }),
+      // A subspecies, matched through its species; and a bird that isn't in the field guide.
+      { ...bird('emu1', 'Emu', 'Dromaius novaehollandiae'), taxon: { id: 999999001, name: 'Dromaius novaehollandiae novaehollandiae', rank: 'subspecies', rank_level: 5, ancestor_ids: [3, taxonOf('emu1')] } },
+      { ...bird('emu1', 'x', 'x'), taxon: { id: 999999002, name: 'Avis incognita', rank: 'species', rank_level: 10, preferred_common_name: 'Mystery Bird', ancestor_ids: [3] } },
+      // Too far away, and only identified to genus: both left out.
+      bird('noimin1', 'Noisy Miner', 'Manorina melanocephala', { location: '-27.47,153.02', geojson: { type: 'Point', coordinates: [153.02, -27.47] } }),
+      { ...bird('emu1', 'x', 'x'), taxon: { id: 999999003, name: 'Anas', rank: 'genus', rank_level: 20, preferred_common_name: 'Dabbling Ducks', ancestor_ids: [3] } },
+    ];
+    await page.getByRole('button', { name: 'Refresh' }).click();
+    await page.getByText(/4 species spotted within 5 km/).waitFor();
+    const asked = new URL(inatUrl).searchParams;
+    assert.deepEqual([asked.get('lat'), asked.get('lng'), asked.get('radius'), asked.get('iconic_taxa'), asked.get('quality_grade')], ['-33.87', '151.21', '6', 'Aves', 'research']);
+    assert.match(asked.get('d1'), /^\d{4}-\d{2}-\d{2}$/);
+    await page.locator('.species-row', { hasText: 'Rainbow Lorikeet' }).getByText(/iNaturalist: .* · Hyde Park, Sydney/).waitFor();
+    await page.locator('.species-row', { hasText: 'Emu' }).getByText('You: 1 sighting').waitFor();
+    await page.locator('.species-row', { hasText: 'Mystery Bird' }).getByText('Not in the field guide yet').waitFor();
+    assert.equal(await page.locator('.species-row', { hasText: 'Noisy Miner' }).count(), 0, 'reports outside 5 km are dropped');
+    assert.equal(await page.locator('.species-row', { hasText: 'Dabbling Ducks' }).count(), 0);
+    await page.getByRole('tab', { name: 'Not collected yet' }).click();
+    const missing = await page.locator('.rows .species-row strong').allTextContents();
+    assert.deepEqual(missing.sort(), ['Mystery Bird', 'Rainbow Lorikeet', 'Superb Fairywren']);
+    await page.locator('.nearmap .leaflet-interactive').first().waitFor();
+  });
+
+  await step('An eBird key (optional, in Settings) adds eBird reports', async () => {
     let requestedUrl = '';
     await context.route('https://api.ebird.org/**', (route) => {
       requestedUrl = route.request().url();
@@ -401,28 +447,27 @@ try {
         contentType: 'application/json',
         headers: { 'access-control-allow-origin': '*' },
         body: JSON.stringify([
-          { speciesCode: 'rainbowlor1', comName: 'Rainbow Lorikeet', sciName: 'Trichoglossus moluccanus', locName: 'Hyde Park', obsDt: '2026-10-18 08:15', howMany: 12, lat: -33.873, lng: 151.211 },
           { speciesCode: 'auwhib1', comName: 'Australian White Ibis', sciName: 'Threskiornis molucca', locName: 'The Domain', obsDt: '2026-10-19 16:40', howMany: 3, lat: -33.866, lng: 151.216 },
-          { speciesCode: 'emu1', comName: 'Emu', sciName: 'Dromaius novaehollandiae', locName: 'Somewhere', obsDt: '2026-10-01', lat: -33.87, lng: 151.2 },
-          { speciesCode: 'mysbir1', comName: 'Mystery Bird', sciName: 'Avis incognita', locName: 'Botanic Garden', obsDt: '2026-10-17 07:00', lat: -33.864, lng: 151.217 },
+          // Newer than the iNaturalist report of the same bird, so this one is shown.
+          { speciesCode: 'rainbowlor1', comName: 'Rainbow Lorikeet', sciName: 'Trichoglossus moluccanus', locName: 'Botanic Garden', obsDt: '2026-10-20 08:15', lat: -33.864, lng: 151.217 },
           { speciesCode: 'noimin1', comName: 'Noisy Miner', sciName: 'Manorina melanocephala', locName: 'Far away', obsDt: '2026-10-19 09:00', lat: -27.47, lng: 153.02 },
         ]),
       });
     });
-    // The key is entered right on the Nearby screen.
-    await page.getByLabel('eBird key', { exact: true }).fill('test-key-123');
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await page.getByText(/4 species spotted within 5 km/).waitFor();
+    await page.goto(`${base}#/settings`);
+    await page.locator('details.advanced summary').click();
+    await page.getByLabel('eBird API key').fill('test-key-123');
+    await page.getByRole('button', { name: 'Save key' }).click();
+    await go('Nearby');
+    await page.getByText(/5 species spotted within 5 km/).waitFor();
+    await page.getByText('Includes what other people reported in the last 30 days (iNaturalist and eBird).').waitFor();
     assert.match(requestedUrl, /dist=6/);
     assert.match(requestedUrl, /lat=-33\.87&lng=151\.21/);
     assert.match(requestedUrl, /key=test-key-123/);
-    await page.locator('.species-row', { hasText: 'Rainbow Lorikeet' }).getByText(/eBird: .* · Hyde Park/).waitFor();
-    await page.locator('.species-row', { hasText: 'Mystery Bird' }).getByText('Not in the field guide yet').waitFor();
+    await page.getByRole('tab', { name: 'Everything' }).click();
+    await page.locator('.species-row', { hasText: 'Australian White Ibis' }).getByText(/eBird: .* · The Domain/).waitFor();
+    await page.locator('.species-row', { hasText: 'Rainbow Lorikeet' }).getByText(/eBird: .* · Botanic Garden/).waitFor();
     assert.equal(await page.locator('.species-row', { hasText: 'Noisy Miner' }).count(), 0, 'reports outside 5 km are dropped');
-    await page.getByRole('tab', { name: 'Not collected yet' }).click();
-    const missing = await page.locator('.rows .species-row strong').allTextContents();
-    assert.deepEqual(missing.sort(), ['Australian White Ibis', 'Mystery Bird', 'Rainbow Lorikeet']);
-    await page.locator('.nearmap .leaflet-interactive').first().waitFor();
     await context.unroute('https://api.ebird.org/**');
   });
 

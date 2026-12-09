@@ -104,15 +104,14 @@ export function settingsView(app) {
     h('h2', 'Sound ID'),
     soundCard(app),
 
-    h('h2', 'Nearby birds'),
-    ebirdKeyCard(),
-
     h('h2', 'Add to your home screen'),
     h('p.muted', 'iPhone: in Safari, tap Share → “Add to Home Screen”. Android: in Chrome, tap ⋮ → “Add to Home screen” or “Install app”. The app then opens full-screen and works without a connection.'),
 
     h('details.advanced',
       h('summary', 'Advanced'),
       multiRegion ? null : [h('h3', 'Region'), regionCard],
+      h('h3', 'More nearby reports (eBird)'),
+      ebirdKeyCard(),
       h('h3', 'Storage'),
       h('div.card-list', h('div.item', h('span', 'Used on this device'), storageStatus)),
       h('h3', 'Public showcase page'),
@@ -258,10 +257,10 @@ function ebirdKeyCard() {
   });
   const save = () => {
     setApiKey(input.value.trim());
-    toast(input.value.trim() ? 'eBird key saved — the Nearby tab will include recent reports.' : 'eBird key removed.');
+    toast(input.value.trim() ? 'eBird key saved — Nearby will include eBird reports too.' : 'eBird key removed.');
   };
   return h('div.card-list',
-    h('p.muted.small', 'The Nearby tab can include what other birdwatchers reported within 5 km in the last 30 days. Get a free personal key at ',
+    h('p.muted.small', 'Nearby already lists recent sightings from iNaturalist. With a free personal eBird key it adds eBird’s reports too. Get one at ',
       h('a', { href: 'https://ebird.org/api/keygen', target: '_blank', rel: 'noopener' }, 'ebird.org/api/keygen'),
       '. It’s stored only in this browser.'),
     input,

@@ -35,12 +35,14 @@ address, as any web image does. The app doesn't send them anything about
 you or your sightings. Bird calls stream from xeno-canto or iNaturalist only
 when you press play, in the same way.
 
-## Nearby birds (eBird)
+## Nearby birds
 
-If you add an eBird API key, the Nearby tab asks eBird (Cornell Lab of
-Ornithology) for birds reported near you. That request includes your
-location rounded to about 1 km and your API key — nothing about your
-sightings. Without a key, nothing is sent.
+The Nearby tab asks iNaturalist (inaturalist.org) for birds other people
+reported near you in the last 30 days. That request includes your location
+rounded to about 1 km — nothing about you or your sightings, and no account
+is involved. If you add an eBird API key in Settings, it also asks eBird
+(Cornell Lab of Ornithology) the same question, with the rounded location
+and your key. If you never open Nearby, nothing is sent.
 
 ## What we don't do
 

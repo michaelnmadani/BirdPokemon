@@ -45,6 +45,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Unit tests
         run: npm test
+      - name: iNaturalist still answers as the Nearby tab expects (live, non-blocking)
+        run: node scripts/check-inat.mjs
+        continue-on-error: true
       - name: End-to-end (build, capture, offline)
         run: SCREENSHOTS=1 npm run e2e
       - uses: actions/upload-artifact@v4

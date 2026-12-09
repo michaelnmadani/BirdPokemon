@@ -21,8 +21,10 @@ saw it. Fill the album one species at a time — 500 Australian birds to find.
   recording, and BirdNET names the birds calling. It runs on the device, so
   audio never leaves it. Tap a bird to log the sighting.
 - **Nearby** — every bird spotted within 5 km of where you are: your own
-  sightings, plus recent eBird reports from other birdwatchers if you add a
-  free eBird API key in Settings. Filter to the ones you haven't collected.
+  sightings, plus what other people reported in the last 30 days. On the web
+  that comes from iNaturalist with no key needed (and from eBird too if you
+  add a free eBird API key in Settings); the iPhone app uses eBird with a
+  key. Filter to the ones you haven't collected.
 - **Sightings & Map** — your log, with every sighting pinned on a map.
 
 Everything works offline and stays on the phone. No account needed.
