@@ -1,5 +1,6 @@
 // Photo (or no photo) → choose species (with suggestions from the photo
 // identifier) → confirm → saved. Mirrors the iOS capture flow.
+import { toLocalInput } from '../dates.js';
 import { readExif } from '../exif.js';
 import { identifyPhoto } from '../photoid.js';
 import { processPhoto } from '../images.js';
@@ -449,8 +450,3 @@ function celebrate({ title, message, extra = null }) {
   dialog.showModal();
 }
 
-/** Date -> "YYYY-MM-DDTHH:MM" in local time, for <input type="datetime-local">. */
-function toLocalInput(date) {
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}

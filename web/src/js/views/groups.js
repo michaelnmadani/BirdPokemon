@@ -23,7 +23,7 @@ export function groupLink(app, group, compact = false) {
     h('div.row-img', speciesImage(app.catalog.picture(cover), group.name, 'thumb')),
     h('div.row-text',
       h('strong', group.name),
-      group.kind === 'genus' ? h('em.muted.small', `Genus ${group.genus}`) : h('span.muted.small', 'Bird group'),
+      group.kind === 'genus' ? h('em.muted.small', `Genus ${group.genus}`) : null,
       h('span.meta', `${have} of ${total} collected`),
     ),
   );

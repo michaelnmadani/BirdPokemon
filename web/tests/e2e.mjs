@@ -278,6 +278,37 @@ try {
     await page.locator('.minimap .leaflet-marker-icon').waitFor();
   });
 
+  await step('A saved sighting can be corrected', async () => {
+    await page.getByRole('link', { name: 'Edit' }).click();
+    await page.getByRole('heading', { name: 'Edit sighting' }).waitFor();
+    await page.getByLabel('Notes').fill('Laughing on the fence at dawn, then flew off');
+    await page.getByLabel('When').fill('2026-10-18T06:15');
+    // Change the bird, then think better of it.
+    await page.getByRole('button', { name: 'Change bird' }).click();
+    await page.getByRole('searchbox', { name: 'Search species' }).fill('blue-winged');
+    await page.locator('button.species-row', { hasText: 'Blue-winged Kookaburra' }).click();
+    await page.getByText('Blue-winged Kookaburra').first().waitFor();
+    await page.getByRole('button', { name: 'Change bird' }).click();
+    await page.getByRole('searchbox', { name: 'Search species' }).fill('laughing');
+    await page.locator('button.species-row', { hasText: 'Laughing Kookaburra' }).click();
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await page.getByText('then flew off').waitFor();
+    await page.getByText('18 Oct 2026, 6:15 am').waitFor();
+    await page.getByRole('heading', { name: 'Laughing Kookaburra' }).waitFor();
+    // Changing the bird moves it in the collection; the photo stays with the sighting.
+    const moved = await page.evaluate(async () => {
+      const { store, catalog } = window.dubc;
+      const s = store.sightings.find((x) => x.speciesCode === 'laukoo1');
+      await store.update(s.id, { species: catalog.get('emu1') });
+      const asEmu = [store.isCollected('emu1'), store.isCollected('laukoo1'), store.get(s.id).userOverrode];
+      await store.update(s.id, { species: catalog.get('laukoo1'), coordinate: null });
+      const cleared = store.get(s.id).latitude;
+      await store.update(s.id, { coordinate: { lat: -27.4698, lon: 153.0251 }, locationSource: 'photo' }); // back in Brisbane
+      return { asEmu, cleared, back: store.isCollected('laukoo1') && !store.isCollected('emu1') };
+    });
+    assert.deepEqual(moved, { asEmu: [true, false, true], cleared: null, back: true });
+  });
+
   await step('Map pins both sightings', async () => {
     await openMap();
     await page.waitForFunction(() => document.querySelectorAll('.bigmap .leaflet-marker-icon').length === 2);

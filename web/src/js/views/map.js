@@ -16,7 +16,7 @@ export function loadLeaflet() {
   return leafletPromise;
 }
 
-const AUSTRALIA = [[-43.8, 112.9], [-10.5, 153.8]];
+export const AUSTRALIA = [[-43.8, 112.9], [-10.5, 153.8]];
 
 export function baseMap(L, el) {
   const map = L.map(el, { zoomControl: true, attributionControl: true });

@@ -459,3 +459,13 @@ details.advanced[open] > summary::after { transform: rotate(90deg); }
   .pill.rarity-3 { background: #35254a; color: #d6b9f2; }
   .pill.rarity-4 { background: #45330f; color: #f3cf8a; }
 }
+
+/* Sightings: day headings, quiet delete, labelled colours, themed sliders. */
+.day-head { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 18px 0 8px; }
+.row-note { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quiet-actions { margin: 26px 0 0; text-align: center; }
+.link.danger { color: var(--danger); }
+.color-name { display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; font-size: 0.88rem; }
+input[type="range"] { accent-color: var(--accent); }
+.award-mark .icon { width: 20px; height: 20px; }
+.form .minimap { margin: 2px 0 6px; }

@@ -1,4 +1,4 @@
-import { COLORS, emptyCriteria, matches, sizeInfo } from '../model.js';
+import { COLORS, colourName, emptyCriteria, matches, sizeInfo } from '../model.js';
 import { colorDot, h, speciesImage } from '../ui.js';
 import { groupsMatching } from '../groups.js';
 import { filterBar } from './filters.js';
@@ -45,7 +45,8 @@ export function speciesRow(app, species, href, onclick) {
       h('em.muted.small', species.scientificName),
       h('span.meta',
         h('span', species.familyDisplayName), ' · ', h('span', sizeInfo(species.sizeCategory).label), ' ',
-        species.primaryColors.slice(0, 3).map((c) => colorDot(COLORS[c], c))),
+        // The main colour, named: a dot alone doesn't say what it means.
+        species.primaryColors.length ? [' · ', colorDot(COLORS[species.primaryColors[0]], species.primaryColors[0]), ` ${colourName(species.primaryColors[0])}`] : null),
     ),
   ];
   const label = `${species.commonName}${collected ? ', collected' : ''}`;

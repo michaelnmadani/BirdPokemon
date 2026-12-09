@@ -94,6 +94,40 @@ export class SightingStore extends EventTarget {
     return sighting;
   }
 
+  /**
+   * Corrects a saved sighting. patch: { species?, capturedAt?: Date,
+   * coordinate?: {lat, lon} | null, locationSource?, notes? } — only the keys
+   * given are changed.
+   */
+  async update(id, patch) {
+    const current = this.get(id);
+    if (!current) throw new Error('That sighting no longer exists.');
+    const next = { ...current, updatedAt: new Date().toISOString() };
+    if (patch.species) {
+      next.speciesCode = patch.species.ebirdCode;
+      next.speciesCommonName = patch.species.commonName;
+      next.speciesSciName = patch.species.scientificName;
+      // Chosen by the person rather than an identifier, whatever it was before.
+      if (next.speciesCode !== current.speciesCode) {
+        next.userOverrode = true;
+        next.identifiedBy = null;
+      }
+    }
+    if (patch.capturedAt) next.capturedAt = patch.capturedAt.toISOString();
+    if ('coordinate' in patch) {
+      next.latitude = patch.coordinate?.lat ?? null;
+      next.longitude = patch.coordinate?.lon ?? null;
+      next.locationAccuracy = patch.coordinate ? (patch.accuracy ?? null) : null;
+      next.locationSource = patch.coordinate ? (patch.locationSource ?? 'manual') : null;
+    }
+    if ('notes' in patch) next.notes = patch.notes?.trim() || null;
+    const tx = this.db.transaction('sightings', 'readwrite');
+    tx.objectStore('sightings').put(next);
+    await done(tx);
+    this.#set(this.sightings.map((s) => (s.id === id ? next : s)));
+    return next;
+  }
+
   async delete(ids) {
     const tx = this.db.transaction(['sightings', 'photos'], 'readwrite');
     for (const id of ids) {
