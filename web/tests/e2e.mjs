@@ -78,6 +78,14 @@ const go = async (name) => {
   await page.locator('h1', { hasText: name === 'Capture' ? /Capture|Which bird|Save sighting/ : name }).waitFor();
 };
 
+// The Birds tab as pictures (the collection grid) or as a list (the field guide).
+const goBirds = async (layout) => {
+  await go('Birds');
+  await page.getByRole('radio', { name: layout, exact: true }).click();
+};
+const goGrid = () => goBirds('Pictures');
+const goGuide = () => goBirds('List');
+
 const openMap = async () => {
   await go('Sightings');
   await page.locator('header').getByRole('link', { name: 'Map', exact: true }).click();
@@ -123,8 +131,25 @@ try {
     assert.equal(await page.locator('.section-head').count(), 0);
   });
 
+  await step('Birds are listed most common first, or in field-guide order', async () => {
+    assert.equal(await page.locator('.card .name').first().innerText(), 'Australian Magpie');
+    await page.getByRole('button', { name: 'View & filter' }).click();
+    await page.getByLabel('Order').selectOption('guide');
+    await page.getByRole('button', { name: 'Done' }).click();
+    assert.equal(await page.locator('.card .name').first().innerText(), 'Emu');
+    await page.getByRole('button', { name: 'View & filter' }).click();
+    await page.getByLabel('Order').selectOption('common');
+    await page.getByRole('button', { name: 'Done' }).click();
+    assert.deepEqual(await page.locator('#tabbar a').allTextContents(), ['Birds', 'Sightings', 'Capture', 'Nearby', 'Badges']);
+    // The old field-guide address opens the list.
+    await page.goto(`${base}#/guide`);
+    await page.locator('.rows .species-row').first().waitFor();
+    assert.equal(new URL(page.url()).hash, '#/collection');
+    assert.equal(await page.locator('.card').count(), 0);
+  });
+
   await step('Field guide search', async () => {
-    await go('Field Guide');
+    await goGuide();
     await page.getByRole('searchbox').fill('kookaburra');
     await page.waitForFunction(() => document.querySelectorAll('.species-row').length >= 2);
     const names = await page.locator('.species-row strong').allTextContents();
@@ -137,12 +162,12 @@ try {
     await page.getByRole('heading', { name: /Flightless birds/ }).waitFor();
     const flightless = await page.locator('.rows .species-row strong').allTextContents();
     assert.deepEqual(flightless.sort(), ['Emu', 'Little Penguin', 'Southern Cassowary']);
-    await go('Field Guide');
+    await goGuide();
     await page.getByRole('searchbox').fill('rosel');
     await page.locator('.group-row', { hasText: 'Rosellas' }).click();
     await page.getByText('Genus Platycercus').first().waitFor();
     await page.locator('.species-row', { hasText: 'Crimson Rosella' }).waitFor();
-    await go('Field Guide');
+    await goGuide();
     await page.getByRole('searchbox').fill('kookaburra');
   });
 
@@ -176,14 +201,15 @@ try {
   });
 
   await step('Pictures can switch to photos, and every credit is listed', async () => {
-    await go('Collection');
-    const emu = page.locator('.card', { hasText: 'Emu' }).first().locator('img');
+    await goGrid();
+    await page.getByRole('searchbox').fill(''); // the search carries over from the list
+    const emu = page.locator('.card', { has: page.getByText('Emu', { exact: true }) }).locator('img');
     // Not collected yet, so the card shows the field-guide picture: the watercolour (in greyscale).
     assert.match(await emu.getAttribute('src'), /art\/AU\/emu1\.jpg$/);
     await page.getByRole('link', { name: 'Settings' }).click();
     await page.getByRole('radio', { name: 'Photo' }).click();
-    await go('Collection');
-    assert.match(await page.locator('.card', { hasText: 'Emu' }).first().locator('img').getAttribute('src'), /inaturalist/);
+    await goGrid();
+    assert.match(await page.locator('.card', { has: page.getByText('Emu', { exact: true }) }).locator('img').getAttribute('src'), /inaturalist/);
     await page.getByRole('link', { name: 'Settings' }).click();
     await page.getByRole('radio', { name: 'Watercolour' }).click();
     await page.getByRole('link', { name: 'Photo, painting & sound credits' }).click();
@@ -263,7 +289,7 @@ try {
   });
 
   await step('Collection and sightings update', async () => {
-    await go('Collection');
+    await goGrid();
     await page.getByText(/2 of 500 collected/).waitFor();
     await page.getByRole('tab', { name: 'Collected' }).click();
     assert.equal(await page.locator('.card.collected').count(), 2);
@@ -321,7 +347,7 @@ try {
     await context.setOffline(true);
     await page.goto(`${base}#/collection`);
     await page.getByText(/2 of 500 collected/).waitFor();
-    await go('Field Guide');
+    await goGuide();
     await page.getByRole('searchbox').fill('emu');
     await page.locator('.species-row', { hasText: 'Emu' }).first().waitFor();
     await openMap();
@@ -335,7 +361,7 @@ try {
     await page.getByRole('button', { name: 'Delete sighting' }).click();
     await page.locator('dialog').getByRole('button', { name: 'Delete' }).click();
     await page.getByText('1 total').waitFor();
-    await go('Collection');
+    await goGrid();
     await page.getByText(/1 of 500 collected/).waitFor();
   });
 
@@ -355,7 +381,7 @@ try {
     await page.locator('.species-row', { hasText: 'Emu' }).click();
     await page.getByText('Logged without a photo — field guide picture shown.').waitFor();
     await page.locator('.minimap .leaflet-marker-icon').waitFor();
-    await go('Collection');
+    await goGrid();
     await page.getByText(/2 of 500 collected/).waitFor();
   });
 
@@ -464,7 +490,7 @@ try {
   }
 
   await step('Settings reports offline readiness', async () => {
-    await go('Collection');
+    await goGrid();
     await page.getByRole('link', { name: 'Settings' }).click();
     await page.getByText('Ready to use offline').waitFor();
     if (existsSync(resolve(root, 'dist/models/birdnet'))) await page.getByText('Downloaded — works offline').waitFor();
@@ -496,7 +522,7 @@ try {
   });
 
   await step('Badges show milestones, rarity and group progress', async () => {
-    await page.goto(`${base}#/collection`);
+    await goGrid();
     await page.getByRole('link', { name: /more for “Getting started”/ }).click();
     await page.getByRole('heading', { name: 'Badges' }).waitFor();
     assert.equal(await page.locator('.award.reached', { hasText: 'First find' }).count(), 1);
@@ -516,7 +542,7 @@ try {
     await page.goto(`${base}view/`);
     await page.getByText(new RegExp(`${collectedSpecies} of 500 collected`)).waitFor();
     await page.getByText(/A read-only look at a Down Under Bird Collector collection, updated /).waitFor();
-    assert.deepEqual(await page.locator('#tabbar a').allTextContents(), ['Collection', 'Field Guide', 'Sightings']);
+    assert.deepEqual(await page.locator('#tabbar a').allTextContents(), ['Birds', 'Sightings', 'Badges']);
     assert.equal(await page.getByRole('link', { name: 'Settings' }).count(), 0);
     assert.equal(await page.locator('.card.collected').count(), collectedSpecies);
 
@@ -530,7 +556,7 @@ try {
     // Capture, Nearby and Settings don't exist here: their addresses fall back to the collection.
     for (const route of ['capture', 'nearby', 'settings', 'listen']) {
       await page.goto(`${base}view/#/${route}`);
-      await page.locator('h1', { hasText: 'Collection' }).waitFor();
+      await page.locator('h1', { hasText: 'Birds' }).waitFor();
     }
     await page.getByRole('link', { name: 'Credits' }).click();
     await page.getByRole('heading', { name: 'Credits' }).waitFor();

@@ -1,7 +1,7 @@
 // Milestones, completed bird groups and rarity counts.
 import { READ_ONLY } from '../mode.js';
 import { RARITY, groupProgress, milestonesFor, progress } from '../rewards.js';
-import { backButton, h, icon } from '../ui.js';
+import { h, icon } from '../ui.js';
 
 export function badgesView(app) {
   const species = app.catalog.species(app.region);
@@ -16,7 +16,7 @@ export function badgesView(app) {
   }).filter((t) => t.total);
 
   return h('section.view.badges',
-    h('header.top', backButton(app, 'collection'), h('h1', 'Badges')),
+    h('header.top', h('h1', 'Badges')),
     h('p.muted', next
       ? `${have} species collected — ${toGo} more for “${next.name}”.`
       : `All ${species.length} species collected. Extraordinary!`),

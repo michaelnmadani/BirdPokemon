@@ -6,7 +6,7 @@ import { h } from '../ui.js';
  * Returns { node, update(count) }. `onChange` runs whenever search or
  * filters change; the caller re-renders its results.
  */
-export function filterBar(criteria, allSpecies, onChange, placeholder = 'Search species', view = null) {
+export function filterBar(criteria, allSpecies, onChange, placeholder = 'Search species', view = null, metaExtra = null) {
   const count = h('span.muted.small');
   const badge = h('span.badge');
   const clear = h('button.link', { type: 'button', onclick: () => {
@@ -40,7 +40,7 @@ export function filterBar(criteria, allSpecies, onChange, placeholder = 'Search 
   return {
     node: h('div.filterbar',
       h('div.row.search-row', search, button),
-      h('div.row.filter-meta', count, h('span.spacer'), clear)),
+      h('div.row.filter-meta', count, h('span.spacer'), clear, metaExtra)),
     update(n) {
       count.textContent = `${n} species`;
     },

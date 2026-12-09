@@ -56,7 +56,7 @@ export function groupsView(app) {
   search.addEventListener('input', () => { state.search = search.value; render(); });
   render();
 
-  return h('section.view', h('header.top', backButton(app, 'guide'), h('h1', 'Groups')), search, list);
+  return h('section.view', h('header.top', backButton(app, 'collection'), h('h1', 'Groups')), search, list);
 }
 
 export function groupView(app, id) {

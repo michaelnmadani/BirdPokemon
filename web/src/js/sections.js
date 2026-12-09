@@ -11,6 +11,29 @@ export const GROUPINGS = [
   { id: 'colour', label: 'Colour' },
 ];
 
+export const SORTS = [
+  { id: 'common', label: 'Most common first' },
+  { id: 'guide', label: 'Field guide order' },
+  { id: 'name', label: 'A to Z' },
+];
+
+export const LAYOUTS = [
+  { id: 'grid', label: 'Pictures' },
+  { id: 'list', label: 'List' },
+];
+
+/**
+ * Species in the chosen order. `rank` maps a species code to how often it is
+ * recorded (0 = most); birds without a rank keep field-guide order at the end.
+ */
+export function sortSpecies(species, by, rank = new Map()) {
+  if (by === 'name') return [...species].sort((a, b) => a.commonName.localeCompare(b.commonName));
+  if (by !== 'common' || !rank.size) return species;
+  const place = (s) => rank.get(s.ebirdCode) ?? Infinity;
+  // Array.prototype.sort is stable, so ties (unranked birds) stay in field-guide order.
+  return [...species].sort((a, b) => (place(a) === place(b) ? 0 : place(a) - place(b)));
+}
+
 export const GRID_SIZES = [
   { id: 'small', label: 'S', min: 76 },
   { id: 'medium', label: 'M', min: 104 },

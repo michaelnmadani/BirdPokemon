@@ -111,7 +111,7 @@ function lookAlikes(app, species) {
 export function speciesView(app, code) {
   const species = app.catalog.get(code);
   if (!species) {
-    return h('section.view', h('header.top', h('a.back', { href: '#/guide' }, '‹ Field Guide')), h('p.empty', 'Species not found.'));
+    return h('section.view', h('header.top', h('a.back', { href: '#/collection' }, '‹ Birds')), h('p.empty', 'Species not found.'));
   }
   const collected = app.store.isCollected(code);
   const mine = app.store.ofSpecies(code);
@@ -119,7 +119,7 @@ export function speciesView(app, code) {
   const rarity = RARITY[app.catalog.rarity.get(code)];
 
   return h('section.view.detail',
-    h('header.top', backButton(app, 'guide')),
+    h('header.top', backButton(app, 'collection')),
     heroPicture(app, species, mine),
     h('h1', species.commonName),
     h('p.sci', species.scientificName),

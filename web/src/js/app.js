@@ -3,7 +3,6 @@ import { READ_ONLY } from './mode.js';
 import { ShowcaseStore, SightingStore } from './store.js';
 import { h, toast } from './ui.js';
 import { collectionView } from './views/collection.js';
-import { guideView } from './views/guide.js';
 import { speciesView } from './views/species.js';
 import { groupView, groupsView } from './views/groups.js';
 import { captureView } from './views/capture.js';
@@ -15,21 +14,26 @@ import { settingsView } from './views/settings.js';
 import { creditsView } from './views/credits.js';
 import { badgesView } from './views/badges.js';
 
+// "Birds" is the collection and the field guide in one: pictures or a list.
 const TABS = [
-  { route: 'collection', label: 'Collection', icon: 'grid' },
-  { route: 'guide', label: 'Field Guide', icon: 'book' },
+  { route: 'collection', label: 'Birds', icon: 'grid' },
+  { route: 'sightings', label: 'Sightings', icon: 'list' },
   { route: 'capture', label: 'Capture', icon: 'camera' },
   { route: 'nearby', label: 'Nearby', icon: 'pin' },
-  { route: 'sightings', label: 'Sightings', icon: 'list' },
+  { route: 'badges', label: 'Badges', icon: 'star' },
 ];
 
-const SHOWCASE_TABS = TABS.filter((tab) => ['collection', 'guide', 'sightings'].includes(tab.route));
+const SHOWCASE_TABS = TABS.filter((tab) => ['collection', 'sightings', 'badges'].includes(tab.route));
 // Screens that make sense without capturing or saving anything.
 const SHOWCASE_ROUTES = ['collection', 'guide', 'species', 'groups', 'group', 'sightings', 'sighting', 'credits', 'badges'];
 
 const ROUTES = {
   collection: collectionView,
-  guide: guideView,
+  // The field guide is now the Birds list: old links land there.
+  guide: (app) => {
+    history.replaceState(null, '', '#/collection');
+    return collectionView(app, { layout: 'list' });
+  },
   species: speciesView,
   groups: groupsView,
   group: groupView,
@@ -45,7 +49,7 @@ const ROUTES = {
 };
 
 // Which tab a detail screen belongs to, for highlighting.
-const TAB_FOR = { species: 'guide', groups: 'guide', group: 'guide', sighting: 'sightings', map: 'sightings', listen: 'capture', settings: 'collection', credits: 'collection', badges: 'collection' };
+const TAB_FOR = { guide: 'collection', species: 'collection', groups: 'collection', group: 'collection', sighting: 'sightings', map: 'sightings', listen: 'capture', settings: 'collection', credits: 'collection' };
 
 function readPref(key, fallback) {
   try {
