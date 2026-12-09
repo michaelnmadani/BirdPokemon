@@ -437,3 +437,11 @@ details.advanced[open] > summary::after { transform: rotate(90deg); }
 .month { display: grid; grid-template-rows: 1fr auto; height: 100%; justify-items: center; font-size: 0.7rem; gap: 2px; }
 .month .bar { width: 100%; align-self: end; background: var(--accent); border-radius: 3px 3px 0 0; opacity: 0.85; }
 .find-strip.similar { margin-bottom: 4px; }
+
+/* Identify by sound: live microphone level. */
+.level { display: flex; align-items: center; gap: 10px; margin: -4px 0 8px; }
+.level-track { flex: 1; height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.level-bar { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--ochre)); transition: width 0.12s linear; }
+.mic-silent { display: grid; gap: 6px; }
+.mic-silent p { margin: 0; }
+.rows.possible { opacity: 0.8; }

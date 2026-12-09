@@ -1,7 +1,7 @@
 // "Identify by sound": listen through the microphone (or analyse a recording)
 // with BirdNET and list the birds heard, ready to log as sightings.
 import { MODEL_MB, Listener, SoundID, decodeFile, isAvailable, isDownloaded } from '../soundid.js';
-import { addToTally, detections, rankTally, windows } from '../soundid-core.js';
+import { MIN_CONFIDENCE, POSSIBLE_CONFIDENCE, addToTally, detections, rankTally, windows } from '../soundid-core.js';
 import { backButton, h, icon, speciesImage, toast } from '../ui.js';
 import { beginSoundSighting } from './capture.js';
 
@@ -21,8 +21,14 @@ function freshState() {
     source: '',             // 'mic' | file name
     available: null,
     downloaded: null,
+    silent: false,          // listening, but no sound is arriving from the microphone
   };
 }
+
+// While listening: the sound-level meter and the "no sound" check, updated in
+// place a few times a second rather than redrawing the screen.
+let meterTimer = null;
+const meter = { bar: null, label: null };
 
 async function ensureEngine(app, state, rerender) {
   if (engine) return engine;
@@ -51,14 +57,14 @@ function allowed(state) {
 async function processWindow(state, samples, atSeconds) {
   const logits = await engine.classify(samples);
   // Tally every bird; the field-guide filter applies when showing results.
-  addToTally(state.tally, detections(logits, { allowed: (i) => engine.labels[i].isBird }), atSeconds);
+  addToTally(state.tally, detections(logits, { min: POSSIBLE_CONFIDENCE, allowed: (i) => engine.labels[i].isBird }), atSeconds);
   state.windowsDone += 1;
 }
 
 export function listenView(app) {
   const state = app.viewState('listen', freshState);
   const root = h('section.view.listen');
-  const rerender = () => root.replaceChildren(...render(app, state, rerender).flat().filter(Boolean));
+  const rerender = () => root.replaceChildren(...render(app, state, rerender).flat(3).filter(Boolean));
 
   if (state.available === null) {
     Promise.all([isAvailable(), isDownloaded()]).then(([available, downloaded]) => {
@@ -71,12 +77,36 @@ export function listenView(app) {
 }
 
 function stopListening(state) {
+  clearInterval(meterTimer);
+  meterTimer = null;
   listener?.stop();
   listener = null;
+  state.silent = false;
   if (state.mode === 'listening') state.mode = 'idle';
 }
 
+/** Updates the level meter, and flags silence after a few quiet seconds. */
+function watchMicrophone(state, rerender) {
+  clearInterval(meterTimer);
+  meterTimer = setInterval(() => {
+    if (!listener) return;
+    const level = listener.level();
+    if (meter.bar) meter.bar.style.width = `${Math.round(level * 100)}%`;
+    if (meter.label) meter.label.textContent = level > 0.15 ? 'Hearing sound' : 'Quiet';
+    const silent = listener.silentFor() > 4;
+    if (silent !== state.silent) {
+      state.silent = silent;
+      rerender();
+    }
+  }, 150);
+}
+
 async function startListening(app, state, rerender) {
+  // Before anything else, while this still counts as the tap: phones only let
+  // an audio engine start inside one.
+  stopListening(state);
+  listener = new Listener();
+  listener.prepare();
   try {
     await ensureEngine(app, state, rerender);
     state.tally = new Map();
@@ -84,12 +114,13 @@ async function startListening(app, state, rerender) {
     state.error = '';
     state.note = '';
     state.source = 'mic';
-    listener = new Listener();
+    state.silent = false;
     await listener.start(async (samples, at) => {
       await processWindow(state, samples, at);
       rerender();
     });
     state.mode = 'listening';
+    watchMicrophone(state, rerender);
   } catch (err) {
     stopListening(state);
     state.mode = 'idle';
@@ -132,7 +163,10 @@ export function lowQualityNote(sourceRate) {
     + '(on Android, set your recorder to high quality).';
 }
 
+let restart = () => {};
+
 function render(app, state, rerender) {
+  restart = () => startListening(app, state, rerender);
   const header = h('header.top', backButton(app, 'capture', 'Capture'), h('h1', 'Identify by sound'));
   const credit = h('p.muted.small', 'Powered by ', h('a', { href: 'https://birdnet.cornell.edu', target: '_blank', rel: 'noopener' }, 'BirdNET'),
     ' (Cornell Lab of Ornithology & Chemnitz University of Technology). Runs on your device — audio is never uploaded.');
@@ -184,8 +218,20 @@ function status(state) {
     case 'loading':
       return h('div.progress-card', h('span', `Loading BirdNET… ${Math.round(state.progress * 100)}%`),
         h('progress', { max: 1, value: state.progress }));
-    case 'listening':
-      return h('p.listening', h('span.pulse', { 'aria-hidden': 'true' }), ` Listening… ${state.windowsDone * 3}s analysed`);
+    case 'listening': {
+      meter.bar = h('span.level-bar');
+      meter.label = h('span.muted.small', 'Quiet');
+      return [
+        h('p.listening', h('span.pulse', { 'aria-hidden': 'true' }), ` Listening… ${state.windowsDone * 3}s analysed`),
+        h('div.level', { role: 'img', 'aria-label': 'Microphone sound level' }, h('span.level-track', meter.bar), meter.label),
+        state.silent ? h('div.notice.mic-silent',
+          h('strong', 'No sound is reaching the app from the microphone.'),
+          h('p', 'Tap below to restart it. If it stays silent: close other apps that use the microphone (calls, voice recorders, video), '
+            + 'check the browser is allowed to use the microphone, and on iPhone make sure you’re not on a call.'),
+          h('button.btn.small.primary', { type: 'button', onclick: () => { listener?.resume(); restart(); } }, 'Restart the microphone'))
+          : null,
+      ];
+    }
     case 'analysing':
       return h('div.progress-card', h('span', `Analysing ${state.source}… ${Math.round(state.progress * 100)}%`),
         h('progress', { max: 1, value: state.progress }));
@@ -202,11 +248,18 @@ function results(app, state) {
   const birds = rankTally(state.tally);
   const ranked = birds.filter((e) => allowed(state)(e.index));
   if (!ranked.length) {
-    return birds.length
-      ? h('p.muted.small', `No field-guide birds heard. ${birds.length} other bird${birds.length === 1 ? '' : 's'} — untick “Only birds in the field guide” to see ${birds.length === 1 ? 'it' : 'them'}.`)
-      : null;
+    return h('p.muted.small', `No field-guide birds heard. ${birds.length} other bird${birds.length === 1 ? '' : 's'} — untick “Only birds in the field guide” to see ${birds.length === 1 ? 'it' : 'them'}.`);
   }
-  return [h('h2', 'Heard'), h('ul.rows', ranked.map((entry) => h('li', resultRow(app, entry))))];
+  const heard = ranked.filter((e) => e.best >= MIN_CONFIDENCE);
+  const possible = ranked.filter((e) => e.best < MIN_CONFIDENCE);
+  return [
+    heard.length ? [h('h2', 'Heard'), h('ul.rows', heard.map((entry) => h('li', resultRow(app, entry))))] : null,
+    possible.length ? [
+      h('h2', 'Possibly heard'),
+      h('p.muted.small', 'Faint or brief — BirdNET isn’t sure. Get closer or keep listening to confirm.'),
+      h('ul.rows.possible', possible.map((entry) => h('li', resultRow(app, entry)))),
+    ] : null,
+  ];
 }
 
 function resultRow(app, entry) {

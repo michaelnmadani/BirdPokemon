@@ -27,7 +27,16 @@ const server = spawn(process.execPath, [resolve(root, 'scripts/serve.mjs')], {
 });
 await new Promise((ok) => server.stdout.once('data', ok));
 
-const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+// The BirdNET example recording doubles as the microphone, so "Start listening"
+// can be tested. The tap rule is the strict one phones use.
+const micRecording = resolve(root, '../models/birdnet/soundscape.wav');
+const browser = await chromium.launch({
+  ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
+  args: existsSync(micRecording)
+    ? ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${micRecording}`,
+      '--autoplay-policy=user-gesture-required']
+    : [],
+});
 const context = await browser.newContext({
   viewport: { width: 390, height: 844 },
   deviceScaleFactor: 2,
@@ -368,7 +377,7 @@ try {
       await page.getByRole('heading', { name: 'Identify by sound' }).waitFor();
       await page.getByLabel('Only birds in the field guide').uncheck();
       await page.locator('#sound-file').setInputFiles(soundscape);
-      await page.getByRole('heading', { name: 'Heard' }).waitFor({ timeout: 120_000 });
+      await page.getByRole('heading', { name: 'Heard', exact: true }).waitFor({ timeout: 120_000 });
       await page.getByText('2 min of audio analysed from soundscape.wav.').waitFor({ timeout: 120_000 });
       const chickadee = page.locator('.species-row', { hasText: 'Black-capped Chickadee' });
       await chickadee.getByText('Not in the field guide').waitFor();
@@ -377,6 +386,18 @@ try {
       await page.getByLabel('Only birds in the field guide').check();
       assert.equal(await chickadee.count(), 0, 'field-guide filter hides North American birds');
       await page.getByText(/untick “Only birds in the field guide”/).waitFor();
+    });
+
+    await step('Listen through the microphone: sound level, and birds heard live', async () => {
+      await context.grantPermissions(['microphone']);
+      await page.getByLabel('Only birds in the field guide').uncheck();
+      await page.getByRole('button', { name: /Start listening/ }).click();
+      await page.getByText('Hearing sound').waitFor({ timeout: 30_000 });
+      assert.ok(parseFloat(await page.locator('.level-bar').evaluate((e) => e.style.width)) > 10, 'the level meter moves');
+      await page.locator('.species-row', { hasText: 'Black-capped Chickadee' }).waitFor({ timeout: 60_000 });
+      assert.equal(await page.getByText('No sound is reaching the app').count(), 0);
+      await page.getByRole('button', { name: /Stop listening/ }).click();
+      await page.getByLabel('Only birds in the field guide').check();
     });
 
     await step('Voice-recorder AMR files (raw and 3GP) are analysed, with a quality warning', async () => {
