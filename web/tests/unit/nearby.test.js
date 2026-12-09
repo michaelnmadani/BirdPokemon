@@ -52,3 +52,11 @@ test('eBird dates and relative days', () => {
   assert.equal(daysAgo(new Date(2026, 9, 19, 23), now), 'yesterday');
   assert.equal(daysAgo(new Date(2026, 9, 17), now), '3 days ago');
 });
+
+test('pins that would overlap are grouped', async () => {
+  const { clusterPoints } = await import('../../src/js/nearby.js');
+  const points = [{ x: 0, y: 0 }, { x: 10, y: 5 }, { x: 200, y: 0 }, { x: 0, y: 30 }, { x: 205, y: 8 }];
+  assert.deepEqual(clusterPoints(points, 36), [[0, 1, 3], [2, 4]]);
+  assert.deepEqual(clusterPoints(points, 1), [[0], [1], [2], [3], [4]]);
+  assert.deepEqual(clusterPoints([]), []);
+});

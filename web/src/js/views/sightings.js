@@ -66,7 +66,7 @@ export function sightingDetailView(app, id) {
   let map = null;
   if (mapHolder) {
     requestAnimationFrame(() => {
-      smallMap(mapHolder, s).then((m) => { map = m; });
+      smallMap(mapHolder, s, app).then((m) => { map = m; });
     });
   }
   return { node, cleanup: () => map?.remove() };

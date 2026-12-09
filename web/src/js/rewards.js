@@ -54,17 +54,21 @@ export function dayNumber(date = new Date()) {
 
 /**
  * A bird to look for today: one you haven't collected, the same all day.
- * Prefers common birds (rarity 1, then 2) so it's findable. Null when
- * everything is collected.
+ * Prefers common birds (rarity 1, then 2) so it's findable. Each list is
+ * walked from today's starting point to the first bird not yet collected, so
+ * collecting other birds doesn't change today's pick. Null when everything is
+ * collected.
  */
 export function birdOfTheDay(species, isCollected, rarity = new Map(), date = new Date()) {
-  const missing = species.filter((s) => !isCollected(s.ebirdCode));
-  if (!missing.length) return null;
-  for (const tier of [1, 2]) {
-    const pool = missing.filter((s) => rarity.get(s.ebirdCode) === tier);
-    if (pool.length) return pool[dayNumber(date) % pool.length];
+  const day = dayNumber(date);
+  const pools = [1, 2].map((tier) => species.filter((s) => rarity.get(s.ebirdCode) === tier));
+  for (const pool of [...pools, species]) {
+    for (let i = 0; i < pool.length; i++) {
+      const bird = pool[(day + i) % pool.length];
+      if (!isCollected(bird.ebirdCode)) return bird;
+    }
   }
-  return missing[dayNumber(date) % missing.length];
+  return null;
 }
 
 /** The most recently collected species, newest first: [{ code, sighting }]. */

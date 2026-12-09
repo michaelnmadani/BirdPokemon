@@ -62,3 +62,18 @@ export function daysAgo(date, now = new Date()) {
   if (days === 1) return 'yesterday';
   return `${days} days ago`;
 }
+
+/**
+ * Groups points that would overlap on screen: [{ x, y }] (pixels) -> arrays of
+ * their indexes. A point joins the first group whose first member is within
+ * `radius`; simple and stable enough for a few hundred pins.
+ */
+export function clusterPoints(points, radius = 36) {
+  const groups = [];
+  points.forEach((p, i) => {
+    const home = groups.find((g) => Math.hypot(points[g[0]].x - p.x, points[g[0]].y - p.y) <= radius);
+    if (home) home.push(i);
+    else groups.push([i]);
+  });
+  return groups;
+}

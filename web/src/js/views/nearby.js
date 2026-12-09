@@ -3,7 +3,7 @@
 import { EBirdError, getApiKey, recentNearby, setApiKey } from '../ebird.js';
 import { RADIUS_KM, daysAgo, parseEbirdDate, summarizeNearby } from '../nearby.js';
 import { formatDate, h, speciesImage, toast } from '../ui.js';
-import { baseMap, birdIcon, loadLeaflet } from './map.js';
+import { baseMap, loadLeaflet, sightingPins } from './map.js';
 
 const SHOW = [
   { id: 'all', label: 'Everything' },
@@ -29,6 +29,9 @@ export function nearbyView(app) {
   let map = null;
   let layers = null;
   let fittedTo = null;
+  let mine = [];
+  let pins = null;
+  let pinLayer = null;
 
   const render = () => {
     body.replaceChildren(...content(app, state, render, locate, loadReports));
@@ -48,22 +51,27 @@ export function nearbyView(app) {
       L.circle(here, { radius: RADIUS_KM * 1000, color: '#1f5a46', weight: 2, fillOpacity: 0.06 }).addTo(layers);
       L.circleMarker(here, { radius: 7, color: '#fff', weight: 2, fillColor: '#2f6fd6', fillOpacity: 1 })
         .bindTooltip('You are here').addTo(layers);
-      for (const e of entries(app, state)) {
-        for (const s of e.mine) {
-          L.marker([s.latitude, s.longitude], { icon: birdIcon(L), title: s.speciesCommonName })
-            .bindPopup(`<strong>${escapeHtml(s.speciesCommonName)}</strong><br>Your sighting`).addTo(layers);
-        }
+      const all = entries(app, state);
+      for (const e of all) {
         if (e.report?.lat != null) {
           L.circleMarker([e.report.lat, e.report.lng], { radius: 5, color: '#c8662b', weight: 1, fillOpacity: 0.8 })
             .bindPopup(`<strong>${escapeHtml(e.name)}</strong><br>${escapeHtml(e.report.locName ?? '')}`).addTo(layers);
         }
       }
+      mine = all.flatMap((e) => e.mine);
       // Only re-fit when the location changes, so panning isn't undone by updates.
       const key = here.join();
       if (fittedTo !== key) {
         // Bounds from the coordinate itself: a circle can't measure itself before the map has a view.
         map.fitBounds(L.latLng(here).toBounds(RADIUS_KM * 2000), { padding: [8, 8] });
         fittedTo = key;
+      }
+      // Your sightings: picture pins that merge when they would overlap.
+      if (!pins) {
+        pinLayer = L.layerGroup().addTo(map);
+        pins = sightingPins(L, map, pinLayer, app, mine);
+      } else {
+        pins.update(mine);
       }
     } catch (err) {
       mapHolder.replaceChildren(h('p.empty', err.message));

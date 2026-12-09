@@ -1,5 +1,6 @@
 // Map of sightings using a vendored copy of Leaflet (cached for offline use).
 // Map tiles come from OpenStreetMap and need a connection; pins always show.
+import { clusterPoints } from '../nearby.js';
 import { backButton, formatDate, h } from '../ui.js';
 
 let leafletPromise;
@@ -30,12 +31,72 @@ export function birdIcon(L) {
   return L.divIcon({ className: 'pin', html: '<span><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#bird"/></svg></span>', iconSize: [32, 32], iconAnchor: [16, 30], popupAnchor: [0, -26] });
 }
 
-export async function smallMap(el, sighting) {
+/** A round pin showing the bird (your photo, else the field-guide picture). */
+function pictureIcon(L, url) {
+  if (!url) return birdIcon(L);
+  const span = h('span', h('img', { src: url, alt: '', crossorigin: 'anonymous' }));
+  return L.divIcon({ className: 'pin photo', html: span.outerHTML, iconSize: [40, 40], iconAnchor: [20, 38], popupAnchor: [0, -34] });
+}
+
+function countIcon(L, count) {
+  return L.divIcon({ className: 'pin cluster', html: `<span>${count}</span>`, iconSize: [40, 40], iconAnchor: [20, 20], popupAnchor: [0, -18] });
+}
+
+const popupFor = (s) => h('div',
+  h('strong', s.speciesCommonName), h('br'),
+  h('span', formatDate(s.capturedAt)), h('br'),
+  h('a', { href: `#/sighting/${encodeURIComponent(s.id)}` }, 'View sighting ›'));
+
+/**
+ * Draws `sightings` on `layer` as picture pins. Pins that would overlap at the
+ * current zoom merge into a numbered pin: tapping it zooms in, or lists the
+ * sightings when they are at the same spot. Redrawn whenever the zoom changes;
+ * `update(list)` swaps in a new list.
+ */
+export function sightingPins(L, map, layer, app, initial) {
+  let sightings = initial;
+  const draw = () => {
+    layer.clearLayers();
+    const zoom = map.getZoom();
+    const points = sightings.map((s) => map.project([s.latitude, s.longitude], zoom));
+    for (const group of clusterPoints(points, 38)) {
+      const members = group.map((i) => sightings[i]);
+      if (members.length === 1) {
+        const s = members[0];
+        const marker = L.marker([s.latitude, s.longitude], {
+          icon: pictureIcon(L, app.catalog.picture(app.catalog.get(s.speciesCode))), title: s.speciesCommonName,
+        }).bindPopup(popupFor(s)).addTo(layer);
+        // Your own photo replaces the field-guide picture once it has loaded.
+        if (s.hasPhoto !== false) {
+          app.store.photoURL(s.id, 'thumb').then((url) => { if (url && layer.hasLayer(marker)) marker.setIcon(pictureIcon(L, url)); }).catch(() => {});
+        }
+        continue;
+      }
+      const bounds = L.latLngBounds(members.map((s) => [s.latitude, s.longitude]));
+      const marker = L.marker(bounds.getCenter(), { icon: countIcon(L, members.length), title: `${members.length} sightings` }).addTo(layer);
+      const sameSpot = map.project(bounds.getNorthEast(), map.getMaxZoom()).distanceTo(map.project(bounds.getSouthWest(), map.getMaxZoom())) < 38;
+      if (sameSpot || zoom >= map.getMaxZoom()) {
+        marker.bindPopup(h('div.pin-list',
+          h('strong', `${members.length} sightings here`),
+          h('ul', members.slice(0, 8).map((s) => h('li', h('a', { href: `#/sighting/${encodeURIComponent(s.id)}` }, s.speciesCommonName), ` · ${formatDate(s.capturedAt, false)}`))),
+          members.length > 8 ? h('span.muted.small', `and ${members.length - 8} more`) : null));
+      } else {
+        marker.on('click', () => map.fitBounds(bounds, { padding: [50, 50] }));
+      }
+    }
+  };
+  map.on('zoomend', draw);
+  draw();
+  return { update(list) { sightings = list; draw(); } };
+}
+
+export async function smallMap(el, sighting, app = null) {
   const L = await loadLeaflet();
   const map = baseMap(L, el);
   const point = [sighting.latitude, sighting.longitude];
-  L.marker(point, { icon: birdIcon(L) }).addTo(map);
   map.setView(point, 14);
+  if (app) sightingPins(L, map, L.layerGroup().addTo(map), app, [sighting]);
+  else L.marker(point, { icon: birdIcon(L) }).addTo(map);
   return map;
 }
 
@@ -51,19 +112,10 @@ export function mapView(app) {
     try {
       const L = await loadLeaflet();
       map = baseMap(L, holder);
-      const icon = birdIcon(L);
-      const bounds = [];
-      for (const s of located) {
-        const point = [s.latitude, s.longitude];
-        bounds.push(point);
-        const popup = h('div',
-          h('strong', s.speciesCommonName), h('br'),
-          h('span', formatDate(s.capturedAt)), h('br'),
-          h('a', { href: `#/sighting/${encodeURIComponent(s.id)}` }, 'View sighting ›'));
-        L.marker(point, { icon, title: s.speciesCommonName }).bindPopup(popup).addTo(map);
-      }
+      const bounds = located.map((s) => [s.latitude, s.longitude]);
       if (bounds.length) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
       else map.fitBounds(AUSTRALIA);
+      sightingPins(L, map, L.layerGroup().addTo(map), app, located);
     } catch (err) {
       holder.replaceChildren(h('p.empty', err.message));
     }

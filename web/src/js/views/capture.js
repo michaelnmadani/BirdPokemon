@@ -133,7 +133,7 @@ function startStep(app, state, rerender) {
       h('div.pair',
         h('a.btn', { href: '#/listen' }, icon('mic'), 'Identify by sound'),
         h('button.btn', { type: 'button', onclick: withoutPhoto }, 'Log without a photo')),
-      h('p.muted.small', `${have} of ${species.length} ${REGIONS[app.region]?.name ?? ''} species collected`),
+      h('p.muted.small', `${have} of ${species.length} species collected${REGIONS[app.region] ? ` in ${REGIONS[app.region].name}` : ''}`),
     ),
     todaysBird(app, species),
   ];
@@ -377,8 +377,9 @@ function confirmStep(app, state, rerender) {
       h('div.field', h('span.label', 'Where'), locationBlock(state, rerender),
         h('span.muted.small', 'Locations are only stored with your sightings, in this browser.')),
       h('label.field', h('span.label', 'Notes'), notes),
-      h('button.btn.primary.wide', { type: 'button', onclick: save, disabled: state.saving }, state.saving ? 'Saving…' : 'Save sighting'),
     ),
+    // Stays above the tab bar while the form scrolls.
+    h('div.save-bar', h('button.btn.primary.wide', { type: 'button', onclick: save, disabled: state.saving }, state.saving ? 'Saving…' : 'Save sighting')),
   ];
 }
 

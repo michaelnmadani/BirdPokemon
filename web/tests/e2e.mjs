@@ -249,7 +249,7 @@ try {
     await page.getByText('New species collected!').waitFor();
     await page.getByText('Badge earned: First find').waitFor();
     await page.getByRole('button', { name: 'Nice!' }).click();
-    await page.getByText(/1 of 500 Australia species collected/).waitFor();
+    await page.getByText(/1 of 500 species collected in Australia/).waitFor();
   });
 
   await step('Camera capture uses live GPS', async () => {
