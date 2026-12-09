@@ -479,3 +479,12 @@ input[type="range"] { accent-color: var(--accent); }
 .choice:first-child .big-icon { background: var(--accent); color: var(--accent-text); }
 .hero-cta .pair { max-width: 420px; }
 .layout-picker button { padding: 0 10px; }
+
+/* First-run welcome, install help and the backup reminder. */
+.welcome { text-align: center; }
+.welcome-points { text-align: left; margin: 10px 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.welcome-install { text-align: left; background: var(--accent-soft); border-radius: 12px; padding: 12px; display: grid; gap: 6px; margin: 10px 0 14px; }
+.welcome-install p, .install-steps { margin: 0; }
+.install-steps { font-weight: 600; }
+.backup-reminder { display: grid; gap: 8px; padding: 14px; margin: 12px 0; }
+.backup-reminder p { margin: 0; }

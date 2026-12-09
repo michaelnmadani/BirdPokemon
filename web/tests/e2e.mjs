@@ -100,6 +100,16 @@ const step = async (name, fn) => {
 };
 
 try {
+  await step('First visit: a welcome explains the app and how to install it', async () => {
+    await page.goto(base);
+    const welcome = page.locator('dialog.welcome');
+    await welcome.getByText('Add it to your home screen').waitFor();
+    await welcome.getByText(/collect all 500 Australian species/).waitFor();
+    await welcome.getByRole('button', { name: 'Start collecting' }).click();
+    assert.equal(await welcome.count(), 0);
+    assert.equal(await page.evaluate(() => localStorage.getItem('welcomed')), '1', 'shown only once');
+  });
+
   await step('Collection loads the Australian list', async () => {
     await page.goto(base);
     await page.getByText(/0 of 500 collected/).waitFor();
@@ -539,6 +549,26 @@ try {
     await page.getByRole('link', { name: 'Settings' }).click();
     await page.getByText('Ready to use offline').waitFor();
     if (existsSync(resolve(root, 'dist/models/birdnet'))) await page.getByText('Downloaded — works offline').waitFor();
+  });
+
+  await step('A reminder to back up appears once five sightings are unsaved', async () => {
+    await goGrid();
+    assert.equal(await page.getByText('Back up your collection').count(), 0, 'not for a handful of sightings');
+    const added = await page.evaluate(async () => {
+      const { store, catalog } = window.dubc;
+      const ids = [];
+      for (let i = 0; i < 5; i++) ids.push((await store.add({ species: catalog.get('emu1'), photo: null, capturedAt: new Date(), coordinate: null, notes: '' })).id);
+      return ids;
+    });
+    await page.getByText('Back up your collection').waitFor();
+    await page.getByRole('button', { name: 'Later' }).click();
+    await go('Sightings');
+    await goGrid();
+    assert.equal(await page.getByText('Back up your collection').count(), 0, 'snoozed');
+    await page.evaluate(async (ids) => {
+      await window.dubc.store.delete(ids);
+      localStorage.removeItem('backup.snoozedUntil');
+    }, added);
   });
 
   await step('A backup restores every sighting after they are deleted', async () => {

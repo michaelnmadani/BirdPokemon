@@ -1,7 +1,9 @@
 import { REGIONS } from '../model.js';
 import { getApiKey, setApiKey } from '../ebird.js';
 import { MODEL_MB, isAvailable, isDownloaded, removeDownload } from '../soundid.js';
-import { backButton, confirmDialog, h, toast } from '../ui.js';
+import { lastBackupAt, saveBackup, unsaved } from '../backup.js';
+import { installHelp, isInstalled } from '../install.js';
+import { backButton, confirmDialog, formatDate, h, toast } from '../ui.js';
 
 const PHOTO_CACHE = 'species-photos';
 
@@ -104,8 +106,12 @@ export function settingsView(app) {
     h('h2', 'Sound ID'),
     soundCard(app),
 
-    h('h2', 'Add to your home screen'),
-    h('p.muted', 'iPhone: in Safari, tap Share → “Add to Home Screen”. Android: in Chrome, tap ⋮ → “Add to Home screen” or “Install app”. The app then opens full-screen and works without a connection.'),
+    isInstalled() ? null : [
+      h('h2', 'Add to your home screen'),
+      h('div.card-list',
+        h('p.muted.small', 'The app then opens full-screen, works without a connection, and keeps your collection even if you don’t open it for a while.'),
+        installHelp()),
+    ],
 
     h('details.advanced',
       h('summary', 'Advanced'),
@@ -150,29 +156,21 @@ function pictureStyleCard(app) {
 
 /** Save every sighting (with photos, places and notes) to a file, and load one back. */
 function backupCard(app) {
+  const status = h('p.muted.small');
+  const showStatus = () => {
+    const last = lastBackupAt();
+    const waiting = unsaved(app.store);
+    status.textContent = !app.store.sightings.length ? ''
+      : !last ? 'Not backed up yet.'
+        : `Last backup ${formatDate(last)}${waiting ? ` — ${waiting} sighting${waiting === 1 ? '' : 's'} since then.` : ' — up to date.'}`;
+  };
+  showStatus();
   const save = h('button.btn.wide', { type: 'button' }, 'Save a backup');
   save.addEventListener('click', async () => {
-    if (!app.store.sightings.length) return toast('There are no sightings to back up yet.');
     save.disabled = true;
-    try {
-      const data = await app.store.exportBackup();
-      const name = `bird-collection-backup-${data.exportedAt.slice(0, 10)}.json`;
-      const file = new File([JSON.stringify(data)], name, { type: 'application/json' });
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: 'Bird collection backup' });
-      } else {
-        const url = URL.createObjectURL(file);
-        const link = h('a', { href: url, download: name });
-        document.body.append(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 10_000);
-        toast(`Saved ${name} to your downloads.`);
-      }
-    } catch (err) {
-      if (err.name !== 'AbortError') toast(`Couldn’t save a backup: ${err.message}`);
-    }
+    await saveBackup(app);
     save.disabled = false;
+    showStatus();
   });
 
   const input = h('input.visually-hidden', { type: 'file', accept: 'application/json,.json', id: 'restore-input' });
@@ -193,6 +191,7 @@ function backupCard(app) {
 
   return h('div.card-list',
     h('p.muted.small', 'A backup is one file with every sighting: photos, places and notes. Keep it somewhere safe (Files, Drive, email). Restoring adds whatever is missing and never deletes anything.'),
+    status,
     save,
     h('label.btn.wide', { for: 'restore-input' }, 'Restore from a backup'), input);
 }

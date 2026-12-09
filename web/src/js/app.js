@@ -1,5 +1,6 @@
 import { Catalog } from './catalog.js';
 import { READ_ONLY } from './mode.js';
+import { maybeWelcome } from './install.js';
 import { ShowcaseStore, SightingStore } from './store.js';
 import { h, toast } from './ui.js';
 import { collectionView } from './views/collection.js';
@@ -145,6 +146,7 @@ async function boot() {
     app.render();
     status?.remove();
     window.dubc = app; // handy for debugging in the console
+    if (!READ_ONLY) maybeWelcome(app);
   } catch (err) {
     console.error(err);
     if (status) status.textContent = `Couldn't start: ${err.message}`;
