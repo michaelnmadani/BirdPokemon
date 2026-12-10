@@ -1,7 +1,9 @@
 import { REGIONS } from '../model.js';
 import { getApiKey, setApiKey } from '../ebird.js';
 import { MODEL_MB, isAvailable, isDownloaded, removeDownload } from '../soundid.js';
+import { ACCOUNTS_ON, account } from '../account.js';
 import { lastBackupAt, saveBackup, unsaved } from '../backup.js';
+import { sync } from '../sync.js';
 import { installHelp, isInstalled } from '../install.js';
 import { backButton, confirmDialog, formatDate, h, toast } from '../ui.js';
 
@@ -81,11 +83,15 @@ export function settingsView(app) {
   return h('section.view.settings',
     h('header.top', backButton(app, 'collection'), h('h1', 'Settings')),
 
+    ACCOUNTS_ON ? [h('h2', 'Account'), accountCard(app)] : null,
+
     h('h2', 'Your collection'),
     h('div.card-list',
       h('div.item', h('span', 'Species collected'), h('strong', `${species.filter((s) => app.store.isCollected(s.ebirdCode)).length} of ${species.length}`)),
       h('div.item', h('span', 'Sightings'), h('strong', String(app.store.sightings.length))),
-      h('p.muted.small', 'Your sightings are saved on this device, in this browser only. Save a backup now and then so you can’t lose them.'),
+      h('p.muted.small', ACCOUNTS_ON
+        ? 'Sighting details are saved to your account and follow you to other devices. Photos stay on the device that took them — a backup file keeps those safe.'
+        : 'Your sightings are saved on this device, in this browser only. Save a backup now and then so you can’t lose them.'),
     ),
 
     h('h2', 'Backup'),
@@ -152,6 +158,79 @@ function pictureStyleCard(app) {
   return h('div.card-list',
     group,
     h('p.muted.small', `Watercolours of ${app.catalog.art.size} species, painted from the field guide photos. Species without one show the photo. Your own sightings always show your photos.`));
+}
+
+/** Who is signed in, whether everything is synced, and the way out. */
+function accountCard(app) {
+  const status = h('span.muted');
+  const showStatus = () => {
+    const waiting = sync.waiting;
+    status.textContent = sync.state === 'syncing' ? 'Syncing…'
+      : sync.state === 'offline' ? `Offline — ${waiting ? `${waiting} change${waiting === 1 ? '' : 's'} will upload when you’re back online` : 'everything is saved'}`
+        : sync.state === 'error' ? `Couldn’t sync: ${sync.message}`
+          : waiting ? `${waiting} change${waiting === 1 ? '' : 's'} waiting to upload`
+            : sync.lastSyncedAt ? `✓ Synced ${formatDate(sync.lastSyncedAt)}` : 'Not synced yet';
+  };
+  showStatus();
+  sync.addEventListener('change', showStatus);
+
+  const syncNow = h('button.btn.small', { type: 'button' }, 'Sync now');
+  syncNow.addEventListener('click', async () => {
+    syncNow.disabled = true;
+    await sync.now().catch(() => {});
+    syncNow.disabled = false;
+    showStatus();
+  });
+
+  const changePassword = async () => {
+    const input = h('input.search', { type: 'password', autocomplete: 'new-password', 'aria-label': 'New password', placeholder: 'At least 8 characters' });
+    const dialog = h('dialog.sheet.confirm',
+      h('h2', 'Change password'),
+      input,
+      h('div.row.end',
+        h('button.btn', { type: 'button', onclick: () => dialog.close('cancel') }, 'Cancel'),
+        h('button.btn.primary', { type: 'button', onclick: () => dialog.close('ok') }, 'Change')));
+    dialog.addEventListener('close', async () => {
+      const password = input.value;
+      dialog.remove();
+      if (dialog.returnValue !== 'ok') return;
+      if (password.length < 8) return toast('The password needs at least 8 characters.');
+      try {
+        await account.changePassword(password);
+        toast('Password changed.');
+      } catch (err) {
+        toast(err.offline ? 'Changing your password needs a connection.' : `Couldn’t change it: ${err.message}`);
+      }
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+  };
+
+  const signOut = async () => {
+    const waiting = sync.waiting;
+    const ok = await confirmDialog({
+      title: 'Sign out?',
+      message: waiting
+        ? `${waiting} change${waiting === 1 ? ' hasn’t' : 's haven’t'} been uploaded yet. They stay on this phone and upload the next time you sign in here.`
+        : 'Your sightings and photos stay on this phone for the next time you sign in.',
+      confirm: 'Sign out',
+      destructive: false,
+    });
+    if (!ok) return;
+    await account.signOut();
+    location.hash = '#/collection';
+    location.reload();
+  };
+
+  return h('div.card-list',
+    h('div.item', h('span', 'Signed in as'), h('strong.account-email', account.user?.email ?? '')),
+    h('div.item', h('span', 'Sync'), status),
+    h('div.row.account-actions',
+      syncNow,
+      h('button.btn.small', { type: 'button', onclick: changePassword }, 'Change password'),
+      h('span.spacer'),
+      h('button.btn.small', { type: 'button', onclick: signOut }, 'Sign out')),
+    account.isAdmin ? h('a.btn.wide', { href: '#/people' }, 'People who can sign in') : null);
 }
 
 /** Save every sighting (with photos, places and notes) to a file, and load one back. */

@@ -1,6 +1,7 @@
 // Adding the app to the home screen, and the first-run welcome that explains
 // why it matters: an installed app keeps its data, while a browser may clear a
 // website's saved data after a few weeks without a visit.
+import { ACCOUNTS_ON } from './account.js';
 import { h, icon } from './ui.js';
 
 let installEvent = null; // Chrome/Android's deferred install prompt
@@ -53,7 +54,9 @@ export function maybeWelcome(app) {
     h('p', `Photograph birds, or record their calls, to collect all ${total} Australian species.`),
     h('ul.welcome-points',
       h('li', 'It identifies birds on your phone and works without signal.'),
-      h('li', 'Your collection is saved on this phone only — nothing is uploaded.')),
+      h('li', ACCOUNTS_ON
+        ? 'Sighting details are saved to your account; photos stay on this phone.'
+        : 'Your collection is saved on this phone only — nothing is uploaded.')),
     help ? h('div.welcome-install',
       h('strong', 'Add it to your home screen'),
       h('p.muted.small', 'It opens like an app, and your collection stays put: browsers can clear a website’s saved data after a few weeks without a visit, but not an installed app’s.'),

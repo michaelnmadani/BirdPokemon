@@ -44,10 +44,21 @@ is involved. If you add an eBird API key in Settings, it also asks eBird
 (Cornell Lab of Ornithology) the same question, with the rounded location
 and your key. If you never open Nearby, nothing is sent.
 
+## Accounts and sync (web app)
+
+The web app needs a sign-in. Accounts are created by the person who runs the
+collection; there is no sign-up. When you are signed in, the details of your
+sightings — the species, date and time, location if you added one, and your
+notes — are stored in a Supabase database under your account so they follow
+you between devices. Only you can read them. **Photos are never uploaded**:
+they stay on the device that took them. Your email address and a password
+hash are held by Supabase Auth.
+
 ## What we don't do
 
-No accounts (unless cloud sync is enabled — see below), no analytics, no
-advertising, no tracking, and nothing is sold or shared.
+No analytics, no advertising, no tracking, and nothing is sold or shared.
+The iPhone app has no accounts (unless cloud sync is enabled — see below);
+the web app's accounts are described above.
 
 ## Deleting your data
 

@@ -1,8 +1,10 @@
 // Sightings and their photos, kept in IndexedDB so everything works offline.
 // Record shape matches the iOS `Sighting` model.
 
-const DB_NAME = 'down-under-bird-collector';
-const DB_VERSION = 1;
+import { stamp } from './sync-core.js';
+
+export const DB_NAME = 'down-under-bird-collector';
+const DB_VERSION = 2; // 2: tombstones (deletions waiting to reach the account)
 
 function request(req) {
   return new Promise((resolve, reject) => {
@@ -20,8 +22,15 @@ function done(tx) {
 }
 
 export class SightingStore extends EventTarget {
-  constructor() {
+  /**
+   * `dbName`: one database per signed-in person (see account.databaseName).
+   * `keepTombstones`: remember deletions until they have been synced.
+   */
+  constructor(dbName = DB_NAME, { keepTombstones = false } = {}) {
     super();
+    this.dbName = dbName;
+    this.keepTombstones = keepTombstones;
+    this.tombstones = [];          // [{ id, deletedAt, sighting }]
     this.db = null;
     this.sightings = [];
     this.collected = new Set();
@@ -30,14 +39,16 @@ export class SightingStore extends EventTarget {
   }
 
   async open() {
-    const open = indexedDB.open(DB_NAME, DB_VERSION);
+    const open = indexedDB.open(this.dbName, DB_VERSION);
     open.onupgradeneeded = () => {
       const db = open.result;
       if (!db.objectStoreNames.contains('sightings')) db.createObjectStore('sightings', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('photos')) db.createObjectStore('photos', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('tombstones')) db.createObjectStore('tombstones', { keyPath: 'id' });
     };
     this.db = await request(open);
-    const tx = this.db.transaction('sightings');
+    const tx = this.db.transaction(['sightings', 'tombstones']);
+    this.tombstones = await request(tx.objectStore('tombstones').getAll());
     this.#set(await request(tx.objectStore('sightings').getAll()));
     // Ask the browser not to evict our data under storage pressure.
     navigator.storage?.persist?.().catch(() => {});
@@ -67,6 +78,7 @@ export class SightingStore extends EventTarget {
   /** draft: { species, photo: {full, thumb} | null, capturedAt: Date, coordinate, accuracy, locationSource, notes } */
   async add(draft) {
     const id = crypto.randomUUID();
+    const now = new Date().toISOString();
     const sighting = {
       id,
       userId: 'local',
@@ -74,7 +86,8 @@ export class SightingStore extends EventTarget {
       speciesCommonName: draft.species.commonName,
       speciesSciName: draft.species.scientificName,
       capturedAt: draft.capturedAt.toISOString(),
-      createdAt: new Date().toISOString(),
+      createdAt: now,
+      updatedAt: now,
       latitude: draft.coordinate?.lat ?? null,
       longitude: draft.coordinate?.lon ?? null,
       locationAccuracy: draft.accuracy ?? null,
@@ -129,14 +142,65 @@ export class SightingStore extends EventTarget {
   }
 
   async delete(ids) {
-    const tx = this.db.transaction(['sightings', 'photos'], 'readwrite');
+    const deletedAt = new Date().toISOString();
+    // Only sightings the account knows about need their deletion passed on.
+    const marks = this.keepTombstones
+      ? this.sightings.filter((s) => ids.includes(s.id) && s.pushedAt).map((sighting) => ({ id: sighting.id, deletedAt, sighting }))
+      : [];
+    const tx = this.db.transaction(['sightings', 'photos', 'tombstones'], 'readwrite');
     for (const id of ids) {
       tx.objectStore('sightings').delete(id);
       tx.objectStore('photos').delete(id);
     }
+    for (const mark of marks) tx.objectStore('tombstones').put(mark);
     await done(tx);
     for (const id of ids) this.#revoke(id);
+    this.tombstones = [...this.tombstones.filter((t) => !ids.includes(t.id)), ...marks];
     this.#set(this.sightings.filter((s) => !ids.includes(s.id)));
+  }
+
+  // ── Sync (see sync.js): changes that came from, or went to, the account ──
+
+  /** Applies changes made on other devices. Photos here are untouched; nothing is queued for upload. */
+  async applyRemote({ upserts = [], deletes = [] }) {
+    const tx = this.db.transaction(['sightings', 'photos'], 'readwrite');
+    for (const s of upserts) tx.objectStore('sightings').put(s);
+    for (const id of deletes) {
+      tx.objectStore('sightings').delete(id);
+      tx.objectStore('photos').delete(id);
+    }
+    await done(tx);
+    for (const id of deletes) this.#revoke(id);
+    const changed = new Map(upserts.map((s) => [s.id, s]));
+    this.#set([
+      ...this.sightings.filter((s) => !deletes.includes(s.id) && !changed.has(s.id)),
+      ...upserts,
+    ]);
+  }
+
+  /** Records that these sightings, as they were when uploaded, are on the account. */
+  async markPushed(uploaded) {
+    const tx = this.db.transaction('sightings', 'readwrite');
+    const marked = new Map();
+    for (const was of uploaded) {
+      const now = this.get(was.id);
+      if (!now) continue; // deleted meanwhile
+      const next = { ...now, pushedAt: stamp(was) }; // edited meanwhile: still pending
+      tx.objectStore('sightings').put(next);
+      marked.set(next.id, next);
+    }
+    await done(tx);
+    // No 'change' event: nothing the screens show has changed.
+    this.sightings = this.sightings.map((s) => marked.get(s.id) ?? s);
+    this.latest = new Map();
+    for (const s of this.sightings) if (!this.latest.has(s.speciesCode)) this.latest.set(s.speciesCode, s);
+  }
+
+  async clearTombstones(ids) {
+    const tx = this.db.transaction('tombstones', 'readwrite');
+    for (const id of ids) tx.objectStore('tombstones').delete(id);
+    await done(tx);
+    this.tombstones = this.tombstones.filter((t) => !ids.includes(t.id));
   }
 
   async deleteAll() {
@@ -207,7 +271,8 @@ export class SightingStore extends EventTarget {
       if (!s.photo?.full) continue;
       photos.set(s.id, { id: s.id, full: await dataURLToBlob(s.photo.full), thumb: s.photo.thumb ? await dataURLToBlob(s.photo.thumb) : undefined });
     }
-    const records = fresh.map(({ photo, ...sighting }) => ({ ...sighting, hasPhoto: photos.has(sighting.id) }));
+    // A restored sighting must be uploaded again, whatever account the backup came from.
+    const records = fresh.map(({ photo, pushedAt, photoElsewhere, ...sighting }) => ({ ...sighting, hasPhoto: photos.has(sighting.id) }));
     const tx = this.db.transaction(['sightings', 'photos'], 'readwrite');
     for (const r of records) tx.objectStore('sightings').put(r);
     for (const p of photos.values()) tx.objectStore('photos').put(p);

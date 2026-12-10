@@ -10,6 +10,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { mockSupabase } from './mock-supabase.mjs';
 
 // Let page.route() see the service worker's requests too (the watercolour
 // fixtures are fetched through it once it controls the page).
@@ -37,7 +38,7 @@ const browser = await chromium.launch({
       '--autoplay-policy=user-gesture-required']
     : [],
 });
-const context = await browser.newContext({
+const device = {
   viewport: { width: 390, height: 844 },
   deviceScaleFactor: 2,
   isMobile: true,
@@ -46,7 +47,22 @@ const context = await browser.newContext({
   geolocation: { latitude: -33.8688, longitude: 151.2093, accuracy: 12 },
   locale: 'en-AU',
   timezoneId: 'Australia/Brisbane',
-});
+};
+const context = await browser.newContext(device);
+// The account server (Supabase) is a stand-in shared by every "device" in these tests.
+const supabaseUrl = readFileSync(resolve(root, 'src/js/config.js'), 'utf8').match(/url: '([^']+)'/)[1];
+const supabase = mockSupabase(supabaseUrl);
+const OWNER = { email: 'owner@example.test', password: 'owner-pass-1234' };
+supabase.addUser(OWNER.email, OWNER.password, { admin: true });
+supabase.addUser('stranger@example.test', 'stranger-pass-1', { member: false }); // has an account in the project, not in the app
+await supabase.attach(context);
+const signIn = async (onPage, { email, password }) => {
+  await onPage.getByLabel('Email').fill(email);
+  await onPage.getByLabel('Password', { exact: true }).fill(password);
+  await onPage.getByRole('button', { name: 'Sign in' }).click();
+};
+/** Runs a sync on that page and returns its state once finished. */
+const syncNow = (onPage) => onPage.evaluate(() => import('./js/sync.js').then((m) => m.sync.now().then(() => ({ state: m.sync.state, waiting: m.sync.waiting }))));
 // Give the Laughing Kookaburra a call recording (served from a local fixture).
 await context.route('**/data/taxonomy_AU.json', async (route) => {
   const resp = await route.fetch();
@@ -100,8 +116,21 @@ const step = async (name, fn) => {
 };
 
 try {
-  await step('First visit: a welcome explains the app and how to install it', async () => {
+  await step('Sign-in is required: no sign-up, wrong passwords and people not yet added are turned away', async () => {
     await page.goto(base);
+    await page.getByRole('heading', { name: 'Down Under Bird Collector' }).waitFor();
+    assert.ok(await page.locator('#tabbar').isHidden(), 'nothing of the app shows before signing in');
+    assert.equal(await page.getByText(/sign up|create an account|register/i).count(), 0);
+    await page.getByText('there’s no sign-up').waitFor();
+    await signIn(page, { email: OWNER.email, password: 'not-the-password' });
+    await page.getByText('Wrong email or password.').waitFor();
+    await signIn(page, { email: 'stranger@example.test', password: 'stranger-pass-1' });
+    await page.getByText(/hasn’t been added to the bird collector yet/).waitFor();
+    assert.equal(await page.evaluate(() => localStorage.getItem('account.session')), null, 'no session is kept for them');
+    await signIn(page, OWNER);
+  });
+
+  await step('First visit: a welcome explains the app and how to install it', async () => {
     const welcome = page.locator('dialog.welcome');
     await welcome.getByText('Add it to your home screen').waitFor();
     await welcome.getByText(/collect all 500 Australian species/).waitFor();
@@ -551,20 +580,145 @@ try {
     if (existsSync(resolve(root, 'dist/models/birdnet'))) await page.getByText('Downloaded — works offline').waitFor();
   });
 
-  await step('A reminder to back up appears once five sightings are unsaved', async () => {
+  await step('Sightings sync to the account, without their photos', async () => {
+    assert.deepEqual(await syncNow(page), { state: 'idle', waiting: 0 });
+    const local = await page.evaluate(() => window.dubc.store.sightings.map((s) => s.id));
+    const rows = supabase.rowsOf(OWNER.email).filter((r) => !r.deleted_at);
+    assert.deepEqual(rows.map((r) => r.id).sort(), local.sort(), 'every sighting is in the account');
+    const kooka = rows.find((r) => r.notes?.includes('then flew off'));
+    assert.ok(kooka, 'notes are synced');
+    assert.deepEqual([kooka.species_code, kooka.has_photo, kooka.latitude, kooka.location_source], ['laukoo1', true, -27.4698, 'photo']);
+    assert.ok(rows.some((r) => r.identified_by === 'sound' && r.has_photo === false));
+    assert.ok(rows.every((r) => JSON.stringify(r).length < 1500), 'rows are small: no photo data is sent');
+    assert.ok(rows.every((r) => !Object.keys(r).some((k) => /photo|thumb|image|blob/i.test(k) && k !== 'has_photo')));
+    await page.goto(`${base}#/settings`);
+    await page.getByText(OWNER.email).waitFor();
+    await page.getByText(/✓ Synced/).waitFor();
+  });
+
+  await step('A second device gets the sightings without the photos; edits and deletions travel both ways', async () => {
+    const species = await page.evaluate(() => new Set(window.dubc.store.sightings.map((s) => s.speciesCode)).size);
+    const context2 = await browser.newContext(device);
+    await supabase.attach(context2);
+    const page2 = await context2.newPage();
+    await page2.goto(base);
+    await signIn(page2, OWNER);
+    await page2.locator('dialog.welcome').getByRole('button', { name: 'Start collecting' }).click();
+    await page2.getByText(new RegExp(`${species} of 500 collected`)).waitFor();
+    await page2.goto(`${base}#/sightings`);
+    const row = page2.locator('.species-row', { hasText: 'then flew off' });
+    await row.getByText(/Photo on another device/).waitFor();
+    await row.click();
+    await page2.getByText('The photo is on the device that took it').waitFor();
+    // Edit it there, and log a new sighting there.
+    await page2.getByRole('link', { name: 'Edit' }).click();
+    await page2.getByLabel('Notes').fill('Laughing on the fence at dawn, then flew off (noted on the tablet)');
+    await page2.getByRole('button', { name: 'Save changes' }).click();
+    await page2.getByText('(noted on the tablet)').waitFor();
+    const added = await page2.evaluate(async () => {
+      const { store, catalog } = window.dubc;
+      return (await store.add({ species: catalog.get('emu1'), photo: null, capturedAt: new Date(), coordinate: null, notes: 'From the tablet' })).id;
+    });
+    assert.deepEqual(await syncNow(page2), { state: 'idle', waiting: 0 });
+    await syncNow(page);
+    const first = await page.evaluate(async (id) => {
+      const { store } = window.dubc;
+      const edited = store.sightings.find((s) => s.notes?.includes('(noted on the tablet)'));
+      return { edited: Boolean(edited), keepsItsPhoto: Boolean(edited) && edited.hasPhoto !== false && Boolean(await store.photoURL(edited.id, 'full')), gotTheNewOne: Boolean(store.get(id)) };
+    }, added);
+    assert.deepEqual(first, { edited: true, keepsItsPhoto: true, gotTheNewOne: true });
+    // Delete it on the first device: it goes from the second too.
+    await page.evaluate((id) => window.dubc.store.delete([id]), added);
+    await syncNow(page);
+    await syncNow(page2);
+    assert.equal(await page2.evaluate((id) => Boolean(window.dubc.store.get(id)), added), false);
+    // Saved without signal: waits, then uploads.
+    await context2.setOffline(true);
+    const offline = await page2.evaluate(async () => {
+      const { store, catalog } = window.dubc;
+      const { id } = await store.add({ species: catalog.get('emu1'), photo: null, capturedAt: new Date(), coordinate: null, notes: 'No signal here' });
+      const { sync } = await import('./js/sync.js');
+      await sync.now().catch(() => {});
+      return { id, state: sync.state, waiting: sync.waiting };
+    });
+    assert.deepEqual([offline.state, offline.waiting], ['offline', 1]);
+    await context2.setOffline(false);
+    assert.deepEqual(await syncNow(page2), { state: 'idle', waiting: 0 });
+    assert.ok(supabase.rowsOf(OWNER.email).some((r) => r.id === offline.id && !r.deleted_at));
+    await page2.evaluate((id) => window.dubc.store.delete([id]), offline.id);
+    await syncNow(page2);
+    await syncNow(page);
+    await context2.close();
+  });
+
+  await step('The admin adds, allows and removes people; they get their own collection and no People screen', async () => {
+    await page.goto(`${base}#/settings`);
+    await page.getByRole('link', { name: 'People who can sign in' }).click();
+    await page.getByRole('heading', { name: 'People' }).waitFor();
+    await page.getByRole('heading', { name: 'Can sign in (1)' }).waitFor();
+    // Someone with an account in the project (made in the Supabase dashboard, say) is let in with one tap.
+    await page.locator('.person', { hasText: 'stranger@example.test' }).getByRole('button', { name: 'Allow' }).click();
+    await page.getByRole('heading', { name: 'Can sign in (2)' }).waitFor();
+    // A new person gets an account with a temporary password.
+    await page.getByLabel('Email of the person to add').fill('friend@example.test');
+    await page.getByLabel('Temporary password').fill('friend-pass-2026');
+    await page.getByRole('button', { name: 'Add person' }).click();
+    const made = page.locator('dialog', { hasText: 'Account created' });
+    await made.getByText('friend-pass-2026').waitFor();
+    await made.getByRole('button', { name: 'Done' }).click();
+    await page.getByRole('heading', { name: 'Can sign in (3)' }).waitFor();
+
+    const context3 = await browser.newContext(device);
+    await supabase.attach(context3);
+    const page3 = await context3.newPage();
+    await page3.goto(base);
+    await signIn(page3, { email: 'friend@example.test', password: 'friend-pass-2026' });
+    await page3.locator('dialog.welcome').getByRole('button', { name: 'Start collecting' }).click();
+    await page3.getByText(/0 of 500 collected/).waitFor();
+    await page3.goto(`${base}#/settings`);
+    await page3.getByText('friend@example.test').waitFor();
+    assert.equal(await page3.getByRole('link', { name: 'People who can sign in' }).count(), 0);
+    await page3.goto(`${base}#/people`);
+    await page3.getByText('Only an admin can manage people.').waitFor();
+    // They can change their own password.
+    await page3.goto(`${base}#/settings`);
+    await page3.getByRole('button', { name: 'Change password' }).click();
+    await page3.getByLabel('New password').fill('my-own-pass-77');
+    await page3.locator('dialog').getByRole('button', { name: 'Change', exact: true }).click();
+    await page3.getByText('Password changed.').waitFor();
+    assert.equal(supabase.users.get('friend@example.test').password, 'my-own-pass-77');
+
+    // Removed by the admin: signed out the next time the app checks.
+    await page.locator('.person', { hasText: 'friend@example.test' }).getByRole('button', { name: 'Remove' }).click();
+    await page.locator('dialog').getByRole('button', { name: 'Remove' }).click();
+    await page.getByRole('heading', { name: 'Can sign in (2)' }).waitFor();
+    await page3.reload();
+    await page3.getByText(/You’ve been signed out/).waitFor();
+    await context3.close();
+    await page.locator('.person', { hasText: 'stranger@example.test' }).getByRole('button', { name: 'Remove' }).click();
+    await page.locator('dialog').getByRole('button', { name: 'Remove' }).click();
+    await page.getByRole('heading', { name: 'Can sign in (1)' }).waitFor();
+  });
+
+  await step('A reminder to back up photos appears once five are only on this phone', async () => {
     await goGrid();
-    assert.equal(await page.getByText('Back up your collection').count(), 0, 'not for a handful of sightings');
+    assert.equal(await page.getByText('Back up your photos').count(), 0, 'not for a handful');
     const added = await page.evaluate(async () => {
       const { store, catalog } = window.dubc;
+      const canvas = Object.assign(document.createElement('canvas'), { width: 8, height: 8 });
+      const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/jpeg'));
       const ids = [];
-      for (let i = 0; i < 5; i++) ids.push((await store.add({ species: catalog.get('emu1'), photo: null, capturedAt: new Date(), coordinate: null, notes: '' })).id);
+      // Sightings without a photo are in the account already and don't count; photos are only here.
+      for (let i = 0; i < 6; i++) ids.push((await store.add({ species: catalog.get('emu1'), photo: null, capturedAt: new Date(), coordinate: null, notes: '' })).id);
+      for (let i = 0; i < 5; i++) ids.push((await store.add({ species: catalog.get('emu1'), photo: { full: blob, thumb: blob }, capturedAt: new Date(), coordinate: null, notes: '' })).id);
       return ids;
     });
-    await page.getByText('Back up your collection').waitFor();
+    await page.getByText('Back up your photos').waitFor();
+    await page.getByText(/photos are saved only on this phone \(sighting details are in your account/).waitFor();
     await page.getByRole('button', { name: 'Later' }).click();
     await go('Sightings');
     await goGrid();
-    assert.equal(await page.getByText('Back up your collection').count(), 0, 'snoozed');
+    assert.equal(await page.getByText('Back up your photos').count(), 0, 'snoozed');
     await page.evaluate(async (ids) => {
       await window.dubc.store.delete(ids);
       localStorage.removeItem('backup.snoozedUntil');
@@ -635,6 +789,16 @@ try {
     }
     await page.getByRole('link', { name: 'Credits' }).click();
     await page.getByRole('heading', { name: 'Credits' }).waitFor();
+  });
+
+  await step('Signing out returns to the sign-in screen', async () => {
+    await page.goto(`${base}#/settings`);
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await page.locator('dialog').getByRole('button', { name: 'Sign out' }).click();
+    await page.getByRole('heading', { name: 'Down Under Bird Collector' }).waitFor();
+    assert.ok(await page.locator('#tabbar').isHidden());
+    assert.equal(await page.evaluate(() => localStorage.getItem('account.session')), null);
+    assert.ok(supabase.calls.includes('POST /auth/v1/logout'));
   });
 
   assert.deepEqual(errors, [], `Console/page errors:\n${errors.join('\n')}`);

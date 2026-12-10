@@ -1,5 +1,6 @@
 // Saving a backup file and remembering when, so the app can remind people
 // whose sightings exist only in this browser.
+import { ACCOUNTS_ON } from './account.js';
 import { SNOOZE_DAYS, reminderDue, unsavedCount } from './backup-core.js';
 import { h, toast } from './ui.js';
 
@@ -22,9 +23,12 @@ function write(key, value) {
   }
 }
 
+// With an account, sighting details are synced; only photos live solely on this device.
+const atRisk = (store) => (ACCOUNTS_ON ? store.sightings.filter((s) => s.hasPhoto !== false) : store.sightings);
+
 export const lastBackupAt = () => read(LAST);
-export const unsaved = (store) => unsavedCount(store.sightings, read(LAST));
-export const backupDue = (store) => reminderDue({ sightings: store.sightings, lastBackupAt: read(LAST), snoozedUntil: read(SNOOZE) });
+export const unsaved = (store) => unsavedCount(atRisk(store), read(LAST));
+export const backupDue = (store) => reminderDue({ sightings: atRisk(store), lastBackupAt: read(LAST), snoozedUntil: read(SNOOZE) });
 export const snoozeReminder = () => write(SNOOZE, new Date(Date.now() + SNOOZE_DAYS * 86400000).toISOString());
 
 /** Shares or downloads one file with every sighting. -> true when it was saved. */

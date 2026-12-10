@@ -488,3 +488,22 @@ input[type="range"] { accent-color: var(--accent); }
 .install-steps { font-weight: 600; }
 .backup-reminder { display: grid; gap: 8px; padding: 14px; margin: 12px 0; }
 .backup-reminder p { margin: 0; }
+
+/* Sign in, account and people. */
+.login { display: grid; justify-items: center; text-align: center; gap: 6px; padding-top: 8vh; }
+.login h1 { font-size: 1.5rem; margin: 10px 0 0; }
+.login-form { width: 100%; max-width: 380px; text-align: left; margin: 14px 0 10px; }
+.login-form .field input { margin: 0; }
+.login-form .link { justify-self: start; }
+.login-error { margin: 0; }
+.account-email { overflow-wrap: anywhere; text-align: right; }
+.account-actions { flex-wrap: wrap; gap: 8px; }
+.add-person { display: grid; gap: 8px; margin: 12px 0 4px; }
+.add-person label { display: grid; gap: 4px; }
+.person { display: flex; align-items: center; gap: 10px; background: var(--surface); border-radius: var(--radius); padding: 10px 12px; }
+.person .row-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.person strong { overflow-wrap: anywhere; }
+.person .pill { justify-self: start; }
+.person-actions { display: grid; gap: 6px; }
+.credentials { display: grid; gap: 4px; background: var(--surface-2); border-radius: 12px; padding: 12px; font-size: 1.05rem; overflow-wrap: anywhere; }
+.btn.small.danger { color: var(--danger); }

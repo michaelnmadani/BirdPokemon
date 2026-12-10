@@ -1,4 +1,5 @@
 import { REGIONS, emptyCriteria, matches } from '../model.js';
+import { ACCOUNTS_ON } from '../account.js';
 import { backupDue, saveBackup, snoozeReminder, unsaved } from '../backup.js';
 import { READ_ONLY } from '../mode.js';
 import { latestFinds, progress } from '../rewards.js';
@@ -181,8 +182,10 @@ function backupReminder(app) {
   if (READ_ONLY || !backupDue(app.store)) return null;
   const waiting = unsaved(app.store);
   const card = h('div.notice.backup-reminder',
-    h('strong', 'Back up your collection'),
-    h('p', `${waiting} sighting${waiting === 1 ? ' is' : 's are'} saved only on this phone. A backup file keeps them safe if the phone is lost or the browser’s data is cleared.`),
+    h('strong', ACCOUNTS_ON ? 'Back up your photos' : 'Back up your collection'),
+    h('p', ACCOUNTS_ON
+      ? `${waiting} photo${waiting === 1 ? ' is' : 's are'} saved only on this phone (sighting details are in your account, photos aren’t). A backup file keeps them safe if the phone is lost.`
+      : `${waiting} sighting${waiting === 1 ? ' is' : 's are'} saved only on this phone. A backup file keeps them safe if the phone is lost or the browser’s data is cleared.`),
     h('div.row',
       h('button.btn.small', { type: 'button', onclick: () => { snoozeReminder(); card.remove(); } }, 'Later'),
       h('span.spacer'),

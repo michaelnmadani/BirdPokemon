@@ -1,7 +1,11 @@
 import { Catalog } from './catalog.js';
 import { READ_ONLY } from './mode.js';
 import { maybeWelcome } from './install.js';
-import { ShowcaseStore, SightingStore } from './store.js';
+import { ShowcaseStore, SightingStore, DB_NAME } from './store.js';
+import { ACCOUNTS_ON, account } from './account.js';
+import { sync } from './sync.js';
+import { leaveNotice, signInFirst } from './views/login.js';
+import { peopleView } from './views/people.js';
 import { h, toast } from './ui.js';
 import { collectionView } from './views/collection.js';
 import { speciesView } from './views/species.js';
@@ -47,10 +51,11 @@ const ROUTES = {
   settings: settingsView,
   credits: creditsView,
   badges: badgesView,
+  people: peopleView,
 };
 
 // Which tab a detail screen belongs to, for highlighting.
-const TAB_FOR = { guide: 'collection', species: 'collection', groups: 'collection', group: 'collection', sighting: 'sightings', map: 'sightings', listen: 'capture', settings: 'collection', credits: 'collection' };
+const TAB_FOR = { guide: 'collection', species: 'collection', groups: 'collection', group: 'collection', sighting: 'sightings', map: 'sightings', listen: 'capture', settings: 'collection', credits: 'collection', people: 'collection' };
 
 function readPref(key, fallback) {
   try {
@@ -132,7 +137,14 @@ class App {
 async function boot() {
   const status = document.getElementById('boot-status');
   try {
-    const [catalog, store] = await Promise.all([new Catalog().load(), (READ_ONLY ? new ShowcaseStore() : new SightingStore()).open()]);
+    const catalog = await new Catalog().load();
+    // With accounts on, nothing opens until someone has signed in (once per device: the session is kept).
+    if (ACCOUNTS_ON && !account.signedIn) {
+      await signInFirst(document.getElementById('view'), document.getElementById('tabbar'));
+    }
+    const store = await (READ_ONLY
+      ? new ShowcaseStore()
+      : new SightingStore(account.databaseName(DB_NAME), { keepTombstones: ACCOUNTS_ON })).open();
     const app = new App(catalog, store);
     window.addEventListener('hashchange', () => app.render());
     store.addEventListener('change', () => {
@@ -147,6 +159,15 @@ async function boot() {
     status?.remove();
     window.dubc = app; // handy for debugging in the console
     if (!READ_ONLY) maybeWelcome(app);
+    if (ACCOUNTS_ON) {
+      sync.start(store);
+      // Signed out elsewhere, password changed, or removed by the admin: back to the sign-in screen.
+      account.addEventListener('expired', () => {
+        leaveNotice('You’ve been signed out. Sign in again to carry on — your sightings on this phone are safe.');
+        location.reload();
+      });
+      account.refreshMembership().catch(() => {}); // offline: carry on with what we knew
+    }
   } catch (err) {
     console.error(err);
     if (status) status.textContent = `Couldn't start: ${err.message}`;

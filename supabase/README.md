@@ -1,0 +1,68 @@
+# Accounts and sync (Supabase)
+
+The web app signs people in against a Supabase project and keeps each
+person's sightings there, so they follow them between devices. **Photos are
+not uploaded** — they stay on the device that took them (a row only records
+that a photo exists). The project is set in `web/src/js/config.js`; leave
+`url` empty there to run the app with no accounts at all.
+
+`migrations/` holds the database setup, already applied to the project:
+
+- `bird_members` — who may use the app, and who is an admin.
+- `bird_sightings` — one row per sighting per person, protected by row-level
+  security: members read and change only their own rows.
+- `bird_admin_*` functions — add, allow, remove and reset passwords. Each
+  checks the caller is an admin.
+
+Having an account in the Supabase project is **not** enough to get in: the
+project is shared with other apps and allows public sign-ups, so a person must
+also be in `bird_members`. There is no sign-up in the app.
+
+## Adding people
+
+**In the app (easiest):** sign in as an admin → Settings → *People who can
+sign in*. Enter their email and a temporary password; pass both on to them.
+They can change the password in Settings.
+
+**In the Supabase dashboard:** Authentication → Users → *Add user* (tick
+*Auto Confirm User*). That creates the account but doesn't let them into the
+bird app yet. Then either open the app's People screen, where they appear
+under "Other accounts in this Supabase project", and tap **Allow** — or run
+this in the SQL editor:
+
+```sql
+insert into public.bird_members (user_id)
+select id from auth.users where email = 'person@example.com';
+```
+
+**All in SQL (one step):**
+
+```sql
+select public.bird__create_user('person@example.com', 'a-temporary-password');
+insert into public.bird_members (user_id)
+select id from auth.users where email = 'person@example.com';
+```
+
+**Make someone an admin** (can manage people):
+
+```sql
+update public.bird_members set is_admin = true
+where user_id = (select id from auth.users where email = 'person@example.com');
+```
+
+**Remove someone:** People screen → *Remove*, or
+`delete from public.bird_members where user_id = (select id from auth.users where email = '…');`
+Their account (which other apps in the project may use) and their sightings
+are left alone.
+
+## How sync behaves
+
+- The app works offline. Changes wait on the device and upload when there is a
+  connection (Settings → Account shows the state, with *Sync now*).
+- The newest edit of a sighting wins. Deletions are passed on to other devices.
+- On a second device a sighting arrives without its photo and says "Photo on
+  another device"; the field-guide picture stands in.
+- The collection already in a browser is adopted by the first person who signs
+  in there. Anyone else signing in on the same device gets a separate one.
+- The backup file (Settings → Backup) still matters for photos, since those
+  exist only on the device.

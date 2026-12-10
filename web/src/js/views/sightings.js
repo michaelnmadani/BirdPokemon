@@ -9,6 +9,7 @@ import { AUSTRALIA, baseMap, birdIcon, loadLeaflet, smallMap } from './map.js';
 function rowNote(s) {
   const parts = [];
   if (s.identifiedBy === 'sound') parts.push('Heard');
+  else if (s.photoElsewhere) parts.push('Photo on another device');
   else if (s.hasPhoto === false) parts.push('No photo');
   if (s.notes) parts.push(s.notes.length > 60 ? `${s.notes.slice(0, 58).trimEnd()}…` : s.notes);
   return parts.join(' · ');
@@ -77,7 +78,8 @@ export function sightingDetailView(app, id, mode) {
     h('p.muted', formatDate(s.capturedAt)),
     s.identifiedBy === 'sound'
       ? h('p.muted.small', `Identified by sound with BirdNET${s.mlTopConfidence ? ` (${Math.round(s.mlTopConfidence * 100)}%)` : ''}.`)
-      : s.hasPhoto === false ? h('p.muted.small', 'Logged without a photo — field guide picture shown.') : null,
+      : s.photoElsewhere ? h('p.muted.small', 'The photo is on the device that took it — field guide picture shown.')
+        : s.hasPhoto === false ? h('p.muted.small', 'Logged without a photo — field guide picture shown.') : null,
     species ? h('p', h('a', { href: `#/species/${encodeURIComponent(species.ebirdCode)}` }, 'Field guide entry ›')) : null,
     s.notes ? [h('h2', 'Notes'), h('p.notes', s.notes)] : null,
     hasLocation
