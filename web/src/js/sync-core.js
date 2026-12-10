@@ -1,0 +1,94 @@
+// Sync rules between this device and the account's copy of the sightings.
+// Pure, so it runs under `node --test`.
+//
+// Photos never leave the device that took them: a row only says whether a
+// photo exists somewhere (`has_photo`). The newest edit of a sighting wins,
+// judged by when a device last changed it.
+
+/** When this device last changed a sighting. */
+export const stamp = (s) => s.updatedAt ?? s.createdAt ?? s.capturedAt;
+
+/** Sightings changed here since they were last uploaded. */
+export const pending = (sightings) => sightings.filter((s) => s.pushedAt !== stamp(s));
+
+/** Local sighting -> row for the server (every column, so nothing is left stale). */
+export function toRow(s, deletedAt = null) {
+  return {
+    id: s.id,
+    species_code: s.speciesCode,
+    species_common_name: s.speciesCommonName,
+    species_sci_name: s.speciesSciName ?? null,
+    captured_at: s.capturedAt,
+    created_at: s.createdAt ?? s.capturedAt,
+    client_updated_at: deletedAt ?? stamp(s),
+    latitude: s.latitude ?? null,
+    longitude: s.longitude ?? null,
+    location_accuracy: s.locationAccuracy ?? null,
+    location_source: s.locationSource ?? null,
+    notes: s.notes ?? null,
+    ml_top_prediction: s.mlTopPrediction ?? null,
+    ml_top_confidence: s.mlTopConfidence ?? null,
+    identified_by: s.identifiedBy ?? null,
+    user_overrode: Boolean(s.userOverrode),
+    // True when a photo exists on this device or the one that took it.
+    has_photo: s.hasPhoto !== false || s.photoElsewhere === true,
+    deleted_at: deletedAt,
+  };
+}
+
+const iso = (value) => (value ? new Date(value).toISOString() : null);
+
+/**
+ * Server row -> local sighting. `local` is this device's copy, if any: its
+ * photo stays. Without one, a photo that exists is on another device.
+ */
+export function fromRow(row, local = null) {
+  const hasLocalPhoto = Boolean(local) && local.hasPhoto !== false;
+  const at = iso(row.client_updated_at);
+  return {
+    id: row.id,
+    userId: row.user_id ?? local?.userId ?? 'local',
+    speciesCode: row.species_code,
+    speciesCommonName: row.species_common_name,
+    speciesSciName: row.species_sci_name ?? null,
+    capturedAt: iso(row.captured_at),
+    createdAt: iso(row.created_at),
+    updatedAt: at,
+    pushedAt: at, // in step with the server
+    latitude: row.latitude ?? null,
+    longitude: row.longitude ?? null,
+    locationAccuracy: row.location_accuracy ?? null,
+    locationSource: row.location_source ?? null,
+    notes: row.notes ?? null,
+    mlTopPrediction: row.ml_top_prediction ?? null,
+    mlTopConfidence: row.ml_top_confidence ?? null,
+    identifiedBy: row.identified_by ?? null,
+    userOverrode: Boolean(row.user_overrode),
+    hasPhoto: hasLocalPhoto,
+    photoElsewhere: !hasLocalPhoto && Boolean(row.has_photo),
+  };
+}
+
+/**
+ * What to change on this device given rows from the server.
+ * -> { upserts: [sighting], deletes: [id] }
+ * A row replaces the local copy only when it is newer; a local copy that is
+ * newer (edited offline) is kept and will be uploaded.
+ */
+export function mergeRemote(localSightings, rows) {
+  const byId = new Map(localSightings.map((s) => [s.id, s]));
+  const upserts = [];
+  const deletes = [];
+  for (const row of rows ?? []) {
+    const local = byId.get(row.id) ?? null;
+    const remoteAt = iso(row.client_updated_at);
+    if (local && stamp(local) > remoteAt) continue; // this device has the newer edit
+    if (row.deleted_at) {
+      if (local) deletes.push(row.id);
+      continue;
+    }
+    if (local && stamp(local) === remoteAt && local.pushedAt === remoteAt) continue; // already in step
+    upserts.push(fromRow(row, local));
+  }
+  return { upserts, deletes };
+}

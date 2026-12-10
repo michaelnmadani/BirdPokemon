@@ -1,5 +1,6 @@
 // Photo (or no photo) → choose species (with suggestions from the photo
 // identifier) → confirm → saved. Mirrors the iOS capture flow.
+import { toLocalInput } from '../dates.js';
 import { readExif } from '../exif.js';
 import { identifyPhoto } from '../photoid.js';
 import { processPhoto } from '../images.js';
@@ -124,16 +125,20 @@ function startStep(app, state, rerender) {
   return [
     h('header.top', h('h1', 'Capture')),
     h('div.hero-cta',
-      h('div.big-icon', icon('camera')),
       h('h2', 'Spot a bird?'),
-      h('p.muted', 'Photograph it to add it to your collection — or just log it.'),
-      h('label.btn.primary.wide.tall', { for: 'camera-input' }, icon('camera'), 'Take photo'), cameraInput,
-      h('label.btn.wide', { for: 'library-input' }, 'Choose from photos'), libraryInput,
-      h('p.or', 'No photo?'),
+      h('p.muted', 'Photograph it or listen for its call to add it to your collection.'),
+      // Photo and sound are equal ways in.
+      h('div.choices',
+        h('label.choice', { for: 'camera-input' },
+          h('span.big-icon', icon('camera')), h('strong', 'Take a photo'), h('span.muted.small', 'Identify it from a picture')),
+        h('a.choice', { href: '#/listen' },
+          h('span.big-icon', icon('mic')), h('strong', 'Identify by sound'), h('span.muted.small', 'Listen for its call'))),
+      cameraInput,
       h('div.pair',
-        h('a.btn', { href: '#/listen' }, icon('mic'), 'Identify by sound'),
+        h('label.btn', { for: 'library-input' }, 'Choose from photos'),
         h('button.btn', { type: 'button', onclick: withoutPhoto }, 'Log without a photo')),
-      h('p.muted.small', `${have} of ${species.length} ${REGIONS[app.region]?.name ?? ''} species collected`),
+      libraryInput,
+      h('p.muted.small', `${have} of ${species.length} species collected${REGIONS[app.region] ? ` in ${REGIONS[app.region].name}` : ''}`),
     ),
     todaysBird(app, species),
   ];
@@ -377,8 +382,9 @@ function confirmStep(app, state, rerender) {
       h('div.field', h('span.label', 'Where'), locationBlock(state, rerender),
         h('span.muted.small', 'Locations are only stored with your sightings, in this browser.')),
       h('label.field', h('span.label', 'Notes'), notes),
-      h('button.btn.primary.wide', { type: 'button', onclick: save, disabled: state.saving }, state.saving ? 'Saving…' : 'Save sighting'),
     ),
+    // Stays above the tab bar while the form scrolls.
+    h('div.save-bar', h('button.btn.primary.wide', { type: 'button', onclick: save, disabled: state.saving }, state.saving ? 'Saving…' : 'Save sighting')),
   ];
 }
 
@@ -448,8 +454,3 @@ function celebrate({ title, message, extra = null }) {
   dialog.showModal();
 }
 
-/** Date -> "YYYY-MM-DDTHH:MM" in local time, for <input type="datetime-local">. */
-function toLocalInput(date) {
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}

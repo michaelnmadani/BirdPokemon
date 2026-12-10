@@ -9,7 +9,9 @@
 # count get no tier rather than a wrong "very rare": none recorded at all, or
 # almost none while common worldwide — usually a bird iNaturalist files under
 # a different species in Australia (e.g. Cattle Egret, Barn Owl).
-# Also lists the 30 commonest species.
+# Also lists every ranked species, commonest first (`order`), which the app
+# uses to show the birds people are most likely to see first; `common` is the
+# first 30 of it.
 import json, sys
 au = json.load(open(sys.argv[1])); world = json.load(open(sys.argv[2])); species = json.load(open(sys.argv[3]))
 codes = [s['ebirdCode'] for s in species]
@@ -19,6 +21,6 @@ n = len(ranked); tiers = {}
 for i, c in enumerate(ranked):
     share = i / n
     tiers[c] = 4 if share >= 0.90 else 3 if share >= 0.65 else 2 if share >= 0.30 else 1
-json.dump({'source': 'iNaturalist open data: research-grade observations in Australia', 'tiers': dict(sorted(tiers.items())), 'common': ranked[:30]},
+json.dump({'source': 'iNaturalist open data: research-grade observations in Australia', 'tiers': dict(sorted(tiers.items())), 'common': ranked[:30], 'order': ranked},
           open(sys.argv[4], 'w'), separators=(',', ':'))
 print({t: sum(1 for v in tiers.values() if v == t) for t in (1, 2, 3, 4)}, 'no tier:', len(codes) - n)

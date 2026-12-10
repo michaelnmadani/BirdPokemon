@@ -1,9 +1,13 @@
 import { Catalog } from './catalog.js';
 import { READ_ONLY } from './mode.js';
-import { ShowcaseStore, SightingStore } from './store.js';
+import { maybeWelcome } from './install.js';
+import { ShowcaseStore, SightingStore, DB_NAME } from './store.js';
+import { ACCOUNTS_ON, account } from './account.js';
+import { sync } from './sync.js';
+import { leaveNotice, signInFirst } from './views/login.js';
+import { peopleView } from './views/people.js';
 import { h, toast } from './ui.js';
 import { collectionView } from './views/collection.js';
-import { guideView } from './views/guide.js';
 import { speciesView } from './views/species.js';
 import { groupView, groupsView } from './views/groups.js';
 import { captureView } from './views/capture.js';
@@ -15,21 +19,26 @@ import { settingsView } from './views/settings.js';
 import { creditsView } from './views/credits.js';
 import { badgesView } from './views/badges.js';
 
+// "Birds" is the collection and the field guide in one: pictures or a list.
 const TABS = [
-  { route: 'collection', label: 'Collection', icon: 'grid' },
-  { route: 'guide', label: 'Field Guide', icon: 'book' },
+  { route: 'collection', label: 'Birds', icon: 'grid' },
+  { route: 'sightings', label: 'Sightings', icon: 'list' },
   { route: 'capture', label: 'Capture', icon: 'camera' },
   { route: 'nearby', label: 'Nearby', icon: 'pin' },
-  { route: 'sightings', label: 'Sightings', icon: 'list' },
+  { route: 'badges', label: 'Badges', icon: 'star' },
 ];
 
-const SHOWCASE_TABS = TABS.filter((tab) => ['collection', 'guide', 'sightings'].includes(tab.route));
+const SHOWCASE_TABS = TABS.filter((tab) => ['collection', 'sightings', 'badges'].includes(tab.route));
 // Screens that make sense without capturing or saving anything.
 const SHOWCASE_ROUTES = ['collection', 'guide', 'species', 'groups', 'group', 'sightings', 'sighting', 'credits', 'badges'];
 
 const ROUTES = {
   collection: collectionView,
-  guide: guideView,
+  // The field guide is now the Birds list: old links land there.
+  guide: (app) => {
+    history.replaceState(null, '', '#/collection');
+    return collectionView(app, { layout: 'list' });
+  },
   species: speciesView,
   groups: groupsView,
   group: groupView,
@@ -42,10 +51,11 @@ const ROUTES = {
   settings: settingsView,
   credits: creditsView,
   badges: badgesView,
+  people: peopleView,
 };
 
 // Which tab a detail screen belongs to, for highlighting.
-const TAB_FOR = { species: 'guide', groups: 'guide', group: 'guide', sighting: 'sightings', map: 'sightings', listen: 'capture', settings: 'collection', credits: 'collection', badges: 'collection' };
+const TAB_FOR = { guide: 'collection', species: 'collection', groups: 'collection', group: 'collection', sighting: 'sightings', map: 'sightings', listen: 'capture', settings: 'collection', credits: 'collection', people: 'collection' };
 
 function readPref(key, fallback) {
   try {
@@ -127,7 +137,14 @@ class App {
 async function boot() {
   const status = document.getElementById('boot-status');
   try {
-    const [catalog, store] = await Promise.all([new Catalog().load(), (READ_ONLY ? new ShowcaseStore() : new SightingStore()).open()]);
+    const catalog = await new Catalog().load();
+    // With accounts on, nothing opens until someone has signed in (once per device: the session is kept).
+    if (ACCOUNTS_ON && !account.signedIn) {
+      await signInFirst(document.getElementById('view'), document.getElementById('tabbar'));
+    }
+    const store = await (READ_ONLY
+      ? new ShowcaseStore()
+      : new SightingStore(account.databaseName(DB_NAME), { keepTombstones: ACCOUNTS_ON })).open();
     const app = new App(catalog, store);
     window.addEventListener('hashchange', () => app.render());
     store.addEventListener('change', () => {
@@ -141,6 +158,16 @@ async function boot() {
     app.render();
     status?.remove();
     window.dubc = app; // handy for debugging in the console
+    if (!READ_ONLY) maybeWelcome(app);
+    if (ACCOUNTS_ON) {
+      sync.start(store);
+      // Signed out elsewhere, password changed, or removed by the admin: back to the sign-in screen.
+      account.addEventListener('expired', () => {
+        leaveNotice('You’ve been signed out. Sign in again to carry on — your sightings on this phone are safe.');
+        location.reload();
+      });
+      account.refreshMembership().catch(() => {}); // offline: carry on with what we knew
+    }
   } catch (err) {
     console.error(err);
     if (status) status.textContent = `Couldn't start: ${err.message}`;

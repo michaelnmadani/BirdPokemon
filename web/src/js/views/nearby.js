@@ -1,9 +1,11 @@
 // Birds spotted within 5 km of where you are: your own sightings (always
-// available, even offline) plus recent eBird reports (with an API key).
-import { EBirdError, getApiKey, recentNearby, setApiKey } from '../ebird.js';
+// available, even offline) plus what other people reported in the last 30
+// days — from iNaturalist (no key needed) and, with an API key, eBird.
+import { getApiKey, recentNearby as ebirdNearby } from '../ebird.js';
+import { recentNearby as inatNearby } from '../inat.js';
 import { RADIUS_KM, daysAgo, parseEbirdDate, summarizeNearby } from '../nearby.js';
-import { formatDate, h, speciesImage, toast } from '../ui.js';
-import { baseMap, birdIcon, loadLeaflet } from './map.js';
+import { formatDate, h, speciesImage } from '../ui.js';
+import { baseMap, loadLeaflet, sightingPins } from './map.js';
 
 const SHOW = [
   { id: 'all', label: 'Everything' },
@@ -16,7 +18,8 @@ function freshState() {
     locatedAt: 0,
     locStatus: 'idle',    // 'idle' | 'locating' | 'ready' | 'error'
     locMessage: '',
-    ebird: { status: 'idle', reports: [], fetchedAt: null, cached: false, message: '' },
+    // What other people reported: { status: 'idle' | 'loading' | 'ready' | 'error', reports, sources, … }
+    others: { status: 'idle', reports: [], sources: [], fetchedAt: null, cached: false, message: '' },
     show: 'all',
   };
 }
@@ -29,9 +32,12 @@ export function nearbyView(app) {
   let map = null;
   let layers = null;
   let fittedTo = null;
+  let mine = [];
+  let pins = null;
+  let pinLayer = null;
 
   const render = () => {
-    body.replaceChildren(...content(app, state, render, locate, loadReports));
+    body.replaceChildren(...content(app, state, render, locate));
     drawMap();
   };
 
@@ -48,22 +54,27 @@ export function nearbyView(app) {
       L.circle(here, { radius: RADIUS_KM * 1000, color: '#1f5a46', weight: 2, fillOpacity: 0.06 }).addTo(layers);
       L.circleMarker(here, { radius: 7, color: '#fff', weight: 2, fillColor: '#2f6fd6', fillOpacity: 1 })
         .bindTooltip('You are here').addTo(layers);
-      for (const e of entries(app, state)) {
-        for (const s of e.mine) {
-          L.marker([s.latitude, s.longitude], { icon: birdIcon(L), title: s.speciesCommonName })
-            .bindPopup(`<strong>${escapeHtml(s.speciesCommonName)}</strong><br>Your sighting`).addTo(layers);
-        }
+      const all = entries(app, state);
+      for (const e of all) {
         if (e.report?.lat != null) {
           L.circleMarker([e.report.lat, e.report.lng], { radius: 5, color: '#c8662b', weight: 1, fillOpacity: 0.8 })
             .bindPopup(`<strong>${escapeHtml(e.name)}</strong><br>${escapeHtml(e.report.locName ?? '')}`).addTo(layers);
         }
       }
+      mine = all.flatMap((e) => e.mine);
       // Only re-fit when the location changes, so panning isn't undone by updates.
       const key = here.join();
       if (fittedTo !== key) {
         // Bounds from the coordinate itself: a circle can't measure itself before the map has a view.
         map.fitBounds(L.latLng(here).toBounds(RADIUS_KM * 2000), { padding: [8, 8] });
         fittedTo = key;
+      }
+      // Your sightings: picture pins that merge when they would overlap.
+      if (!pins) {
+        pinLayer = L.layerGroup().addTo(map);
+        pins = sightingPins(L, map, pinLayer, app, mine);
+      } else {
+        pins.update(mine);
       }
     } catch (err) {
       mapHolder.replaceChildren(h('p.empty', err.message));
@@ -98,19 +109,27 @@ export function nearbyView(app) {
   };
 
   const loadReports = async () => {
-    if (!getApiKey()) {
-      state.ebird = { ...freshState().ebird, status: 'nokey' };
-      render();
-      return;
-    }
-    state.ebird = { ...state.ebird, status: 'loading' };
+    state.others = { ...state.others, status: 'loading' };
     render();
-    try {
-      const result = await recentNearby(state.center, { km: RADIUS_KM });
-      state.ebird = { status: 'ready', message: '', ...result };
-    } catch (err) {
-      state.ebird = { ...freshState().ebird, status: 'error', message: err instanceof EBirdError ? err.message : String(err) };
-    }
+    const { lat, lon } = state.center;
+    // iNaturalist always; eBird too when there's a key. Either can fail without losing the other.
+    const asked = [
+      ['iNaturalist', inatNearby({ lat, lon }, { km: RADIUS_KM, taxonToCode: app.catalog.inatTaxa, lookup: (code) => app.catalog.get(code) })],
+      ...(getApiKey() ? [['eBird', ebirdNearby({ lat, lon }, { km: RADIUS_KM })]] : []),
+    ];
+    const settled = await Promise.allSettled(asked.map(([, promise]) => promise));
+    const good = settled.map((r, i) => (r.status === 'fulfilled' ? { name: asked[i][0], ...r.value } : null)).filter(Boolean);
+    const failed = settled.map((r, i) => (r.status === 'rejected' ? `${asked[i][0]}: ${r.reason?.message ?? r.reason}` : null)).filter(Boolean);
+    state.others = good.length
+      ? {
+        status: 'ready',
+        reports: good.flatMap((g) => g.reports),
+        sources: good.map((g) => g.name),
+        fetchedAt: new Date(Math.min(...good.map((g) => g.fetchedAt.getTime()))),
+        cached: good.some((g) => g.cached),
+        message: failed.join(' '),
+      }
+      : { ...freshState().others, status: 'error', message: failed.join(' ') };
     render();
   };
 
@@ -122,14 +141,16 @@ export function nearbyView(app) {
   );
 
   // Re-locate if we've never located, or the fix is more than two minutes old.
-  // Otherwise reuse it, fetching eBird reports if a key was added since or
-  // the last results are over ten minutes old.
+  // Otherwise reuse it, fetching other people's reports again if the last
+  // results are over ten minutes old.
   if (!state.center || Date.now() - state.locatedAt > 120000) {
     locate();
   } else {
     render();
-    const stale = !state.ebird.fetchedAt || Date.now() - state.ebird.fetchedAt > 600000;
-    if (getApiKey() ? state.ebird.status !== 'ready' || stale : state.ebird.status !== 'nokey') loadReports();
+    const stale = !state.others.fetchedAt || Date.now() - state.others.fetchedAt > 600000;
+    // Also when an eBird key was added or removed since the last look.
+    const wantsEbird = Boolean(getApiKey());
+    if (state.others.status !== 'ready' || stale || wantsEbird !== state.others.sources.includes('eBird')) loadReports();
   }
 
   return { node: root, cleanup: () => map?.remove() };
@@ -139,13 +160,13 @@ function entries(app, state) {
   if (!state.center) return [];
   return summarizeNearby({
     mine: app.store.sightings,
-    reports: state.ebird.reports,
+    reports: state.others.reports,
     center: state.center,
     lookup: (code) => app.catalog.get(code),
   });
 }
 
-function content(app, state, render, locate, loadReports) {
+function content(app, state, render, locate) {
   if (state.locStatus === 'locating' && !state.center) return [h('p.empty', 'Finding your location…')];
   if (state.locStatus === 'error' && !state.center) {
     return [h('div.empty-state', h('p', state.locMessage), h('button.btn.primary', { type: 'button', onclick: locate }, 'Try again'))];
@@ -167,49 +188,28 @@ function content(app, state, render, locate, loadReports) {
       h('strong', `${all.length} species spotted within ${RADIUS_KM} km`),
       h('span.muted.small', `${missing.length} you haven’t collected yet`),
     ),
-    ebirdNotice(state, loadReports),
+    othersNotice(state),
     segmented,
     shown.length
       ? h('ul.rows', shown.map((e) => h('li', nearbyRow(app, e))))
       : h('p.empty', state.show === 'missing' && all.length ? 'You’ve collected everything spotted here. Nice!'
-        : state.ebird.status === 'nokey' ? 'You haven’t logged a sighting within 5 km yet.' : 'Nothing recorded within 5 km yet.'),
+        : 'Nothing recorded within 5 km yet.'),
   ];
 }
 
-/** Without a key the list only has your own sightings: explain the benefit and take the key right here. */
-function keyCard(loadReports) {
-  const input = h('input.search', {
-    type: 'text', placeholder: 'Paste your eBird key', 'aria-label': 'eBird key',
-    autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false',
-  });
-  const save = () => {
-    const key = input.value.trim();
-    if (!key) return toast('Paste your eBird key first.');
-    setApiKey(key);
-    toast('Key saved — checking what’s been seen nearby.');
-    loadReports();
-  };
-  return h('div.notice.key-card',
-    h('strong', 'See what other birdwatchers are spotting here'),
-    h('p', 'So far this shows only your own sightings. Add a free eBird key to list every bird reported within 5 km in the last 30 days, and which ones you still need.'),
-    h('ol',
-      h('li', h('a', { href: 'https://ebird.org/api/keygen', target: '_blank', rel: 'noopener' }, 'Get a key from eBird ↗'), ' (free account, about a minute)'),
-      h('li', 'Paste it here:')),
-    h('div.row', input, h('button.btn.small.primary', { type: 'button', onclick: save }, 'Save')),
-    h('p.muted.small', 'Kept only in this browser. You can change it in Settings.'));
-}
-
-function ebirdNotice(state, loadReports) {
-  const e = state.ebird;
-  switch (e.status) {
-    case 'nokey':
-      return keyCard(loadReports);
+/** Where the other people's reports came from, or why there are none. */
+function othersNotice(state) {
+  const o = state.others;
+  switch (o.status) {
     case 'loading':
-      return h('p.muted.small', 'Checking eBird for recent reports…');
+      return h('p.muted.small', 'Checking what other people have spotted nearby…');
     case 'error':
-      return h('p.notice', e.message);
+      return h('p.notice', `Showing only your own sightings. ${o.message}`);
     case 'ready':
-      return h('p.muted.small', `Includes eBird reports from the last 30 days${e.cached ? ` (saved ${formatDate(e.fetchedAt)}, offline)` : ''}.`);
+      return h('p.muted.small',
+        `Includes what other people reported in the last 30 days (${o.sources.join(' and ')})`,
+        o.cached ? ` — saved ${formatDate(o.fetchedAt)}, offline.` : '.',
+        o.message ? ` ${o.message}` : '');
     default:
       return null;
   }
@@ -221,7 +221,7 @@ function nearbyRow(app, e) {
   if (e.mine.length) details.push(`You: ${e.mine.length} sighting${e.mine.length > 1 ? 's' : ''}`);
   if (e.report) {
     const where = e.report.locName ? ` · ${e.report.locName}` : '';
-    details.push(`eBird: ${daysAgo(parseEbirdDate(e.report.obsDt))}${where}`);
+    details.push(`${e.report.source === 'inat' ? 'iNaturalist' : 'eBird'}: ${daysAgo(parseEbirdDate(e.report.obsDt))}${where}`);
   }
   const content = [
     h('div.row-img', speciesImage(app.catalog.picture(e.species), e.name, 'thumb'),

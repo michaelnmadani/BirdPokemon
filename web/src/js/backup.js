@@ -1,0 +1,61 @@
+// Saving a backup file and remembering when, so the app can remind people
+// whose sightings exist only in this browser.
+import { ACCOUNTS_ON } from './account.js';
+import { SNOOZE_DAYS, reminderDue, unsavedCount } from './backup-core.js';
+import { h, toast } from './ui.js';
+
+const LAST = 'backup.lastAt';
+const SNOOZE = 'backup.snoozedUntil';
+
+function read(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function write(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Private mode etc. — the reminder just comes back.
+  }
+}
+
+// With an account, sighting details are synced; only photos live solely on this device.
+const atRisk = (store) => (ACCOUNTS_ON ? store.sightings.filter((s) => s.hasPhoto !== false) : store.sightings);
+
+export const lastBackupAt = () => read(LAST);
+export const unsaved = (store) => unsavedCount(atRisk(store), read(LAST));
+export const backupDue = (store) => reminderDue({ sightings: atRisk(store), lastBackupAt: read(LAST), snoozedUntil: read(SNOOZE) });
+export const snoozeReminder = () => write(SNOOZE, new Date(Date.now() + SNOOZE_DAYS * 86400000).toISOString());
+
+/** Shares or downloads one file with every sighting. -> true when it was saved. */
+export async function saveBackup(app) {
+  if (!app.store.sightings.length) {
+    toast('There are no sightings to back up yet.');
+    return false;
+  }
+  try {
+    const data = await app.store.exportBackup();
+    const name = `bird-collection-backup-${data.exportedAt.slice(0, 10)}.json`;
+    const file = new File([JSON.stringify(data)], name, { type: 'application/json' });
+    if (navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'Bird collection backup' });
+    } else {
+      const url = URL.createObjectURL(file);
+      const link = h('a', { href: url, download: name });
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      toast(`Saved ${name} to your downloads.`);
+    }
+    write(LAST, data.exportedAt);
+    return true;
+  } catch (err) {
+    if (err.name !== 'AbortError') toast(`Couldn’t save a backup: ${err.message}`);
+    return false;
+  }
+}

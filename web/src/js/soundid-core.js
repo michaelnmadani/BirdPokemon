@@ -3,7 +3,8 @@
 
 export const SAMPLE_RATE = 48000;
 export const WINDOW = 3 * SAMPLE_RATE; // BirdNET V2.4 listens to 3-second chunks
-export const MIN_CONFIDENCE = 0.25;    // BirdNET's own default threshold
+export const MIN_CONFIDENCE = 0.25;    // listed as heard
+export const POSSIBLE_CONFIDENCE = 0.1; // listed as "possibly heard" (BirdNET Analyzer's default threshold)
 
 /** "Dacelo novaeguineae_Laughing Kookaburra" lines -> [{ sci, common, isBird }] */
 export function parseLabels(text) {

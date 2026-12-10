@@ -218,6 +218,10 @@ progress::-moz-progress-bar { background: linear-gradient(90deg, var(--accent), 
 .big-icon .icon { width: 44px; height: 44px; }
 .iconbtn .icon { width: 22px; height: 22px; }
 .pin .icon { width: 18px; height: 18px; color: var(--accent); }
+.pin.photo span { width: 40px; height: 40px; overflow: hidden; background: var(--surface-2); }
+.pin.photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pin.cluster span { width: 40px; height: 40px; background: var(--accent); color: var(--accent-text); border-color: var(--surface); font-weight: 700; font-size: 0.95rem; }
+.pin-list ul { margin: 6px 0 0; padding-left: 1.1em; }
 .preview { width: 100%; max-height: 300px; object-fit: contain; border-radius: var(--radius); background: var(--surface-2); display: block; margin-bottom: 8px; }
 .capture input.search { margin: 6px 0 10px; }
 .form { display: grid; gap: 12px; }
@@ -437,3 +441,69 @@ details.advanced[open] > summary::after { transform: rotate(90deg); }
 .month { display: grid; grid-template-rows: 1fr auto; height: 100%; justify-items: center; font-size: 0.7rem; gap: 2px; }
 .month .bar { width: 100%; align-self: end; background: var(--accent); border-radius: 3px 3px 0 0; opacity: 0.85; }
 .find-strip.similar { margin-bottom: 4px; }
+
+/* Identify by sound: live microphone level. */
+.level { display: flex; align-items: center; gap: 10px; margin: -4px 0 8px; }
+.level-track { flex: 1; height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.level-bar { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--ochre)); transition: width 0.12s linear; }
+.mic-silent { display: grid; gap: 6px; }
+.mic-silent p { margin: 0; }
+.rows.possible { opacity: 0.8; }
+
+/* Save stays in reach above the tab bar while the form scrolls. */
+.save-bar { position: sticky; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 14px); z-index: 3; padding: 14px 0 6px; margin-top: 4px; background: linear-gradient(to bottom, transparent, var(--bg) 45%); }
+.save-bar .btn { margin-top: 0; box-shadow: var(--shadow); }
+
+@media (prefers-color-scheme: dark) {
+  .pill.rarity-2 { background: #1d3147; color: #a9cdf2; }
+  .pill.rarity-3 { background: #35254a; color: #d6b9f2; }
+  .pill.rarity-4 { background: #45330f; color: #f3cf8a; }
+}
+
+/* Sightings: day headings, quiet delete, labelled colours, themed sliders. */
+.day-head { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 18px 0 8px; }
+.row-note { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quiet-actions { margin: 26px 0 0; text-align: center; }
+.link.danger { color: var(--danger); }
+.color-name { display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; font-size: 0.88rem; }
+input[type="range"] { accent-color: var(--accent); }
+.award-mark .icon { width: 20px; height: 20px; }
+.form .minimap { margin: 2px 0 6px; }
+
+/* Capture: photo and sound as equal choices. */
+.hero-cta { padding-top: 2vh; }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; max-width: 420px; margin: 14px 0 12px; }
+.choice { display: grid; justify-items: center; gap: 6px; padding: 18px 10px 16px; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); text-decoration: none; color: var(--text); cursor: pointer; text-align: center; }
+.choice .big-icon { width: 72px; height: 72px; }
+.choice .big-icon .icon { width: 34px; height: 34px; }
+.choice:first-child .big-icon { background: var(--accent); color: var(--accent-text); }
+.hero-cta .pair { max-width: 420px; }
+.layout-picker button { padding: 0 10px; }
+
+/* First-run welcome, install help and the backup reminder. */
+.welcome { text-align: center; }
+.welcome-points { text-align: left; margin: 10px 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.welcome-install { text-align: left; background: var(--accent-soft); border-radius: 12px; padding: 12px; display: grid; gap: 6px; margin: 10px 0 14px; }
+.welcome-install p, .install-steps { margin: 0; }
+.install-steps { font-weight: 600; }
+.backup-reminder { display: grid; gap: 8px; padding: 14px; margin: 12px 0; }
+.backup-reminder p { margin: 0; }
+
+/* Sign in, account and people. */
+.login { display: grid; justify-items: center; text-align: center; gap: 6px; padding-top: 8vh; }
+.login h1 { font-size: 1.5rem; margin: 10px 0 0; }
+.login-form { width: 100%; max-width: 380px; text-align: left; margin: 14px 0 10px; }
+.login-form .field input { margin: 0; }
+.login-form .link { justify-self: start; }
+.login-error { margin: 0; }
+.account-email { overflow-wrap: anywhere; text-align: right; }
+.account-actions { flex-wrap: wrap; gap: 8px; }
+.add-person { display: grid; gap: 8px; margin: 12px 0 4px; }
+.add-person label { display: grid; gap: 4px; }
+.person { display: flex; align-items: center; gap: 10px; background: var(--surface); border-radius: var(--radius); padding: 10px 12px; }
+.person .row-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.person strong { overflow-wrap: anywhere; }
+.person .pill { justify-self: start; }
+.person-actions { display: grid; gap: 6px; }
+.credentials { display: grid; gap: 4px; background: var(--surface-2); border-radius: 12px; padding: 12px; font-size: 1.05rem; overflow-wrap: anywhere; }
+.btn.small.danger { color: var(--danger); }

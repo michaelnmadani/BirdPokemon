@@ -1,7 +1,11 @@
 import { REGIONS } from '../model.js';
 import { getApiKey, setApiKey } from '../ebird.js';
 import { MODEL_MB, isAvailable, isDownloaded, removeDownload } from '../soundid.js';
-import { backButton, confirmDialog, h, toast } from '../ui.js';
+import { ACCOUNTS_ON, account } from '../account.js';
+import { lastBackupAt, saveBackup, unsaved } from '../backup.js';
+import { sync } from '../sync.js';
+import { installHelp, isInstalled } from '../install.js';
+import { backButton, confirmDialog, formatDate, h, toast } from '../ui.js';
 
 const PHOTO_CACHE = 'species-photos';
 
@@ -79,11 +83,15 @@ export function settingsView(app) {
   return h('section.view.settings',
     h('header.top', backButton(app, 'collection'), h('h1', 'Settings')),
 
+    ACCOUNTS_ON ? [h('h2', 'Account'), accountCard(app)] : null,
+
     h('h2', 'Your collection'),
     h('div.card-list',
       h('div.item', h('span', 'Species collected'), h('strong', `${species.filter((s) => app.store.isCollected(s.ebirdCode)).length} of ${species.length}`)),
       h('div.item', h('span', 'Sightings'), h('strong', String(app.store.sightings.length))),
-      h('p.muted.small', 'Your sightings are saved on this device, in this browser only. Save a backup now and then so you can’t lose them.'),
+      h('p.muted.small', ACCOUNTS_ON
+        ? 'Sighting details are saved to your account and follow you to other devices. Photos stay on the device that took them — a backup file keeps those safe.'
+        : 'Your sightings are saved on this device, in this browser only. Save a backup now and then so you can’t lose them.'),
     ),
 
     h('h2', 'Backup'),
@@ -104,15 +112,18 @@ export function settingsView(app) {
     h('h2', 'Sound ID'),
     soundCard(app),
 
-    h('h2', 'Nearby birds'),
-    ebirdKeyCard(),
-
-    h('h2', 'Add to your home screen'),
-    h('p.muted', 'iPhone: in Safari, tap Share → “Add to Home Screen”. Android: in Chrome, tap ⋮ → “Add to Home screen” or “Install app”. The app then opens full-screen and works without a connection.'),
+    isInstalled() ? null : [
+      h('h2', 'Add to your home screen'),
+      h('div.card-list',
+        h('p.muted.small', 'The app then opens full-screen, works without a connection, and keeps your collection even if you don’t open it for a while.'),
+        installHelp()),
+    ],
 
     h('details.advanced',
       h('summary', 'Advanced'),
       multiRegion ? null : [h('h3', 'Region'), regionCard],
+      h('h3', 'More nearby reports (eBird)'),
+      ebirdKeyCard(),
       h('h3', 'Storage'),
       h('div.card-list', h('div.item', h('span', 'Used on this device'), storageStatus)),
       h('h3', 'Public showcase page'),
@@ -149,31 +160,96 @@ function pictureStyleCard(app) {
     h('p.muted.small', `Watercolours of ${app.catalog.art.size} species, painted from the field guide photos. Species without one show the photo. Your own sightings always show your photos.`));
 }
 
+/** Who is signed in, whether everything is synced, and the way out. */
+function accountCard(app) {
+  const status = h('span.muted');
+  const showStatus = () => {
+    const waiting = sync.waiting;
+    status.textContent = sync.state === 'syncing' ? 'Syncing…'
+      : sync.state === 'offline' ? `Offline — ${waiting ? `${waiting} change${waiting === 1 ? '' : 's'} will upload when you’re back online` : 'everything is saved'}`
+        : sync.state === 'error' ? `Couldn’t sync: ${sync.message}`
+          : waiting ? `${waiting} change${waiting === 1 ? '' : 's'} waiting to upload`
+            : sync.lastSyncedAt ? `✓ Synced ${formatDate(sync.lastSyncedAt)}` : 'Not synced yet';
+  };
+  showStatus();
+  sync.addEventListener('change', showStatus);
+
+  const syncNow = h('button.btn.small', { type: 'button' }, 'Sync now');
+  syncNow.addEventListener('click', async () => {
+    syncNow.disabled = true;
+    await sync.now().catch(() => {});
+    syncNow.disabled = false;
+    showStatus();
+  });
+
+  const changePassword = async () => {
+    const input = h('input.search', { type: 'password', autocomplete: 'new-password', 'aria-label': 'New password', placeholder: 'At least 8 characters' });
+    const dialog = h('dialog.sheet.confirm',
+      h('h2', 'Change password'),
+      input,
+      h('div.row.end',
+        h('button.btn', { type: 'button', onclick: () => dialog.close('cancel') }, 'Cancel'),
+        h('button.btn.primary', { type: 'button', onclick: () => dialog.close('ok') }, 'Change')));
+    dialog.addEventListener('close', async () => {
+      const password = input.value;
+      dialog.remove();
+      if (dialog.returnValue !== 'ok') return;
+      if (password.length < 8) return toast('The password needs at least 8 characters.');
+      try {
+        await account.changePassword(password);
+        toast('Password changed.');
+      } catch (err) {
+        toast(err.offline ? 'Changing your password needs a connection.' : `Couldn’t change it: ${err.message}`);
+      }
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+  };
+
+  const signOut = async () => {
+    const waiting = sync.waiting;
+    const ok = await confirmDialog({
+      title: 'Sign out?',
+      message: waiting
+        ? `${waiting} change${waiting === 1 ? ' hasn’t' : 's haven’t'} been uploaded yet. They stay on this phone and upload the next time you sign in here.`
+        : 'Your sightings and photos stay on this phone for the next time you sign in.',
+      confirm: 'Sign out',
+      destructive: false,
+    });
+    if (!ok) return;
+    await account.signOut();
+    location.hash = '#/collection';
+    location.reload();
+  };
+
+  return h('div.card-list',
+    h('div.item', h('span', 'Signed in as'), h('strong.account-email', account.user?.email ?? '')),
+    h('div.item', h('span', 'Sync'), status),
+    h('div.row.account-actions',
+      syncNow,
+      h('button.btn.small', { type: 'button', onclick: changePassword }, 'Change password'),
+      h('span.spacer'),
+      h('button.btn.small', { type: 'button', onclick: signOut }, 'Sign out')),
+    account.isAdmin ? h('a.btn.wide', { href: '#/people' }, 'People who can sign in') : null);
+}
+
 /** Save every sighting (with photos, places and notes) to a file, and load one back. */
 function backupCard(app) {
+  const status = h('p.muted.small');
+  const showStatus = () => {
+    const last = lastBackupAt();
+    const waiting = unsaved(app.store);
+    status.textContent = !app.store.sightings.length ? ''
+      : !last ? 'Not backed up yet.'
+        : `Last backup ${formatDate(last)}${waiting ? ` — ${waiting} sighting${waiting === 1 ? '' : 's'} since then.` : ' — up to date.'}`;
+  };
+  showStatus();
   const save = h('button.btn.wide', { type: 'button' }, 'Save a backup');
   save.addEventListener('click', async () => {
-    if (!app.store.sightings.length) return toast('There are no sightings to back up yet.');
     save.disabled = true;
-    try {
-      const data = await app.store.exportBackup();
-      const name = `bird-collection-backup-${data.exportedAt.slice(0, 10)}.json`;
-      const file = new File([JSON.stringify(data)], name, { type: 'application/json' });
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: 'Bird collection backup' });
-      } else {
-        const url = URL.createObjectURL(file);
-        const link = h('a', { href: url, download: name });
-        document.body.append(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 10_000);
-        toast(`Saved ${name} to your downloads.`);
-      }
-    } catch (err) {
-      if (err.name !== 'AbortError') toast(`Couldn’t save a backup: ${err.message}`);
-    }
+    await saveBackup(app);
     save.disabled = false;
+    showStatus();
   });
 
   const input = h('input.visually-hidden', { type: 'file', accept: 'application/json,.json', id: 'restore-input' });
@@ -194,6 +270,7 @@ function backupCard(app) {
 
   return h('div.card-list',
     h('p.muted.small', 'A backup is one file with every sighting: photos, places and notes. Keep it somewhere safe (Files, Drive, email). Restoring adds whatever is missing and never deletes anything.'),
+    status,
     save,
     h('label.btn.wide', { for: 'restore-input' }, 'Restore from a backup'), input);
 }
@@ -258,10 +335,10 @@ function ebirdKeyCard() {
   });
   const save = () => {
     setApiKey(input.value.trim());
-    toast(input.value.trim() ? 'eBird key saved — the Nearby tab will include recent reports.' : 'eBird key removed.');
+    toast(input.value.trim() ? 'eBird key saved — Nearby will include eBird reports too.' : 'eBird key removed.');
   };
   return h('div.card-list',
-    h('p.muted.small', 'The Nearby tab can include what other birdwatchers reported within 5 km in the last 30 days. Get a free personal key at ',
+    h('p.muted.small', 'Nearby already lists recent sightings from iNaturalist. With a free personal eBird key it adds eBird’s reports too. Get one at ',
       h('a', { href: 'https://ebird.org/api/keygen', target: '_blank', rel: 'noopener' }, 'ebird.org/api/keygen'),
       '. It’s stored only in this browser.'),
     input,

@@ -51,3 +51,14 @@ test('families keep taxonomic order and only include what is passed in', () => {
   assert.equal(out[1].species.length, 2);
   assert.equal(out[0].species[0].commonName, 'Emu');
 });
+
+test('species can be ordered by how common they are, or by name', async () => {
+  const { sortSpecies } = await import('../../src/js/sections.js');
+  const birds = ['Emu', 'Galah', 'Brolga', 'Apostlebird'].map((commonName, i) => ({ commonName, ebirdCode: `c${i}` }));
+  const rank = new Map([['c1', 0], ['c3', 1]]);
+  const names = (list) => list.map((s) => s.commonName);
+  assert.deepEqual(names(sortSpecies(birds, 'common', rank)), ['Galah', 'Apostlebird', 'Emu', 'Brolga'], 'unranked birds keep their order at the end');
+  assert.deepEqual(names(sortSpecies(birds, 'name', rank)), ['Apostlebird', 'Brolga', 'Emu', 'Galah']);
+  assert.deepEqual(names(sortSpecies(birds, 'guide', rank)), names(birds));
+  assert.deepEqual(names(sortSpecies(birds, 'common', new Map())), names(birds), 'no data: field-guide order');
+});

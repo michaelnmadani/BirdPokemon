@@ -23,7 +23,7 @@ export function groupLink(app, group, compact = false) {
     h('div.row-img', speciesImage(app.catalog.picture(cover), group.name, 'thumb')),
     h('div.row-text',
       h('strong', group.name),
-      group.kind === 'genus' ? h('em.muted.small', `Genus ${group.genus}`) : h('span.muted.small', 'Bird group'),
+      group.kind === 'genus' ? h('em.muted.small', `Genus ${group.genus}`) : null,
       h('span.meta', `${have} of ${total} collected`),
     ),
   );
@@ -56,7 +56,7 @@ export function groupsView(app) {
   search.addEventListener('input', () => { state.search = search.value; render(); });
   render();
 
-  return h('section.view', h('header.top', backButton(app, 'guide'), h('h1', 'Groups')), search, list);
+  return h('section.view', h('header.top', backButton(app, 'collection'), h('h1', 'Groups')), search, list);
 }
 
 export function groupView(app, id) {

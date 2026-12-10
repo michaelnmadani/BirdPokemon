@@ -5,11 +5,12 @@
 //   npm run e2e            (builds first)
 //   SCREENSHOTS=1 npm run e2e   also saves screenshots to web/test-results/
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { mockSupabase } from './mock-supabase.mjs';
 
 // Let page.route() see the service worker's requests too (the watercolour
 // fixtures are fetched through it once it controls the page).
@@ -27,8 +28,17 @@ const server = spawn(process.execPath, [resolve(root, 'scripts/serve.mjs')], {
 });
 await new Promise((ok) => server.stdout.once('data', ok));
 
-const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
-const context = await browser.newContext({
+// The BirdNET example recording doubles as the microphone, so "Start listening"
+// can be tested. The tap rule is the strict one phones use.
+const micRecording = resolve(root, '../models/birdnet/soundscape.wav');
+const browser = await chromium.launch({
+  ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
+  args: existsSync(micRecording)
+    ? ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${micRecording}`,
+      '--autoplay-policy=user-gesture-required']
+    : [],
+});
+const device = {
   viewport: { width: 390, height: 844 },
   deviceScaleFactor: 2,
   isMobile: true,
@@ -37,7 +47,22 @@ const context = await browser.newContext({
   geolocation: { latitude: -33.8688, longitude: 151.2093, accuracy: 12 },
   locale: 'en-AU',
   timezoneId: 'Australia/Brisbane',
-});
+};
+const context = await browser.newContext(device);
+// The account server (Supabase) is a stand-in shared by every "device" in these tests.
+const supabaseUrl = readFileSync(resolve(root, 'src/js/config.js'), 'utf8').match(/url: '([^']+)'/)[1];
+const supabase = mockSupabase(supabaseUrl);
+const OWNER = { email: 'owner@example.test', password: 'owner-pass-1234' };
+supabase.addUser(OWNER.email, OWNER.password, { admin: true });
+supabase.addUser('stranger@example.test', 'stranger-pass-1', { member: false }); // has an account in the project, not in the app
+await supabase.attach(context);
+const signIn = async (onPage, { email, password }) => {
+  await onPage.getByLabel('Email').fill(email);
+  await onPage.getByLabel('Password', { exact: true }).fill(password);
+  await onPage.getByRole('button', { name: 'Sign in' }).click();
+};
+/** Runs a sync on that page and returns its state once finished. */
+const syncNow = (onPage) => onPage.evaluate(() => import('./js/sync.js').then((m) => m.sync.now().then(() => ({ state: m.sync.state, waiting: m.sync.waiting }))));
 // Give the Laughing Kookaburra a call recording (served from a local fixture).
 await context.route('**/data/taxonomy_AU.json', async (route) => {
   const resp = await route.fetch();
@@ -69,6 +94,14 @@ const go = async (name) => {
   await page.locator('h1', { hasText: name === 'Capture' ? /Capture|Which bird|Save sighting/ : name }).waitFor();
 };
 
+// The Birds tab as pictures (the collection grid) or as a list (the field guide).
+const goBirds = async (layout) => {
+  await go('Birds');
+  await page.getByRole('radio', { name: layout, exact: true }).click();
+};
+const goGrid = () => goBirds('Pictures');
+const goGuide = () => goBirds('List');
+
 const openMap = async () => {
   await go('Sightings');
   await page.locator('header').getByRole('link', { name: 'Map', exact: true }).click();
@@ -83,6 +116,29 @@ const step = async (name, fn) => {
 };
 
 try {
+  await step('Sign-in is required: no sign-up, wrong passwords and people not yet added are turned away', async () => {
+    await page.goto(base);
+    await page.getByRole('heading', { name: 'Down Under Bird Collector' }).waitFor();
+    assert.ok(await page.locator('#tabbar').isHidden(), 'nothing of the app shows before signing in');
+    assert.equal(await page.getByText(/sign up|create an account|register/i).count(), 0);
+    await page.getByText('there’s no sign-up').waitFor();
+    await signIn(page, { email: OWNER.email, password: 'not-the-password' });
+    await page.getByText('Wrong email or password.').waitFor();
+    await signIn(page, { email: 'stranger@example.test', password: 'stranger-pass-1' });
+    await page.getByText(/hasn’t been added to the bird collector yet/).waitFor();
+    assert.equal(await page.evaluate(() => localStorage.getItem('account.session')), null, 'no session is kept for them');
+    await signIn(page, OWNER);
+  });
+
+  await step('First visit: a welcome explains the app and how to install it', async () => {
+    const welcome = page.locator('dialog.welcome');
+    await welcome.getByText('Add it to your home screen').waitFor();
+    await welcome.getByText(/collect all 500 Australian species/).waitFor();
+    await welcome.getByRole('button', { name: 'Start collecting' }).click();
+    assert.equal(await welcome.count(), 0);
+    assert.equal(await page.evaluate(() => localStorage.getItem('welcomed')), '1', 'shown only once');
+  });
+
   await step('Collection loads the Australian list', async () => {
     await page.goto(base);
     await page.getByText(/0 of 500 collected/).waitFor();
@@ -114,8 +170,25 @@ try {
     assert.equal(await page.locator('.section-head').count(), 0);
   });
 
+  await step('Birds are listed most common first, or in field-guide order', async () => {
+    assert.equal(await page.locator('.card .name').first().innerText(), 'Australian Magpie');
+    await page.getByRole('button', { name: 'View & filter' }).click();
+    await page.getByLabel('Order').selectOption('guide');
+    await page.getByRole('button', { name: 'Done' }).click();
+    assert.equal(await page.locator('.card .name').first().innerText(), 'Emu');
+    await page.getByRole('button', { name: 'View & filter' }).click();
+    await page.getByLabel('Order').selectOption('common');
+    await page.getByRole('button', { name: 'Done' }).click();
+    assert.deepEqual(await page.locator('#tabbar a').allTextContents(), ['Birds', 'Sightings', 'Capture', 'Nearby', 'Badges']);
+    // The old field-guide address opens the list.
+    await page.goto(`${base}#/guide`);
+    await page.locator('.rows .species-row').first().waitFor();
+    assert.equal(new URL(page.url()).hash, '#/collection');
+    assert.equal(await page.locator('.card').count(), 0);
+  });
+
   await step('Field guide search', async () => {
-    await go('Field Guide');
+    await goGuide();
     await page.getByRole('searchbox').fill('kookaburra');
     await page.waitForFunction(() => document.querySelectorAll('.species-row').length >= 2);
     const names = await page.locator('.species-row strong').allTextContents();
@@ -128,12 +201,12 @@ try {
     await page.getByRole('heading', { name: /Flightless birds/ }).waitFor();
     const flightless = await page.locator('.rows .species-row strong').allTextContents();
     assert.deepEqual(flightless.sort(), ['Emu', 'Little Penguin', 'Southern Cassowary']);
-    await go('Field Guide');
+    await goGuide();
     await page.getByRole('searchbox').fill('rosel');
     await page.locator('.group-row', { hasText: 'Rosellas' }).click();
     await page.getByText('Genus Platycercus').first().waitFor();
     await page.locator('.species-row', { hasText: 'Crimson Rosella' }).waitFor();
-    await go('Field Guide');
+    await goGuide();
     await page.getByRole('searchbox').fill('kookaburra');
   });
 
@@ -167,14 +240,15 @@ try {
   });
 
   await step('Pictures can switch to photos, and every credit is listed', async () => {
-    await go('Collection');
-    const emu = page.locator('.card', { hasText: 'Emu' }).first().locator('img');
+    await goGrid();
+    await page.getByRole('searchbox').fill(''); // the search carries over from the list
+    const emu = page.locator('.card', { has: page.getByText('Emu', { exact: true }) }).locator('img');
     // Not collected yet, so the card shows the field-guide picture: the watercolour (in greyscale).
     assert.match(await emu.getAttribute('src'), /art\/AU\/emu1\.jpg$/);
     await page.getByRole('link', { name: 'Settings' }).click();
     await page.getByRole('radio', { name: 'Photo' }).click();
-    await go('Collection');
-    assert.match(await page.locator('.card', { hasText: 'Emu' }).first().locator('img').getAttribute('src'), /inaturalist/);
+    await goGrid();
+    assert.match(await page.locator('.card', { has: page.getByText('Emu', { exact: true }) }).locator('img').getAttribute('src'), /inaturalist/);
     await page.getByRole('link', { name: 'Settings' }).click();
     await page.getByRole('radio', { name: 'Watercolour' }).click();
     await page.getByRole('link', { name: 'Photo, painting & sound credits' }).click();
@@ -240,7 +314,7 @@ try {
     await page.getByText('New species collected!').waitFor();
     await page.getByText('Badge earned: First find').waitFor();
     await page.getByRole('button', { name: 'Nice!' }).click();
-    await page.getByText(/1 of 500 Australia species collected/).waitFor();
+    await page.getByText(/1 of 500 species collected in Australia/).waitFor();
   });
 
   await step('Camera capture uses live GPS', async () => {
@@ -254,7 +328,7 @@ try {
   });
 
   await step('Collection and sightings update', async () => {
-    await go('Collection');
+    await goGrid();
     await page.getByText(/2 of 500 collected/).waitFor();
     await page.getByRole('tab', { name: 'Collected' }).click();
     assert.equal(await page.locator('.card.collected').count(), 2);
@@ -269,6 +343,37 @@ try {
     await page.locator('.minimap .leaflet-marker-icon').waitFor();
   });
 
+  await step('A saved sighting can be corrected', async () => {
+    await page.getByRole('link', { name: 'Edit' }).click();
+    await page.getByRole('heading', { name: 'Edit sighting' }).waitFor();
+    await page.getByLabel('Notes').fill('Laughing on the fence at dawn, then flew off');
+    await page.getByLabel('When').fill('2026-10-18T06:15');
+    // Change the bird, then think better of it.
+    await page.getByRole('button', { name: 'Change bird' }).click();
+    await page.getByRole('searchbox', { name: 'Search species' }).fill('blue-winged');
+    await page.locator('button.species-row', { hasText: 'Blue-winged Kookaburra' }).click();
+    await page.getByText('Blue-winged Kookaburra').first().waitFor();
+    await page.getByRole('button', { name: 'Change bird' }).click();
+    await page.getByRole('searchbox', { name: 'Search species' }).fill('laughing');
+    await page.locator('button.species-row', { hasText: 'Laughing Kookaburra' }).click();
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await page.getByText('then flew off').waitFor();
+    await page.getByText('18 Oct 2026, 6:15 am').waitFor();
+    await page.getByRole('heading', { name: 'Laughing Kookaburra' }).waitFor();
+    // Changing the bird moves it in the collection; the photo stays with the sighting.
+    const moved = await page.evaluate(async () => {
+      const { store, catalog } = window.dubc;
+      const s = store.sightings.find((x) => x.speciesCode === 'laukoo1');
+      await store.update(s.id, { species: catalog.get('emu1') });
+      const asEmu = [store.isCollected('emu1'), store.isCollected('laukoo1'), store.get(s.id).userOverrode];
+      await store.update(s.id, { species: catalog.get('laukoo1'), coordinate: null });
+      const cleared = store.get(s.id).latitude;
+      await store.update(s.id, { coordinate: { lat: -27.4698, lon: 153.0251 }, locationSource: 'photo' }); // back in Brisbane
+      return { asEmu, cleared, back: store.isCollected('laukoo1') && !store.isCollected('emu1') };
+    });
+    assert.deepEqual(moved, { asEmu: [true, false, true], cleared: null, back: true });
+  });
+
   await step('Map pins both sightings', async () => {
     await openMap();
     await page.waitForFunction(() => document.querySelectorAll('.bigmap .leaflet-marker-icon').length === 2);
@@ -281,7 +386,7 @@ try {
     await context.setOffline(true);
     await page.goto(`${base}#/collection`);
     await page.getByText(/2 of 500 collected/).waitFor();
-    await go('Field Guide');
+    await goGuide();
     await page.getByRole('searchbox').fill('emu');
     await page.locator('.species-row', { hasText: 'Emu' }).first().waitFor();
     await openMap();
@@ -295,7 +400,7 @@ try {
     await page.getByRole('button', { name: 'Delete sighting' }).click();
     await page.locator('dialog').getByRole('button', { name: 'Delete' }).click();
     await page.getByText('1 total').waitFor();
-    await go('Collection');
+    await goGrid();
     await page.getByText(/1 of 500 collected/).waitFor();
   });
 
@@ -315,8 +420,22 @@ try {
     await page.locator('.species-row', { hasText: 'Emu' }).click();
     await page.getByText('Logged without a photo — field guide picture shown.').waitFor();
     await page.locator('.minimap .leaflet-marker-icon').waitFor();
-    await go('Collection');
+    await goGrid();
     await page.getByText(/2 of 500 collected/).waitFor();
+  });
+
+  // iNaturalist taxon ids for the birds in the canned responses below.
+  const inatTaxa = JSON.parse(readFileSync(resolve(root, '../DownUnderBirdCollector/Resources/Seeds/inat_AU.json'), 'utf8'));
+  const taxonOf = (code) => Number(Object.keys(inatTaxa).find((id) => inatTaxa[id] === code));
+  let inatUrl = '';
+  let inatResults = [];
+  await context.route('https://api.inaturalist.org/**', (route) => {
+    inatUrl = route.request().url();
+    route.fulfill({
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({ total_results: inatResults.length, page: 1, per_page: 200, results: inatResults }),
+    });
   });
 
   await step('Nearby shows your sightings within 5 km', async () => {
@@ -324,10 +443,42 @@ try {
     await page.getByText(/1 species spotted within 5 km/).waitFor();
     await page.locator('.species-row', { hasText: 'Emu' }).getByText('You: 1 sighting').waitFor();
     assert.equal(await page.locator('.species-row', { hasText: 'Laughing Kookaburra' }).count(), 0, 'Brisbane sighting is far away');
-    await page.getByText('See what other birdwatchers are spotting here').waitFor();
+    await page.getByText('Includes what other people reported in the last 30 days (iNaturalist).').waitFor();
+    assert.equal(await page.getByText('eBird key').count(), 0, 'no key is asked for');
   });
 
-  await step('Nearby adds recent eBird reports once a key is set', async () => {
+  await step('Nearby lists what others reported on iNaturalist, with no key', async () => {
+    const bird = (code, name, sci, extra = {}) => ({
+      observed_on: '2026-10-18', place_guess: 'Hyde Park, Sydney', location: '-33.873,151.211', geojson: { type: 'Point', coordinates: [151.211, -33.873] },
+      quality_grade: 'research', taxon: { id: taxonOf(code), name: sci, rank: 'species', rank_level: 10, preferred_common_name: name, ancestor_ids: [48460, 1, 2, 355675, 3] }, ...extra,
+    });
+    inatResults = [
+      bird('rainbowlor1', 'Rainbow Lorikeet', 'Trichoglossus moluccanus'),
+      bird('sufrewr1', 'Superb Fairywren', 'Malurus cyaneus', { observed_on: '2026-10-19', place_guess: 'The Domain' }),
+      // A subspecies, matched through its species; and a bird that isn't in the field guide.
+      { ...bird('emu1', 'Emu', 'Dromaius novaehollandiae'), taxon: { id: 999999001, name: 'Dromaius novaehollandiae novaehollandiae', rank: 'subspecies', rank_level: 5, ancestor_ids: [3, taxonOf('emu1')] } },
+      { ...bird('emu1', 'x', 'x'), taxon: { id: 999999002, name: 'Avis incognita', rank: 'species', rank_level: 10, preferred_common_name: 'Mystery Bird', ancestor_ids: [3] } },
+      // Too far away, and only identified to genus: both left out.
+      bird('noimin1', 'Noisy Miner', 'Manorina melanocephala', { location: '-27.47,153.02', geojson: { type: 'Point', coordinates: [153.02, -27.47] } }),
+      { ...bird('emu1', 'x', 'x'), taxon: { id: 999999003, name: 'Anas', rank: 'genus', rank_level: 20, preferred_common_name: 'Dabbling Ducks', ancestor_ids: [3] } },
+    ];
+    await page.getByRole('button', { name: 'Refresh' }).click();
+    await page.getByText(/4 species spotted within 5 km/).waitFor();
+    const asked = new URL(inatUrl).searchParams;
+    assert.deepEqual([asked.get('lat'), asked.get('lng'), asked.get('radius'), asked.get('iconic_taxa'), asked.get('quality_grade')], ['-33.87', '151.21', '6', 'Aves', 'research']);
+    assert.match(asked.get('d1'), /^\d{4}-\d{2}-\d{2}$/);
+    await page.locator('.species-row', { hasText: 'Rainbow Lorikeet' }).getByText(/iNaturalist: .* · Hyde Park, Sydney/).waitFor();
+    await page.locator('.species-row', { hasText: 'Emu' }).getByText('You: 1 sighting').waitFor();
+    await page.locator('.species-row', { hasText: 'Mystery Bird' }).getByText('Not in the field guide yet').waitFor();
+    assert.equal(await page.locator('.species-row', { hasText: 'Noisy Miner' }).count(), 0, 'reports outside 5 km are dropped');
+    assert.equal(await page.locator('.species-row', { hasText: 'Dabbling Ducks' }).count(), 0);
+    await page.getByRole('tab', { name: 'Not collected yet' }).click();
+    const missing = await page.locator('.rows .species-row strong').allTextContents();
+    assert.deepEqual(missing.sort(), ['Mystery Bird', 'Rainbow Lorikeet', 'Superb Fairywren']);
+    await page.locator('.nearmap .leaflet-interactive').first().waitFor();
+  });
+
+  await step('An eBird key (optional, in Settings) adds eBird reports', async () => {
     let requestedUrl = '';
     await context.route('https://api.ebird.org/**', (route) => {
       requestedUrl = route.request().url();
@@ -335,28 +486,27 @@ try {
         contentType: 'application/json',
         headers: { 'access-control-allow-origin': '*' },
         body: JSON.stringify([
-          { speciesCode: 'rainbowlor1', comName: 'Rainbow Lorikeet', sciName: 'Trichoglossus moluccanus', locName: 'Hyde Park', obsDt: '2026-10-18 08:15', howMany: 12, lat: -33.873, lng: 151.211 },
           { speciesCode: 'auwhib1', comName: 'Australian White Ibis', sciName: 'Threskiornis molucca', locName: 'The Domain', obsDt: '2026-10-19 16:40', howMany: 3, lat: -33.866, lng: 151.216 },
-          { speciesCode: 'emu1', comName: 'Emu', sciName: 'Dromaius novaehollandiae', locName: 'Somewhere', obsDt: '2026-10-01', lat: -33.87, lng: 151.2 },
-          { speciesCode: 'mysbir1', comName: 'Mystery Bird', sciName: 'Avis incognita', locName: 'Botanic Garden', obsDt: '2026-10-17 07:00', lat: -33.864, lng: 151.217 },
+          // Newer than the iNaturalist report of the same bird, so this one is shown.
+          { speciesCode: 'rainbowlor1', comName: 'Rainbow Lorikeet', sciName: 'Trichoglossus moluccanus', locName: 'Botanic Garden', obsDt: '2026-10-20 08:15', lat: -33.864, lng: 151.217 },
           { speciesCode: 'noimin1', comName: 'Noisy Miner', sciName: 'Manorina melanocephala', locName: 'Far away', obsDt: '2026-10-19 09:00', lat: -27.47, lng: 153.02 },
         ]),
       });
     });
-    // The key is entered right on the Nearby screen.
-    await page.getByLabel('eBird key', { exact: true }).fill('test-key-123');
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await page.getByText(/4 species spotted within 5 km/).waitFor();
+    await page.goto(`${base}#/settings`);
+    await page.locator('details.advanced summary').click();
+    await page.getByLabel('eBird API key').fill('test-key-123');
+    await page.getByRole('button', { name: 'Save key' }).click();
+    await go('Nearby');
+    await page.getByText(/5 species spotted within 5 km/).waitFor();
+    await page.getByText('Includes what other people reported in the last 30 days (iNaturalist and eBird).').waitFor();
     assert.match(requestedUrl, /dist=6/);
     assert.match(requestedUrl, /lat=-33\.87&lng=151\.21/);
     assert.match(requestedUrl, /key=test-key-123/);
-    await page.locator('.species-row', { hasText: 'Rainbow Lorikeet' }).getByText(/eBird: .* · Hyde Park/).waitFor();
-    await page.locator('.species-row', { hasText: 'Mystery Bird' }).getByText('Not in the field guide yet').waitFor();
+    await page.getByRole('tab', { name: 'Everything' }).click();
+    await page.locator('.species-row', { hasText: 'Australian White Ibis' }).getByText(/eBird: .* · The Domain/).waitFor();
+    await page.locator('.species-row', { hasText: 'Rainbow Lorikeet' }).getByText(/eBird: .* · Botanic Garden/).waitFor();
     assert.equal(await page.locator('.species-row', { hasText: 'Noisy Miner' }).count(), 0, 'reports outside 5 km are dropped');
-    await page.getByRole('tab', { name: 'Not collected yet' }).click();
-    const missing = await page.locator('.rows .species-row strong').allTextContents();
-    assert.deepEqual(missing.sort(), ['Australian White Ibis', 'Mystery Bird', 'Rainbow Lorikeet']);
-    await page.locator('.nearmap .leaflet-interactive').first().waitFor();
     await context.unroute('https://api.ebird.org/**');
   });
 
@@ -368,7 +518,7 @@ try {
       await page.getByRole('heading', { name: 'Identify by sound' }).waitFor();
       await page.getByLabel('Only birds in the field guide').uncheck();
       await page.locator('#sound-file').setInputFiles(soundscape);
-      await page.getByRole('heading', { name: 'Heard' }).waitFor({ timeout: 120_000 });
+      await page.getByRole('heading', { name: 'Heard', exact: true }).waitFor({ timeout: 120_000 });
       await page.getByText('2 min of audio analysed from soundscape.wav.').waitFor({ timeout: 120_000 });
       const chickadee = page.locator('.species-row', { hasText: 'Black-capped Chickadee' });
       await chickadee.getByText('Not in the field guide').waitFor();
@@ -377,6 +527,18 @@ try {
       await page.getByLabel('Only birds in the field guide').check();
       assert.equal(await chickadee.count(), 0, 'field-guide filter hides North American birds');
       await page.getByText(/untick “Only birds in the field guide”/).waitFor();
+    });
+
+    await step('Listen through the microphone: sound level, and birds heard live', async () => {
+      await context.grantPermissions(['microphone']);
+      await page.getByLabel('Only birds in the field guide').uncheck();
+      await page.getByRole('button', { name: /Start listening/ }).click();
+      await page.getByText('Hearing sound').waitFor({ timeout: 30_000 });
+      assert.ok(parseFloat(await page.locator('.level-bar').evaluate((e) => e.style.width)) > 10, 'the level meter moves');
+      await page.locator('.species-row', { hasText: 'Black-capped Chickadee' }).waitFor({ timeout: 60_000 });
+      assert.equal(await page.getByText('No sound is reaching the app').count(), 0);
+      await page.getByRole('button', { name: /Stop listening/ }).click();
+      await page.getByLabel('Only birds in the field guide').check();
     });
 
     await step('Voice-recorder AMR files (raw and 3GP) are analysed, with a quality warning', async () => {
@@ -412,10 +574,155 @@ try {
   }
 
   await step('Settings reports offline readiness', async () => {
-    await go('Collection');
+    await goGrid();
     await page.getByRole('link', { name: 'Settings' }).click();
     await page.getByText('Ready to use offline').waitFor();
     if (existsSync(resolve(root, 'dist/models/birdnet'))) await page.getByText('Downloaded — works offline').waitFor();
+  });
+
+  await step('Sightings sync to the account, without their photos', async () => {
+    assert.deepEqual(await syncNow(page), { state: 'idle', waiting: 0 });
+    const local = await page.evaluate(() => window.dubc.store.sightings.map((s) => s.id));
+    const rows = supabase.rowsOf(OWNER.email).filter((r) => !r.deleted_at);
+    assert.deepEqual(rows.map((r) => r.id).sort(), local.sort(), 'every sighting is in the account');
+    const kooka = rows.find((r) => r.notes?.includes('then flew off'));
+    assert.ok(kooka, 'notes are synced');
+    assert.deepEqual([kooka.species_code, kooka.has_photo, kooka.latitude, kooka.location_source], ['laukoo1', true, -27.4698, 'photo']);
+    assert.ok(rows.some((r) => r.identified_by === 'sound' && r.has_photo === false));
+    assert.ok(rows.every((r) => JSON.stringify(r).length < 1500), 'rows are small: no photo data is sent');
+    assert.ok(rows.every((r) => !Object.keys(r).some((k) => /photo|thumb|image|blob/i.test(k) && k !== 'has_photo')));
+    await page.goto(`${base}#/settings`);
+    await page.getByText(OWNER.email).waitFor();
+    await page.getByText(/✓ Synced/).waitFor();
+  });
+
+  await step('A second device gets the sightings without the photos; edits and deletions travel both ways', async () => {
+    const species = await page.evaluate(() => new Set(window.dubc.store.sightings.map((s) => s.speciesCode)).size);
+    const context2 = await browser.newContext(device);
+    await supabase.attach(context2);
+    const page2 = await context2.newPage();
+    await page2.goto(base);
+    await signIn(page2, OWNER);
+    await page2.locator('dialog.welcome').getByRole('button', { name: 'Start collecting' }).click();
+    await page2.getByText(new RegExp(`${species} of 500 collected`)).waitFor();
+    await page2.goto(`${base}#/sightings`);
+    const row = page2.locator('.species-row', { hasText: 'then flew off' });
+    await row.getByText(/Photo on another device/).waitFor();
+    await row.click();
+    await page2.getByText('The photo is on the device that took it').waitFor();
+    // Edit it there, and log a new sighting there.
+    await page2.getByRole('link', { name: 'Edit' }).click();
+    await page2.getByLabel('Notes').fill('Laughing on the fence at dawn, then flew off (noted on the tablet)');
+    await page2.getByRole('button', { name: 'Save changes' }).click();
+    await page2.getByText('(noted on the tablet)').waitFor();
+    const added = await page2.evaluate(async () => {
+      const { store, catalog } = window.dubc;
+      return (await store.add({ species: catalog.get('emu1'), photo: null, capturedAt: new Date(), coordinate: null, notes: 'From the tablet' })).id;
+    });
+    assert.deepEqual(await syncNow(page2), { state: 'idle', waiting: 0 });
+    await syncNow(page);
+    const first = await page.evaluate(async (id) => {
+      const { store } = window.dubc;
+      const edited = store.sightings.find((s) => s.notes?.includes('(noted on the tablet)'));
+      return { edited: Boolean(edited), keepsItsPhoto: Boolean(edited) && edited.hasPhoto !== false && Boolean(await store.photoURL(edited.id, 'full')), gotTheNewOne: Boolean(store.get(id)) };
+    }, added);
+    assert.deepEqual(first, { edited: true, keepsItsPhoto: true, gotTheNewOne: true });
+    // Delete it on the first device: it goes from the second too.
+    await page.evaluate((id) => window.dubc.store.delete([id]), added);
+    await syncNow(page);
+    await syncNow(page2);
+    assert.equal(await page2.evaluate((id) => Boolean(window.dubc.store.get(id)), added), false);
+    // Saved without signal: waits, then uploads.
+    await context2.setOffline(true);
+    const offline = await page2.evaluate(async () => {
+      const { store, catalog } = window.dubc;
+      const { id } = await store.add({ species: catalog.get('emu1'), photo: null, capturedAt: new Date(), coordinate: null, notes: 'No signal here' });
+      const { sync } = await import('./js/sync.js');
+      await sync.now().catch(() => {});
+      return { id, state: sync.state, waiting: sync.waiting };
+    });
+    assert.deepEqual([offline.state, offline.waiting], ['offline', 1]);
+    await context2.setOffline(false);
+    assert.deepEqual(await syncNow(page2), { state: 'idle', waiting: 0 });
+    assert.ok(supabase.rowsOf(OWNER.email).some((r) => r.id === offline.id && !r.deleted_at));
+    await page2.evaluate((id) => window.dubc.store.delete([id]), offline.id);
+    await syncNow(page2);
+    await syncNow(page);
+    await context2.close();
+  });
+
+  await step('The admin adds, allows and removes people; they get their own collection and no People screen', async () => {
+    await page.goto(`${base}#/settings`);
+    await page.getByRole('link', { name: 'People who can sign in' }).click();
+    await page.getByRole('heading', { name: 'People' }).waitFor();
+    await page.getByRole('heading', { name: 'Can sign in (1)' }).waitFor();
+    // Someone with an account in the project (made in the Supabase dashboard, say) is let in with one tap.
+    await page.locator('.person', { hasText: 'stranger@example.test' }).getByRole('button', { name: 'Allow' }).click();
+    await page.getByRole('heading', { name: 'Can sign in (2)' }).waitFor();
+    // A new person gets an account with a temporary password.
+    await page.getByLabel('Email of the person to add').fill('friend@example.test');
+    await page.getByLabel('Temporary password').fill('friend-pass-2026');
+    await page.getByRole('button', { name: 'Add person' }).click();
+    const made = page.locator('dialog', { hasText: 'Account created' });
+    await made.getByText('friend-pass-2026').waitFor();
+    await made.getByRole('button', { name: 'Done' }).click();
+    await page.getByRole('heading', { name: 'Can sign in (3)' }).waitFor();
+
+    const context3 = await browser.newContext(device);
+    await supabase.attach(context3);
+    const page3 = await context3.newPage();
+    await page3.goto(base);
+    await signIn(page3, { email: 'friend@example.test', password: 'friend-pass-2026' });
+    await page3.locator('dialog.welcome').getByRole('button', { name: 'Start collecting' }).click();
+    await page3.getByText(/0 of 500 collected/).waitFor();
+    await page3.goto(`${base}#/settings`);
+    await page3.getByText('friend@example.test').waitFor();
+    assert.equal(await page3.getByRole('link', { name: 'People who can sign in' }).count(), 0);
+    await page3.goto(`${base}#/people`);
+    await page3.getByText('Only an admin can manage people.').waitFor();
+    // They can change their own password.
+    await page3.goto(`${base}#/settings`);
+    await page3.getByRole('button', { name: 'Change password' }).click();
+    await page3.getByLabel('New password').fill('my-own-pass-77');
+    await page3.locator('dialog').getByRole('button', { name: 'Change', exact: true }).click();
+    await page3.getByText('Password changed.').waitFor();
+    assert.equal(supabase.users.get('friend@example.test').password, 'my-own-pass-77');
+
+    // Removed by the admin: signed out the next time the app checks.
+    await page.locator('.person', { hasText: 'friend@example.test' }).getByRole('button', { name: 'Remove' }).click();
+    await page.locator('dialog').getByRole('button', { name: 'Remove' }).click();
+    await page.getByRole('heading', { name: 'Can sign in (2)' }).waitFor();
+    await page3.reload();
+    await page3.getByText(/You’ve been signed out/).waitFor();
+    await context3.close();
+    await page.locator('.person', { hasText: 'stranger@example.test' }).getByRole('button', { name: 'Remove' }).click();
+    await page.locator('dialog').getByRole('button', { name: 'Remove' }).click();
+    await page.getByRole('heading', { name: 'Can sign in (1)' }).waitFor();
+  });
+
+  await step('A reminder to back up photos appears once five are only on this phone', async () => {
+    await goGrid();
+    assert.equal(await page.getByText('Back up your photos').count(), 0, 'not for a handful');
+    const added = await page.evaluate(async () => {
+      const { store, catalog } = window.dubc;
+      const canvas = Object.assign(document.createElement('canvas'), { width: 8, height: 8 });
+      const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/jpeg'));
+      const ids = [];
+      // Sightings without a photo are in the account already and don't count; photos are only here.
+      for (let i = 0; i < 6; i++) ids.push((await store.add({ species: catalog.get('emu1'), photo: null, capturedAt: new Date(), coordinate: null, notes: '' })).id);
+      for (let i = 0; i < 5; i++) ids.push((await store.add({ species: catalog.get('emu1'), photo: { full: blob, thumb: blob }, capturedAt: new Date(), coordinate: null, notes: '' })).id);
+      return ids;
+    });
+    await page.getByText('Back up your photos').waitFor();
+    await page.getByText(/photos are saved only on this phone \(sighting details are in your account/).waitFor();
+    await page.getByRole('button', { name: 'Later' }).click();
+    await go('Sightings');
+    await goGrid();
+    assert.equal(await page.getByText('Back up your photos').count(), 0, 'snoozed');
+    await page.evaluate(async (ids) => {
+      await window.dubc.store.delete(ids);
+      localStorage.removeItem('backup.snoozedUntil');
+    }, added);
   });
 
   await step('A backup restores every sighting after they are deleted', async () => {
@@ -444,7 +751,7 @@ try {
   });
 
   await step('Badges show milestones, rarity and group progress', async () => {
-    await page.goto(`${base}#/collection`);
+    await goGrid();
     await page.getByRole('link', { name: /more for “Getting started”/ }).click();
     await page.getByRole('heading', { name: 'Badges' }).waitFor();
     assert.equal(await page.locator('.award.reached', { hasText: 'First find' }).count(), 1);
@@ -464,7 +771,7 @@ try {
     await page.goto(`${base}view/`);
     await page.getByText(new RegExp(`${collectedSpecies} of 500 collected`)).waitFor();
     await page.getByText(/A read-only look at a Down Under Bird Collector collection, updated /).waitFor();
-    assert.deepEqual(await page.locator('#tabbar a').allTextContents(), ['Collection', 'Field Guide', 'Sightings']);
+    assert.deepEqual(await page.locator('#tabbar a').allTextContents(), ['Birds', 'Sightings', 'Badges']);
     assert.equal(await page.getByRole('link', { name: 'Settings' }).count(), 0);
     assert.equal(await page.locator('.card.collected').count(), collectedSpecies);
 
@@ -478,10 +785,20 @@ try {
     // Capture, Nearby and Settings don't exist here: their addresses fall back to the collection.
     for (const route of ['capture', 'nearby', 'settings', 'listen']) {
       await page.goto(`${base}view/#/${route}`);
-      await page.locator('h1', { hasText: 'Collection' }).waitFor();
+      await page.locator('h1', { hasText: 'Birds' }).waitFor();
     }
     await page.getByRole('link', { name: 'Credits' }).click();
     await page.getByRole('heading', { name: 'Credits' }).waitFor();
+  });
+
+  await step('Signing out returns to the sign-in screen', async () => {
+    await page.goto(`${base}#/settings`);
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await page.locator('dialog').getByRole('button', { name: 'Sign out' }).click();
+    await page.getByRole('heading', { name: 'Down Under Bird Collector' }).waitFor();
+    assert.ok(await page.locator('#tabbar').isHidden());
+    assert.equal(await page.evaluate(() => localStorage.getItem('account.session')), null);
+    assert.ok(supabase.calls.includes('POST /auth/v1/logout'));
   });
 
   assert.deepEqual(errors, [], `Console/page errors:\n${errors.join('\n')}`);

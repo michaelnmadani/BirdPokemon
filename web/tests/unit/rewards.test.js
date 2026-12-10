@@ -44,6 +44,14 @@ test('bird of the day is an uncollected, common bird and stable for the day', ()
   assert.equal(birdOfTheDay(species, (c) => c !== 'c', rarity, morning).ebirdCode, 'c', 'falls back to rarer birds');
   assert.equal(birdOfTheDay(species, () => true, rarity), null);
   assert.ok(birdOfTheDay(species, () => false, new Map(), morning), 'works without rarity data');
+  // Collecting a different bird doesn't change today's pick.
+  const many = Array.from({ length: 30 }, (_, i) => ({ ebirdCode: `s${i}` }));
+  const common = new Map(many.map((s) => [s.ebirdCode, 1]));
+  const today = birdOfTheDay(many, () => false, common, morning).ebirdCode;
+  for (const other of many.map((s) => s.ebirdCode).filter((c) => c !== today)) {
+    assert.equal(birdOfTheDay(many, (c) => c === other, common, morning).ebirdCode, today);
+  }
+  assert.notEqual(birdOfTheDay(many, (c) => c === today, common, morning).ebirdCode, today, 'collecting it moves on to the next');
 });
 
 test('latest finds lists species by when they were first collected', () => {

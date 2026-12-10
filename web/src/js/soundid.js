@@ -137,23 +137,35 @@ function isIsoMedia(bytes) {
 /**
  * Microphone listener: calls onWindow(samples48k, startSeconds) for every
  * 3 seconds of audio. Processing is skipped (not queued) while busy.
+ *
+ * Phones are fussy about audio, so:
+ * - `prepare()` must run straight from the tap that starts listening, before
+ *   any await: iPhone Safari only lets an audio engine start inside a tap, and
+ *   one created later (after the model loads, after the permission prompt)
+ *   stays paused and hears nothing.
+ * - The audio engine runs at the device's own rate and the audio is resampled
+ *   to 48 kHz here; forcing 48 kHz can give silence (Safari) or an error
+ *   (Firefox) when the microphone runs at another rate.
+ * - `level()` and `silentFor()` let the screen show whether sound is arriving.
  */
 export class Listener {
+  prepare() {
+    this.ctx ??= new AudioContext();
+    this.ctx.resume?.().catch(() => {});
+  }
+
   async start(onWindow) {
+    this.prepare();
     this.stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
     });
-    try {
-      this.ctx = new AudioContext({ sampleRate: SAMPLE_RATE });
-    } catch {
-      this.ctx = new AudioContext(); // some browsers only record at the device rate
-    }
     await this.ctx.audioWorklet.addModule(new URL('./mic-worklet.js', import.meta.url));
     const source = this.ctx.createMediaStreamSource(this.stream);
     this.node = new AudioWorkletNode(this.ctx, 'mic-tap');
     const mute = this.ctx.createGain();
     mute.gain.value = 0;
     source.connect(this.node).connect(mute).connect(this.ctx.destination);
+    if (this.ctx.state !== 'running') await this.ctx.resume().catch(() => {});
 
     const rate = this.ctx.sampleRate;
     const needed = Math.round(3 * rate);
@@ -161,7 +173,19 @@ export class Listener {
     let pendingLength = 0;
     let elapsed = 0;
     let busy = false;
+    this.startedAt = performance.now();
+    this.lastBlockAt = 0;      // when audio last arrived at all
+    this.lastSoundAt = 0;      // when it last had any signal in it
+    this.recentRms = 0;
     this.node.port.onmessage = async ({ data }) => {
+      const now = performance.now();
+      this.lastBlockAt = now;
+      let sum = 0;
+      for (let i = 0; i < data.length; i++) sum += data[i] * data[i];
+      const rms = Math.sqrt(sum / (data.length || 1));
+      if (rms > 1e-6) this.lastSoundAt = now;
+      this.recentRms = Math.max(rms, this.recentRms * 0.97); // quick rise, slow fall
+
       pending.push(data);
       pendingLength += data.length;
       if (pendingLength < needed) return;
@@ -171,7 +195,7 @@ export class Listener {
         joined.set(p, offset);
         offset += p.length;
       }
-      const chunk = joined.subarray(0, needed);
+      const chunk = joined.slice(0, needed);
       pending = [joined.slice(needed)];
       pendingLength = pending[0].length;
       const startAt = elapsed;
@@ -186,10 +210,38 @@ export class Listener {
     };
   }
 
+  /** Sound level now, 0–1 (about −70 dB to −20 dB, where birdsong usually sits). */
+  level() {
+    if (!this.recentRms) return 0;
+    const db = 20 * Math.log10(this.recentRms);
+    return Math.min(1, Math.max(0, (db + 70) / 50));
+  }
+
+  /**
+   * Seconds since the microphone last delivered real sound — counted from the
+   * start while it has delivered none. Silence means a stopped audio engine
+   * or a microphone that another app or the system has muted.
+   */
+  silentFor() {
+    if (!this.startedAt) return 0;
+    return (performance.now() - Math.max(this.lastSoundAt, this.startedAt)) / 1000;
+  }
+
+  /** Try to get a paused audio engine going again (call from a tap). */
+  resume() {
+    return this.ctx?.resume?.().catch(() => {});
+  }
+
+  get state() {
+    return this.ctx?.state ?? 'closed';
+  }
+
   stop() {
+    if (this.node) this.node.port.onmessage = null;
     this.node?.port.close();
     this.stream?.getTracks().forEach((t) => t.stop());
-    this.ctx?.close();
+    this.ctx?.close().catch(() => {});
     this.node = this.stream = this.ctx = null;
+    this.startedAt = 0;
   }
 }

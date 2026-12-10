@@ -1,9 +1,14 @@
 import { REGIONS, emptyCriteria, matches } from '../model.js';
+import { ACCOUNTS_ON } from '../account.js';
+import { backupDue, saveBackup, snoozeReminder, unsaved } from '../backup.js';
 import { READ_ONLY } from '../mode.js';
 import { latestFinds, progress } from '../rewards.js';
-import { GRID_SIZES, GROUPINGS, sections } from '../sections.js';
+import { groupsMatching } from '../groups.js';
+import { GRID_SIZES, GROUPINGS, LAYOUTS, SORTS, sections, sortSpecies } from '../sections.js';
 import { h, icon, sightingPicture, speciesImage } from '../ui.js';
 import { filterBar } from './filters.js';
+import { groupLink } from './groups.js';
+import { speciesRow } from './guide.js';
 
 const SHOW = [
   { id: 'all', label: 'All' },
@@ -29,15 +34,20 @@ function writePref(key, value) {
   }
 }
 
-export function collectionView(app) {
+export function collectionView(app, options = {}) {
   const state = app.viewState('collection', () => ({
     criteria: emptyCriteria(),
     show: 'all',
     groupBy: readPref('collection.groupBy', GROUPINGS, 'none'),
     gridSize: readPref('collection.gridSize', GRID_SIZES, 'medium'),
+    layout: readPref('collection.layout', LAYOUTS, 'grid'),
+    sort: readPref('collection.sort', SORTS, 'common'),
   }));
+  // "#/guide" (old links, "Field guide entry" back buttons) opens the list.
+  if (options.layout && state.layout !== options.layout) state.layout = options.layout;
   const { store } = app;
   const species = app.catalog.species(app.region);
+  const { groups: allGroups } = app.catalog.groupsFor(app.region);
   const have = species.filter((s) => store.isCollected(s.ebirdCode)).length;
   const region = REGIONS[app.region] ?? { name: app.region, flag: '' };
 
@@ -73,11 +83,38 @@ export function collectionView(app) {
       },
     }, z.label)));
 
-  // Grouping and picture size sit in the filter sheet, so the grid starts higher up the screen.
-  const bar = filterBar(state.criteria, species, renderGrid, 'Search your collection', [
+  const sortSelect = h('select', { 'aria-label': 'Order' },
+    SORTS.map((o) => h('option', { value: o.id, selected: o.id === state.sort }, o.label)));
+  sortSelect.addEventListener('change', () => {
+    state.sort = sortSelect.value;
+    writePref('collection.sort', state.sort);
+    renderGrid();
+  });
+
+  // Pictures (the collection grid) or a list with each bird's details (the field guide).
+  const layoutPicker = h('div.size-picker.layout-picker', { role: 'radiogroup', 'aria-label': 'Show as' }, LAYOUTS.map((o) =>
+    h('button', {
+      type: 'button', role: 'radio', 'aria-checked': String(state.layout === o.id),
+      onclick: () => {
+        state.layout = o.id;
+        writePref('collection.layout', o.id);
+        layoutPicker.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-checked', String(LAYOUTS[i].id === o.id)));
+        renderGrid();
+      },
+    }, o.label)));
+
+  // Order, grouping and picture size sit in the filter sheet, so the birds start higher up the screen.
+  const bar = filterBar(state.criteria, species, renderGrid, 'Search birds', [
+    h('label.group-by', h('span', 'Order'), h('span.spacer'), sortSelect),
     h('label.group-by', h('span', 'Group by'), h('span.spacer'), groupSelect),
     h('div.group-by', h('span', 'Picture size'), h('span.spacer'), sizePicker),
-  ]);
+  ], layoutPicker);
+
+  // Bird groups: chips above the list, and any group matching the search.
+  const chips = h('div.group-chips', { role: 'list', 'aria-label': 'Bird groups' },
+    allGroups.filter((g) => g.kind === 'group').map((g) => groupLink(app, g, true)),
+    h('a.group-chip.more', { href: '#/groups' }, 'All groups & genera ›'));
+  const matchingGroups = h('div');
 
   function applySize() {
     const size = GRID_SIZES.find((z) => z.id === state.gridSize) ?? GRID_SIZES[1];
@@ -87,16 +124,24 @@ export function collectionView(app) {
   applySize();
 
   function renderGrid() {
-    const entries = species.filter((s) => {
+    const entries = sortSpecies(species, state.sort, app.catalog.rank).filter((s) => {
       if (!matches(state.criteria, s)) return false;
       const collected = store.isCollected(s.ebirdCode);
       return state.show === 'all' || (state.show === 'collected' ? collected : !collected);
     });
     bar.update(entries.length);
-    const groups = state.groupBy === 'group' ? app.catalog.groupsFor(app.region).groups : [];
+    const list = state.layout === 'list';
+    chips.hidden = !list;
+    const found = groupsMatching(allGroups, state.criteria.search);
+    matchingGroups.replaceChildren(...(found.length
+      ? [h('h3', 'Groups'), h('ul.rows', found.map((g) => h('li', groupLink(app, g)))), h('h3', 'Species')]
+      : []));
+    const groups = state.groupBy === 'group' ? allGroups : [];
     results.replaceChildren(...(entries.length ? sections(entries, state.groupBy, groups) : []).map((section) => [
       section.title ? sectionHeader(section, store) : null,
-      h('div.grid', section.species.map((s) => card(app, s))),
+      list
+        ? h('ul.rows', section.species.map((s) => h('li', speciesRow(app, s, `#/species/${encodeURIComponent(s.ebirdCode)}`))))
+        : h('div.grid', section.species.map((s) => card(app, s))),
     ]).flat().filter(Boolean));
     empty.textContent = entries.length ? '' : (state.show === 'collected'
       ? (READ_ONLY ? 'Nothing collected yet.' : 'Nothing collected yet — head to Capture and photograph your first bird.')
@@ -106,7 +151,7 @@ export function collectionView(app) {
 
   return h('section.view',
     h('header.top',
-      h('h1', 'Collection'),
+      h('h1', 'Birds'),
       READ_ONLY
         ? h('a.iconbtn', { href: '#/credits', 'aria-label': 'Credits' }, icon('info'))
         : h('a.iconbtn', { href: '#/settings', 'aria-label': 'Settings' }, icon('gear')),
@@ -121,12 +166,31 @@ export function collectionView(app) {
       h('progress', { max: Math.max(species.length, 1), value: have }),
       milestoneLine(have, species.length),
     ),
+    backupReminder(app),
     finds(app, species, have),
     segmented,
     bar.node,
+    chips,
+    matchingGroups,
     results,
     empty,
   );
+}
+
+/** A nudge to back up once several sightings exist only in this browser. */
+function backupReminder(app) {
+  if (READ_ONLY || !backupDue(app.store)) return null;
+  const waiting = unsaved(app.store);
+  const card = h('div.notice.backup-reminder',
+    h('strong', ACCOUNTS_ON ? 'Back up your photos' : 'Back up your collection'),
+    h('p', ACCOUNTS_ON
+      ? `${waiting} photo${waiting === 1 ? ' is' : 's are'} saved only on this phone (sighting details are in your account, photos aren’t). A backup file keeps them safe if the phone is lost.`
+      : `${waiting} sighting${waiting === 1 ? ' is' : 's are'} saved only on this phone. A backup file keeps them safe if the phone is lost or the browser’s data is cleared.`),
+    h('div.row',
+      h('button.btn.small', { type: 'button', onclick: () => { snoozeReminder(); card.remove(); } }, 'Later'),
+      h('span.spacer'),
+      h('button.btn.small.primary', { type: 'button', onclick: async () => { if (await saveBackup(app)) card.remove(); } }, 'Save a backup')));
+  return card;
 }
 
 /** "3 more for Backyard birder" with a link to the badges page. */

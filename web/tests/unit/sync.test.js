@@ -1,0 +1,63 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { fromRow, mergeRemote, pending, stamp, toRow } from '../../src/js/sync-core.js';
+
+const local = (over = {}) => ({
+  id: 'a', userId: 'local', speciesCode: 'emu1', speciesCommonName: 'Emu', speciesSciName: 'Dromaius novaehollandiae',
+  capturedAt: '2026-12-01T01:00:00.000Z', createdAt: '2026-12-01T01:00:05.000Z', updatedAt: '2026-12-01T01:00:05.000Z',
+  latitude: -33.87, longitude: 151.21, locationAccuracy: 12, locationSource: 'device', notes: 'By the dam',
+  mlTopPrediction: 'emu1', mlTopConfidence: 0.9, identifiedBy: null, userOverrode: false, hasPhoto: true, ...over,
+});
+
+test('a sighting is pending until its latest change is uploaded', () => {
+  const s = local();
+  assert.deepEqual(pending([s]), [s]);
+  assert.deepEqual(pending([{ ...s, pushedAt: stamp(s) }]), []);
+  assert.equal(pending([{ ...s, pushedAt: stamp(s), updatedAt: '2026-12-02T00:00:00.000Z' }]).length, 1, 'edited since');
+});
+
+test('rows carry every detail except the photo itself', () => {
+  const row = toRow(local());
+  assert.equal(row.has_photo, true);
+  assert.equal(row.client_updated_at, '2026-12-01T01:00:05.000Z');
+  assert.equal(row.deleted_at, null);
+  assert.ok(!Object.keys(row).some((k) => /photo|thumb|full/.test(k) && k !== 'has_photo'));
+  assert.equal(toRow(local({ hasPhoto: false })).has_photo, false);
+  assert.equal(toRow(local({ hasPhoto: false, photoElsewhere: true })).has_photo, true, 'a photo on another device is not forgotten');
+  const gone = toRow(local(), '2026-12-05T00:00:00.000Z');
+  assert.deepEqual([gone.deleted_at, gone.client_updated_at], ['2026-12-05T00:00:00.000Z', '2026-12-05T00:00:00.000Z']);
+});
+
+test('a sighting from another device arrives without its photo', () => {
+  const row = { ...toRow(local()), user_id: 'u1', client_updated_at: '2026-12-01T01:00:05+00:00' };
+  const arrived = fromRow(row);
+  assert.deepEqual([arrived.hasPhoto, arrived.photoElsewhere, arrived.notes, arrived.latitude], [false, true, 'By the dam', -33.87]);
+  assert.equal(arrived.pushedAt, arrived.updatedAt, 'nothing to upload');
+  assert.deepEqual(pending([arrived]), []);
+  const kept = fromRow(row, local());
+  assert.deepEqual([kept.hasPhoto, kept.photoElsewhere], [true, false], 'this device keeps its own photo');
+});
+
+test('the newest edit wins, in both directions', () => {
+  const mine = local({ pushedAt: '2026-12-01T01:00:05.000Z' });
+  const newer = { ...toRow(mine), notes: 'Edited on the tablet', client_updated_at: '2026-12-03T00:00:00+00:00' };
+  const { upserts, deletes } = mergeRemote([mine], [newer]);
+  assert.equal(upserts[0].notes, 'Edited on the tablet');
+  assert.equal(upserts[0].hasPhoto, true);
+  assert.deepEqual(deletes, []);
+
+  const editedHere = local({ updatedAt: '2026-12-04T00:00:00.000Z', notes: 'Edited offline' });
+  assert.deepEqual(mergeRemote([editedHere], [newer]), { upserts: [], deletes: [] }, 'the local edit is newer and stays');
+
+  assert.deepEqual(mergeRemote([mine], [{ ...toRow(mine), client_updated_at: '2026-12-01T01:00:05+00:00' }]), { upserts: [], deletes: [] }, 'already in step');
+});
+
+test('deletions and new sightings carry across', () => {
+  const mine = local({ pushedAt: '2026-12-01T01:00:05.000Z' });
+  const deleted = { ...toRow(mine, '2026-12-06T00:00:00.000Z') };
+  assert.deepEqual(mergeRemote([mine], [deleted]), { upserts: [], deletes: ['a'] });
+  assert.deepEqual(mergeRemote([], [deleted]), { upserts: [], deletes: [] }, 'nothing to delete here');
+  const fresh = { ...toRow(local({ id: 'b' })), user_id: 'u1' };
+  assert.deepEqual(mergeRemote([mine], [fresh]).upserts.map((s) => s.id), ['b']);
+  assert.deepEqual(mergeRemote([mine], undefined), { upserts: [], deletes: [] });
+});

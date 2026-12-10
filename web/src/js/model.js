@@ -16,6 +16,12 @@ export const COLORS = {
   purple: '#8a4fc0',
 };
 
+/** "gray" -> "Grey" */
+export function colourName(color) {
+  const name = color === 'gray' ? 'grey' : color;
+  return name[0].toUpperCase() + name.slice(1);
+}
+
 export const COLOR_ALIASES = {
   grey: 'gray', buff: 'brown', rufous: 'orange', chestnut: 'brown', tawny: 'brown',
   cinnamon: 'brown', olive: 'green', bronze: 'green', crimson: 'red', scarlet: 'red',

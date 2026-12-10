@@ -13,8 +13,10 @@ export class Catalog {
     this.pictureStyle = readStyle();
     this.rarity = new Map();       // species code -> 1 (common) … 4 (very rare)
     this.common = [];              // the most often recorded species, commonest first
+    this.rank = new Map();         // species code -> 0 for the most often recorded, 1 for the next…
     this.facts = new Map();        // species code -> { similar, months, zones, n } (scripts/photo-model/facts.py)
     this.descriptions = new Map(); // species code -> { text, url } from Wikipedia
+    this.inatTaxa = new Map();     // iNaturalist taxon id -> species code (scripts/photo-model/taxa.py)
   }
 
   async load() {
@@ -38,6 +40,7 @@ export class Catalog {
       await this.loadRarity(code);
       await this.loadOptional(`data/facts_${code}.json`, this.facts);
       await this.loadOptional(`data/descriptions_${code}.json`, this.descriptions);
+      await this.loadOptional(`data/inat_${code}.json`, this.inatTaxa);
     }
     return this;
   }
@@ -64,6 +67,7 @@ export class Catalog {
       const data = await resp.json();
       for (const [code, tier] of Object.entries(data.tiers ?? {})) this.rarity.set(code, tier);
       this.common.push(...(data.common ?? []).map((code) => this.byCode.get(code)).filter(Boolean));
+      (data.order ?? []).forEach((code, i) => { if (!this.rank.has(code)) this.rank.set(code, i); });
     } catch {
       // No rarity data — the app just doesn't show rarity.
     }
