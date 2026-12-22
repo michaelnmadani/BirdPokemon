@@ -5,8 +5,9 @@
 //   npm run e2e            (builds first)
 //   SCREENSHOTS=1 npm run e2e   also saves screenshots to web/test-results/
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -118,6 +119,13 @@ const step = async (name, fn) => {
 try {
   await step('Sign-in is required: no sign-up, wrong passwords and people not yet added are turned away', async () => {
     await page.goto(base);
+    // The splash plays over the first screen, then clears away; a reload in the same session skips it.
+    await page.locator('#splash').waitFor();
+    await page.locator('#splash').waitFor({ state: 'detached', timeout: 8000 });
+    assert.equal(await page.locator('.splash-half').count(), 0);
+    await page.reload();
+    await page.getByLabel('Email').waitFor();
+    assert.equal(await page.locator('#splash').count(), 0);
     await page.getByRole('heading', { name: 'Down Under Bird Collector' }).waitFor();
     assert.ok(await page.locator('#tabbar').isHidden(), 'nothing of the app shows before signing in');
     assert.equal(await page.getByText(/sign up|create an account|register/i).count(), 0);
@@ -187,6 +195,22 @@ try {
     assert.equal(await page.locator('.card').count(), 0);
   });
 
+  await step('Going back from a bird returns to the same place in the grid', async () => {
+    await goGrid();
+    await page.evaluate(() => window.scrollTo(0, 3000));
+    await page.locator('.card').nth(60).click();
+    await page.locator('section.species-page h1').waitFor();
+    assert.equal(await page.evaluate(() => window.scrollY), 0, 'a bird opens at the top');
+    const place = await page.evaluate(() => window.dubc.scrolls.get([...window.dubc.scrolls.keys()].at(-1)));
+    assert.ok(place > 500, `was ${place}px down`);
+    await page.goBack();
+    await page.locator('h1', { hasText: 'Birds' }).waitFor();
+    await page.waitForFunction((y) => Math.abs(window.scrollY - y) < 3, place);
+    await go('Sightings');
+    await go('Birds');
+    assert.equal(await page.evaluate(() => window.scrollY), 0, 'the tab itself starts at the top');
+  });
+
   await step('Field guide search', async () => {
     await goGuide();
     await page.getByRole('searchbox').fill('kookaburra');
@@ -208,6 +232,19 @@ try {
     await page.locator('.species-row', { hasText: 'Crimson Rosella' }).waitFor();
     await goGuide();
     await page.getByRole('searchbox').fill('kookaburra');
+  });
+
+  await step('With reduced motion there is no splash animation, and a new bird goes straight to its card', async () => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.evaluate(async () => {
+      const { hatch } = await import('./js/views/hatch.js');
+      const species = window.dubc.catalog.get('emu1');
+      hatch(window.dubc, species, { speciesCode: 'emu1', speciesCommonName: 'Emu', hasPhoto: false }, { isNew: true, title: 'New species collected!', message: 'Emu' });
+    });
+    assert.equal(await page.locator('dialog.hatch').getAttribute('data-phase'), 'card');
+    assert.equal(await page.locator('.hatch-stage').count() + await page.locator('.feather').count(), 0);
+    await page.getByRole('button', { name: 'Nice!' }).click();
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
   });
 
   await step('Species detail shows taxonomy and photo credit slot', async () => {
@@ -292,7 +329,7 @@ try {
     await suggestion.locator('.species-row').click();
     await page.getByRole('heading', { name: 'Save sighting' }).waitFor();
     await page.getByText('Laughing Kookaburra').first().waitFor();
-    await page.getByRole('button', { name: /‹ Species/ }).click();
+    await page.getByRole('button', { name: 'Species', exact: true }).click();
     await page.getByRole('button', { name: 'Discard' }).click();
     await page.getByText('Spot a bird?').waitFor();
   });
@@ -311,8 +348,14 @@ try {
 
   await step('Save celebrates a new species', async () => {
     await page.getByRole('button', { name: 'Save sighting' }).click();
+    // The egg shakes in the nest, then hatches into the bird's card. "Nice!" can't be reached before that.
+    await page.locator('dialog.hatch[data-phase="shake"]').waitFor();
+    assert.ok(await page.locator('.hatch-result').evaluate((el) => el.inert));
+    await page.locator('dialog.hatch[data-phase="card"]').waitFor();
     await page.getByText('New species collected!').waitFor();
+    await page.locator('.bird-card').getByText('No. 120').waitFor();
     await page.getByText('Badge earned: First find').waitFor();
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Nice!');
     await page.getByRole('button', { name: 'Nice!' }).click();
     await page.getByText(/1 of 500 species collected in Australia/).waitFor();
   });
@@ -324,6 +367,9 @@ try {
     await page.getByText('-33.86880, 151.20930').waitFor();
     await page.getByText(/your location, ±12 m/).waitFor();
     await page.getByRole('button', { name: 'Save sighting' }).click();
+    // A tap skips the hatching.
+    await page.locator('dialog.hatch').click({ position: { x: 20, y: 20 } });
+    assert.equal(await page.locator('dialog.hatch').getAttribute('data-phase'), 'card');
     await page.getByRole('button', { name: 'Nice!' }).click();
   });
 
@@ -332,6 +378,11 @@ try {
     await page.getByText(/2 of 500 collected/).waitFor();
     await page.getByRole('tab', { name: 'Collected' }).click();
     assert.equal(await page.locator('.card.collected').count(), 2);
+    // Both colour in the first time the grid shows them, and only then.
+    assert.equal(await page.locator('.card.fresh').count(), 2);
+    await go('Sightings');
+    await goGrid();
+    assert.equal(await page.locator('.card.fresh').count(), 0);
     await go('Sightings');
     await page.getByRole('heading', { name: 'Sightings' }).waitFor();
     assert.equal(await page.locator('.rows .species-row').count(), 2);
@@ -789,6 +840,75 @@ try {
     }
     await page.getByRole('link', { name: 'Credits' }).click();
     await page.getByRole('heading', { name: 'Credits' }).waitFor();
+  });
+
+  await step('Installed copies update themselves, without interrupting a capture', async () => {
+    // A copy of the built app whose version can be changed while it's "installed".
+    const site = mkdtempSync(join(tmpdir(), 'birds-'));
+    const publish = (build, change = {}) => {
+      cpSync(resolve(root, 'dist'), site, { recursive: true, filter: (src) => !/[\\/]dist[\\/](models|view)([\\/]|$)/.test(src) });
+      for (const [file, edit] of Object.entries({
+        'index.html': (text) => text.replace(/data-build="[^"]*"/, `data-build="${build}"`),
+        'sw.js': (text) => text.replace(/const VERSION = '[^']*'/, `const VERSION = '${build}'`),
+        ...change,
+      })) writeFileSync(join(site, file), edit(readFileSync(join(site, file), 'utf8')));
+    };
+    // Before js/update.js: a plain cache name, no takeover, and a page that can't ask for one.
+    publish('v1', {
+      'sw.js': (text) => text.replace(/const VERSION = '[^']*'/, "const VERSION = 'v1'")
+        .replace("const LIVE = 'app-live-'", "const LIVE = 'app-'").replace(/if \(await replacingOldCopy.*/, ''),
+      'js/update.js': () => 'export const keepUpdated = () => {};',
+    });
+    const updatePort = port + 1000;
+    const updateBase = `http://127.0.0.1:${updatePort}/`;
+    const updateServer = spawn(process.execPath, [resolve(root, 'scripts/serve.mjs')], {
+      env: { ...process.env, PORT: String(updatePort), DIST: site },
+      stdio: ['ignore', 'pipe', 'inherit'],
+    });
+    await new Promise((ok) => updateServer.stdout.once('data', ok));
+    const phone = await browser.newContext(device);
+    try {
+      await supabase.attach(phone);
+      let app = await phone.newPage();
+      const onBuild = (build) => app.waitForFunction((b) => document.documentElement.dataset.build === b && window.dubc, build, { timeout: 15000 });
+      const reopen = async () => {
+        await app.close();
+        app = await phone.newPage();
+        await app.goto(updateBase);
+      };
+      await app.goto(updateBase);
+      await signIn(app, OWNER);
+      await onBuild('v1');
+      await app.waitForFunction(() => navigator.serviceWorker.ready.then(() => !!navigator.serviceWorker.controller));
+
+      // An older copy moves to the new version by itself, the first time it's opened.
+      publish('v2');
+      await reopen();
+      await onBuild('v2');
+      assert.equal(new URL(app.url()).search, '');
+      assert.deepEqual(await app.evaluate(() => caches.keys().then((keys) => keys.filter((k) => k.startsWith('app-')))), ['app-live-v2']);
+
+      // From then on: straight after opening…
+      publish('v3');
+      await reopen();
+      await onBuild('v3');
+
+      // …but never in the middle of a capture, where it asks instead.
+      await app.locator('#splash').waitFor({ state: 'detached' });
+      await app.locator('#tabbar').getByText('Capture').click();
+      publish('v4');
+      await app.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
+      await app.getByText('A new version is ready').waitFor();
+      assert.equal(await app.evaluate(() => document.documentElement.dataset.build), 'v3');
+      if (shots) await app.screenshot({ path: `${shots}/update-ready.png` });
+      await app.getByRole('button', { name: 'Update now' }).click();
+      await onBuild('v4');
+      assert.equal(await app.evaluate(() => !!window.dubc.store), true);
+    } finally {
+      await phone.close();
+      updateServer.kill();
+      rmSync(site, { recursive: true, force: true });
+    }
   });
 
   await step('Signing out returns to the sign-in screen', async () => {

@@ -3,7 +3,10 @@
 // The version and precache list below are stamped in by scripts/build.mjs.
 
 const VERSION = '__VERSION__';
-const APP_CACHE = `app-${VERSION}`;
+// Versions with js/update.js use the "app-live-" name; plain "app-" marks an older one.
+const LIVE = 'app-live-';
+const APP_CACHE = `${LIVE}${VERSION}`;
+const STARTED = Date.now();
 const PHOTO_CACHE = 'species-photos';
 const BIRDNET_CACHE = 'birdnet-v2.4'; // same name as js/soundid.js; also holds the photo model
 const PHOTO_MODEL_DIR = '__PHOTO_MODEL_DIR__'; // from js/photoid.js
@@ -11,11 +14,35 @@ const PRECACHE = __PRECACHE__;
 const PHOTO_HOSTS = ['inaturalist-open-data.s3.amazonaws.com', 'static.inaturalist.org'];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(APP_CACHE).then((cache) => cache.addAll(PRECACHE)));
+  event.waitUntil((async () => {
+    const cache = await caches.open(APP_CACHE);
+    // 'reload' skips the browser's own cache, which could still hold the last version's files.
+    await cache.addAll(PRECACHE.map((url) => new Request(url, { cache: 'reload' })));
+    // Copies from before js/update.js can't ask for the new version, so take
+    // over from them here. Only right after opening, when nothing is half-done:
+    // otherwise it waits, as it always did, until the app is next closed.
+    if (await replacingOldCopy() && Date.now() - STARTED < 20000 && !(await capturing())) await self.skipWaiting();
+  })());
 });
+
+// js/update.js asks for this when a reload won't interrupt anything.
+self.addEventListener('message', (event) => {
+  if (event.data === 'take-over') event.waitUntil(self.skipWaiting());
+});
+
+async function replacingOldCopy() {
+  return (await caches.keys()).some((key) => key.startsWith('app-') && !key.startsWith(LIVE));
+}
+
+const openWindows = () => self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+
+async function capturing() {
+  return (await openWindows()).some(({ url }) => /#\/(capture|listen)/.test(url));
+}
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
+    const fromOldCopy = await replacingOldCopy();
     for (const key of await caches.keys()) {
       if (key.startsWith('app-') && key !== APP_CACHE) await caches.delete(key);
     }
@@ -28,6 +55,13 @@ self.addEventListener('activate', (event) => {
       }
     }
     await self.clients.claim();
+    if (!fromOldCopy) return; // js/update.js reloads its own page
+    for (const client of await openWindows()) {
+      const url = new URL(client.url);
+      if (url.pathname !== new URL(self.registration.scope).pathname) continue; // e.g. the read-only page
+      url.searchParams.set('updated', VERSION); // same address with a #route wouldn't reload
+      client.navigate(url.href).catch(() => {}); // not allowed here: it opens new next time
+    }
   })());
 });
 

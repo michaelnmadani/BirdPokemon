@@ -1,12 +1,12 @@
 // Search field + filter button + filter sheet, shared by Collection and Field Guide.
 import { COLORS, SIZES, activeFilterCount, emptyCriteria, familyOptions } from '../model.js';
-import { h } from '../ui.js';
+import { h, icon } from '../ui.js';
 
 /**
  * Returns { node, update(count) }. `onChange` runs whenever search or
  * filters change; the caller re-renders its results.
  */
-export function filterBar(criteria, allSpecies, onChange, placeholder = 'Search species', view = null, metaExtra = null) {
+export function filterBar(criteria, allSpecies, onChange, placeholder = 'Search species', view = null, extraRow = null) {
   const count = h('span.muted.small');
   const badge = h('span.badge');
   const clear = h('button.link', { type: 'button', onclick: () => {
@@ -26,8 +26,8 @@ export function filterBar(criteria, allSpecies, onChange, placeholder = 'Search 
 
   // `view` (the collection's grouping and size controls) opens in the same sheet, above the filters.
   const label = view ? 'View & filter' : 'Filters';
-  const button = h('button.btn.small', { type: 'button', onclick: () => openSheet(criteria, allSpecies, () => { sync(); onChange(); }, label, view) },
-    label, badge);
+  const button = h('button.btn.filter-btn', { type: 'button', 'aria-label': label, onclick: () => openSheet(criteria, allSpecies, () => { sync(); onChange(); }, label, view) },
+    icon('sliders'), badge);
 
   function sync() {
     const n = activeFilterCount(criteria);
@@ -36,13 +36,15 @@ export function filterBar(criteria, allSpecies, onChange, placeholder = 'Search 
     clear.hidden = !n;
   }
   sync();
+  const meta = h('div.row.filter-meta', { 'aria-live': 'polite' }, count, h('span.spacer'), clear);
 
   return {
     node: h('div.filterbar',
       h('div.row.search-row', search, button),
-      h('div.row.filter-meta', count, h('span.spacer'), clear, metaExtra)),
+      extraRow, meta),
     update(n) {
       count.textContent = `${n} species`;
+      meta.hidden = !criteria.search.trim() && !activeFilterCount(criteria); // the tabs already say how many
     },
   };
 }

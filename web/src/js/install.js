@@ -2,7 +2,8 @@
 // why it matters: an installed app keeps its data, while a browser may clear a
 // website's saved data after a few weeks without a visit.
 import { ACCOUNTS_ON } from './account.js';
-import { h, icon } from './ui.js';
+import { galah, nest } from './motion.js';
+import { h } from './ui.js';
 
 let installEvent = null; // Chrome/Android's deferred install prompt
 window.addEventListener('beforeinstallprompt', (event) => {
@@ -37,7 +38,7 @@ export function installHelp() {
 const WELCOMED = 'welcomed';
 
 /** Shown once, to people starting with an empty collection. */
-export function maybeWelcome(app) {
+export function maybeWelcome(app, startedEmpty) {
   let seen = true;
   try {
     seen = localStorage.getItem(WELCOMED) === '1';
@@ -45,14 +46,15 @@ export function maybeWelcome(app) {
   } catch {
     return; // no storage: don't nag on every visit
   }
-  if (seen || app.store.sightings.length) return;
+  if (seen || !startedEmpty) return;
   const total = app.catalog.species(app.region).length;
   const help = installHelp();
   const dialog = h('dialog.sheet.confirm.welcome',
-    h('div.big-icon', icon('bird')),
+    h('div.scene', nest(galah())),
     h('h2', 'Welcome'),
     h('p', `Photograph birds, or record their calls, to collect all ${total} Australian species.`),
     h('ul.welcome-points',
+      h('li', 'Each new bird hatches from its own egg and lights up in your collection.'),
       h('li', 'It identifies birds on your phone and works without signal.'),
       h('li', ACCOUNTS_ON
         ? 'Sighting details are saved to your account; photos stay on this phone.'

@@ -34,6 +34,12 @@ export function progress(have, total) {
   return { reached: all.filter((m) => m.count <= have), next, toGo: next ? next.count - have : 0 };
 }
 
+/** The stretch being worked through: the last milestone reached (or 0) and the next one. */
+export function milestoneSpan(have, total) {
+  const { reached, next } = progress(have, total);
+  return { from: reached.at(-1)?.count ?? 0, to: next?.count ?? total };
+}
+
 /** The milestone reached by going from `before` to `after` species, if any. */
 export function unlocked(before, after, total) {
   return milestonesFor(total).filter((m) => m.count > before && m.count <= after).pop() ?? null;
@@ -69,18 +75,6 @@ export function birdOfTheDay(species, isCollected, rarity = new Map(), date = ne
     }
   }
   return null;
-}
-
-/** The most recently collected species, newest first: [{ code, sighting }]. */
-export function latestFinds(sightings, max = 6) {
-  // First sighting of each species = when it was collected.
-  const first = new Map();
-  for (const s of sightings) {
-    const seen = first.get(s.speciesCode);
-    if (!seen || s.capturedAt < seen.capturedAt) first.set(s.speciesCode, s);
-  }
-  return [...first.values()].sort((a, b) => (a.capturedAt < b.capturedAt ? 1 : -1)).slice(0, max)
-    .map((sighting) => ({ code: sighting.speciesCode, sighting }));
 }
 
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

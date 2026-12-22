@@ -63,6 +63,8 @@ label smoothing were tried and didn't beat the plain softmax layer.
 - **Field-guide photos changed after this run**: about 120 odd guide photos
   (a cygnet for Black Swan, a leucistic magpie, birds in the hand) were later
   replaced with the training photo this model scores highest for the species.
+  A later review by eye of all 497 replaced 291 more (distant, dark, cropped,
+  watermarked or wrong birds), again from the training photos.
   Those are no longer "never seen" photos, so re-running step 5 on today's guide
   will score higher than the table above; the table is the fair figure.
 

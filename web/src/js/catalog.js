@@ -9,6 +9,7 @@ export class Catalog {
     this.issues = [];
     this.groupDefinitions = [];
     this.groupCache = new Map();
+    this.numbers = new Map(); // region -> Map(code -> place in the list)
     this.art = new Map();          // species code -> painting (url + credits)
     this.pictureStyle = readStyle();
     this.rarity = new Map();       // species code -> 1 (common) … 4 (very rare)
@@ -117,6 +118,13 @@ export class Catalog {
 
   get(code) {
     return this.byCode.get(code) ?? null;
+  }
+
+  /** "No. 012": a species' place in the region's field-guide order. */
+  number(region, code) {
+    if (!this.numbers.has(region)) this.numbers.set(region, new Map(this.species(region).map((s, i) => [s.ebirdCode, i + 1])));
+    const n = this.numbers.get(region).get(code);
+    return n ? `No. ${String(n).padStart(3, '0')}` : '';
   }
 
   /** { groups, byCode } for a region, computed once. */
