@@ -2,7 +2,10 @@ import { REGIONS, emptyCriteria, matches } from '../model.js';
 import { ACCOUNTS_ON } from '../account.js';
 import { backupDue, saveBackup, snoozeReminder, unsaved } from '../backup.js';
 import { READ_ONLY } from '../mode.js';
-import { latestFinds, progress } from '../rewards.js';
+import { RARITY, milestoneSpan, progress } from '../rewards.js';
+import { eggSVG } from '../egg.js';
+import { galah, markup, motionOK } from '../motion.js';
+import { MILESTONE_COLORS } from './badges.js';
 import { groupsMatching } from '../groups.js';
 import { GRID_SIZES, GROUPINGS, LAYOUTS, SORTS, sections, sortSpecies } from '../sections.js';
 import { h, icon, sightingPicture, speciesImage } from '../ui.js';
@@ -46,6 +49,8 @@ export function collectionView(app, options = {}) {
   // "#/guide" (old links, "Field guide entry" back buttons) opens the list.
   if (options.layout && state.layout !== options.layout) state.layout = options.layout;
   const { store } = app;
+  const fresh = new Set(app.fresh); // just collected: these colour in as the grid appears
+  app.fresh.clear();
   const species = app.catalog.species(app.region);
   const { groups: allGroups } = app.catalog.groupsFor(app.region);
   const have = species.filter((s) => store.isCollected(s.ebirdCode)).length;
@@ -62,7 +67,7 @@ export function collectionView(app, options = {}) {
         segmented.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-selected', String(SHOW[i].id === opt.id)));
         renderGrid();
       },
-    }, opt.label)));
+    }, opt.label, ' ', h('span.count', { 'aria-hidden': 'true' }, { all: species.length, collected: have, missing: species.length - have }[opt.id]))));
 
   const groupSelect = h('select', { 'aria-label': 'Group by' },
     GROUPINGS.map((g) => h('option', { value: g.id, selected: g.id === state.groupBy }, g.label)));
@@ -94,21 +99,21 @@ export function collectionView(app, options = {}) {
   // Pictures (the collection grid) or a list with each bird's details (the field guide).
   const layoutPicker = h('div.size-picker.layout-picker', { role: 'radiogroup', 'aria-label': 'Show as' }, LAYOUTS.map((o) =>
     h('button', {
-      type: 'button', role: 'radio', 'aria-checked': String(state.layout === o.id),
+      type: 'button', role: 'radio', 'aria-checked': String(state.layout === o.id), 'aria-label': o.label,
       onclick: () => {
         state.layout = o.id;
         writePref('collection.layout', o.id);
         layoutPicker.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-checked', String(LAYOUTS[i].id === o.id)));
         renderGrid();
       },
-    }, o.label)));
+    }, icon(o.id === 'list' ? 'list' : 'grid'))));
 
   // Order, grouping and picture size sit in the filter sheet, so the birds start higher up the screen.
   const bar = filterBar(state.criteria, species, renderGrid, 'Search birds', [
     h('label.group-by', h('span', 'Order'), h('span.spacer'), sortSelect),
     h('label.group-by', h('span', 'Group by'), h('span.spacer'), groupSelect),
     h('div.group-by', h('span', 'Picture size'), h('span.spacer'), sizePicker),
-  ], layoutPicker);
+  ], h('div.row.show-row', segmented, layoutPicker));
 
   // Bird groups: chips above the list, and any group matching the search.
   const chips = h('div.group-chips', { role: 'list', 'aria-label': 'Bird groups' },
@@ -141,7 +146,7 @@ export function collectionView(app, options = {}) {
       section.title ? sectionHeader(section, store) : null,
       list
         ? h('ul.rows', section.species.map((s) => h('li', speciesRow(app, s, `#/species/${encodeURIComponent(s.ebirdCode)}`))))
-        : h('div.grid', section.species.map((s) => card(app, s))),
+        : h('div.grid', section.species.map((s) => card(app, s, fresh.has(s.ebirdCode)))),
     ]).flat().filter(Boolean));
     empty.textContent = entries.length ? '' : (state.show === 'collected'
       ? (READ_ONLY ? 'Nothing collected yet.' : 'Nothing collected yet — head to Capture and photograph your first bird.')
@@ -149,26 +154,21 @@ export function collectionView(app, options = {}) {
   }
   renderGrid();
 
-  return h('section.view',
-    h('header.top',
-      h('h1', 'Birds'),
-      READ_ONLY
-        ? h('a.iconbtn', { href: '#/credits', 'aria-label': 'Credits' }, icon('info'))
-        : h('a.iconbtn', { href: '#/settings', 'aria-label': 'Settings' }, icon('gear')),
+  return h('section.view.birds',
+    h('div.scene',
+      h('header.top',
+        h('h1', 'Birds'),
+        READ_ONLY
+          ? h('a.iconbtn', { href: '#/credits', 'aria-label': 'Credits' }, icon('info'))
+          : h('a.iconbtn', { href: '#/settings', 'aria-label': 'Settings' }, icon('gear')),
+      ),
+      h('p.tally', h('strong', String(have)), ` of ${species.length} collected`),
+      perch(app, have, species.length),
     ),
     READ_ONLY ? h('p.muted.small.showcase-note', 'A read-only look at a Down Under Bird Collector collection'
       + (store.exportedAt ? `, updated ${new Date(store.exportedAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })}.` : '.')) : null,
-    h('div.progress-card',
-      h('div.row',
-        h('strong', `${region.flag} ${have} of ${species.length} collected`),
-        h('span.spacer'),
-        h('span.muted.small', have === species.length ? 'Complete!' : `${species.length - have} to find`)),
-      h('progress', { max: Math.max(species.length, 1), value: have }),
-      milestoneLine(have, species.length),
-    ),
     backupReminder(app),
-    finds(app, species, have),
-    segmented,
+    firstFinds(app, species, have),
     bar.node,
     chips,
     matchingGroups,
@@ -193,33 +193,43 @@ function backupReminder(app) {
   return card;
 }
 
-/** "3 more for Backyard birder" with a link to the badges page. */
-function milestoneLine(have, total) {
+/**
+ * The way to the next badge, drawn as a branch: the galah walks along it as
+ * birds are collected, towards the egg of the next badge.
+ */
+function perch(app, have, total) {
   const { next, toGo } = progress(have, total);
+  const { from, to } = milestoneSpan(have, total);
+  const share = next ? (have - from) / (to - from) : 1;
+  const bird = galah();
+  const place = (x) => bird.style.setProperty('--at', String(x));
+  const memory = app.viewState('perch', () => ({ have: null, share: 0 }));
+  if (motionOK() && memory.have !== null && memory.have !== have) {
+    // Walk over from where it was (or hop back to the start for a new badge).
+    place(have > memory.have && share < memory.share ? 0 : memory.share);
+    bird.classList.add('walk');
+    requestAnimationFrame(() => requestAnimationFrame(() => place(share)));
+  } else {
+    place(share);
+  }
+  Object.assign(memory, { have, share });
+  const leaves = Array.from({ length: 9 }, (_, i) => h(`i${(i + 1) / 10 <= share ? '.grown' : ''}`, { style: { left: `${(i + 1) * 10}%` } }));
   return h('a.milestone', { href: '#/badges' },
-    h('span', next ? `${toGo} more for “${next.name}”` : 'Every species collected!'),
-    h('span.muted.small', 'Badges ›'));
+    h('div.perch', { 'aria-hidden': 'true' }, h('div.perch-branch', leaves), bird,
+      next ? markup('span.egg-wrap.perch-egg', eggSVG(next.name, MILESTONE_COLORS[next.name])) : null),
+    h('span.milestone-text', next ? `${toGo} more for “${next.name}”` : 'Every species collected!', h('span', { 'aria-hidden': 'true' }, ' ›')));
 }
 
-/**
- * A strip above the grid: your latest finds, or — while the collection is
- * nearly empty — common birds to start with, in colour.
- */
-function finds(app, species, have) {
-  const tile = (s, picture, note) => h('a.find', { href: `#/species/${encodeURIComponent(s.ebirdCode)}` },
-    picture, h('span.name', s.commonName), note ? h('span.muted.small', note) : null);
-  if (have >= 3) {
-    const latest = latestFinds(app.store.sightings).map(({ code, sighting }) => ({ s: app.catalog.get(code), sighting })).filter((x) => x.s);
-    return h('div.finds', h('h2', 'Latest finds'),
-      h('div.find-strip', latest.map(({ s, sighting }) => tile(s, sightingPicture(app, sighting, 'thumb', 'find-img')))));
-  }
-  if (READ_ONLY) return null;
+/** While the collection is nearly empty: common birds to start with, in colour. */
+function firstFinds(app, species, have) {
+  if (have >= 3 || READ_ONLY) return null;
   const inRegion = new Set(species.map((s) => s.ebirdCode));
   const starters = app.catalog.common.filter((s) => inRegion.has(s.ebirdCode) && !app.store.isCollected(s.ebirdCode)).slice(0, 8);
   if (!starters.length) return null;
   return h('div.finds', h('h2', 'Good first finds'),
-    h('p.muted.small', 'Birds turn from grey to colour as you collect them. These are the ones people spot most often.'),
-    h('div.find-strip', starters.map((s) => tile(s, speciesImage(app.catalog.picture(s), s.commonName, 'find-img')))));
+    h('p.muted.small', 'Birds light up in colour as you collect them. These are the ones people spot most often.'),
+    h('div.find-strip', starters.map((s) => h('a.find', { href: `#/species/${encodeURIComponent(s.ebirdCode)}` },
+      speciesImage(app.catalog.picture(s), s.commonName, 'find-img'), h('span.name', s.commonName)))));
 }
 
 function sectionHeader(section, store) {
@@ -230,17 +240,22 @@ function sectionHeader(section, store) {
     h('span.muted.small', `${have} / ${section.species.length}`));
 }
 
-function card(app, species) {
+function card(app, species, fresh) {
   const collected = app.store.isCollected(species.ebirdCode);
   const latest = app.store.latest.get(species.ebirdCode);
+  const tier = app.catalog.rarity.get(species.ebirdCode);
   const image = collected && latest
     ? sightingPicture(app, latest, 'thumb', 'card-img')
     : speciesImage(app.catalog.picture(species), species.commonName, 'card-img');
-  return h(`a.card${collected ? '.collected' : '.hidden'}`, {
+  const rarity = tier ? RARITY[tier].label.toLowerCase() : null;
+  return h(`a.card${collected ? '.collected' : '.hidden'}${tier ? `.tier-${tier}` : ''}${fresh ? '.fresh' : ''}`, {
     href: `#/species/${encodeURIComponent(species.ebirdCode)}`,
-    'aria-label': `${species.commonName}, ${collected ? 'collected' : 'not collected yet'}`,
+    'aria-label': [species.commonName, rarity, collected ? 'collected' : 'not collected yet'].filter(Boolean).join(', '),
   },
   image,
   collected ? h('span.seal', { 'aria-hidden': 'true' }, '✓') : null,
-  h('span.name', species.commonName));
+  h('span.name', species.commonName),
+  h('span.card-foot', { 'aria-hidden': 'true' },
+    h('span', app.catalog.number(app.region, species.ebirdCode).replace('No. ', '')),
+    tier ? h('span.pips', Array.from({ length: tier }, () => h('i'))) : null));
 }

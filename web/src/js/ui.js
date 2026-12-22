@@ -111,7 +111,7 @@ export function backButton(app, fallback, label = 'Back') {
   return h('button.back', {
     type: 'button',
     onclick: () => (history.length > 1 ? history.back() : app.navigate(fallback)),
-  }, `‹ ${label}`);
+  }, icon('back'), h('span', label));
 }
 
 /** A line icon from icons/sprite.svg (the same set as the tab bar). */

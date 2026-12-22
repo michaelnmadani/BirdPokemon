@@ -51,13 +51,13 @@ export function nearbyView(app) {
       }
       layers.clearLayers();
       const here = [state.center.lat, state.center.lon];
-      L.circle(here, { radius: RADIUS_KM * 1000, color: '#1f5a46', weight: 2, fillOpacity: 0.06 }).addTo(layers);
+      L.circle(here, { radius: RADIUS_KM * 1000, color: '#c22d5b', weight: 2, fillOpacity: 0.06 }).addTo(layers);
       L.circleMarker(here, { radius: 7, color: '#fff', weight: 2, fillColor: '#2f6fd6', fillOpacity: 1 })
         .bindTooltip('You are here').addTo(layers);
       const all = entries(app, state);
       for (const e of all) {
         if (e.report?.lat != null) {
-          L.circleMarker([e.report.lat, e.report.lng], { radius: 5, color: '#c8662b', weight: 1, fillOpacity: 0.8 })
+          L.circleMarker([e.report.lat, e.report.lng], { radius: 5, color: '#8646cf', weight: 1, fillOpacity: 0.8 })
             .bindPopup(`<strong>${escapeHtml(e.name)}</strong><br>${escapeHtml(e.report.locName ?? '')}`).addTo(layers);
         }
       }
@@ -186,7 +186,7 @@ function content(app, state, render, locate) {
   return [
     h('div.progress-card',
       h('strong', `${all.length} species spotted within ${RADIUS_KM} km`),
-      h('span.muted.small', `${missing.length} you haven’t collected yet`),
+      h('span.muted.small', missing.length ? `${missing.length} you haven’t collected yet` : all.length ? 'You’ve collected them all' : 'Nothing reported yet'),
     ),
     othersNotice(state),
     segmented,
@@ -227,7 +227,7 @@ function nearbyRow(app, e) {
     h('div.row-img', speciesImage(app.catalog.picture(e.species), e.name, 'thumb'),
       collected ? h('span.seal.small', { 'aria-hidden': 'true' }, '✓') : null),
     h('div.row-text',
-      h('strong', e.name),
+      h('span.title-line', h('strong', e.name), !collected && e.species ? h('span.pill.first-find', 'New for you') : null),
       h('em.muted.small', e.sciName ?? ''),
       details.map((d) => h('span.meta', d)),
       !e.species ? h('span.meta', 'Not in the field guide yet') : null,

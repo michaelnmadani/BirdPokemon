@@ -1,7 +1,8 @@
 import { READ_ONLY } from '../mode.js';
 import { MONTHS, RARITY, bestMonths } from '../rewards.js';
 import { COLORS, artCredit, callCredit, colourName, photoCredit, sizeInfo } from '../model.js';
-import { backButton, colorDot, formatDate, h, sightingPicture, speciesImage } from '../ui.js';
+import { backButton, colorDot, formatDate, h, icon, sightingPicture, speciesImage } from '../ui.js';
+import { speciesEgg } from '../motion.js';
 import { beginSpeciesSighting } from './capture.js';
 import { sightingRow } from './sightings.js';
 
@@ -9,10 +10,11 @@ import { sightingRow } from './sightings.js';
 function callPlayer(species) {
   if (!species.callURL) return null;
   const audio = h('audio', { src: species.callURL, preload: 'none' });
-  const button = h('button.btn.call', { type: 'button', 'aria-label': `Hear the call of the ${species.commonName}` }, '▶ Hear its call');
+  const text = h('span', 'Hear its call');
+  const button = h('button.btn.wide.call', { type: 'button', 'aria-label': `Hear the call of the ${species.commonName}` }, icon('speaker'), text);
   const status = h('span.muted.small');
   const setPlaying = (playing) => {
-    button.textContent = playing ? '❚❚ Pause' : '▶ Hear its call';
+    text.textContent = playing ? 'Pause' : 'Hear its call';
     button.setAttribute('aria-pressed', String(playing));
   };
   button.addEventListener('click', () => {
@@ -111,29 +113,32 @@ function lookAlikes(app, species) {
 export function speciesView(app, code) {
   const species = app.catalog.get(code);
   if (!species) {
-    return h('section.view', h('header.top', h('a.back', { href: '#/collection' }, '‹ Birds')), h('p.empty', 'Species not found.'));
+    return h('section.view', h('header.top', h('a.back', { href: '#/collection' }, icon('back'), h('span', 'Birds'))), h('p.empty', 'Species not found.'));
   }
   const collected = app.store.isCollected(code);
   const mine = app.store.ofSpecies(code);
   const size = sizeInfo(species.sizeCategory);
   const rarity = RARITY[app.catalog.rarity.get(code)];
 
-  return h('section.view.detail',
+  return h('section.view.detail.species-page',
     h('header.top', backButton(app, 'collection')),
     heroPicture(app, species, mine),
-    h('h1', species.commonName),
-    h('p.sci', species.scientificName),
-    h('div.pills',
-      collected ? h('span.pill.accent', '✓ Collected') : h('span.pill', 'Not collected yet'),
-      h('span.pill', `${size.label} · ${size.length}`),
-      rarity ? h(`span.pill.rarity-${app.catalog.rarity.get(code)}`, { title: rarity.note }, rarity.label) : null,
-    ),
-    species.primaryColors.length
-      ? h('p.colors', h('span.muted.small', 'Colours'), species.primaryColors.map((c) => h('span.color-name', colorDot(COLORS[c], c, 14), colourName(c))))
-      : null,
-    callPlayer(species),
-    READ_ONLY ? null : h('button.btn.wide.log-sighting', { type: 'button', onclick: () => beginSpeciesSighting(app, species) },
+    h('div.species-title',
+      h('span.muted.small.species-no', app.catalog.number(app.region, code)),
+      h('h1', species.commonName),
+      h('p.sci', species.scientificName),
+      h('div.pills',
+        collected ? h('span.pill.accent', '✓ Collected') : h('span.pill', 'Not collected yet'),
+        rarity ? h(`span.pill.rarity-${app.catalog.rarity.get(code)}`, { title: rarity.note }, rarity.label) : null)),
+    READ_ONLY ? null : h('button.btn.primary.wide.log-sighting', { type: 'button', onclick: () => beginSpeciesSighting(app, species) },
       collected ? 'Log another sighting' : 'I saw this bird — log it'),
+    callPlayer(species),
+    h('dl.stats',
+      h('div', h('dt', 'Size'), h('dd', size.label, h('span.muted.small', size.length))),
+      species.primaryColors.length ? h('div', h('dt', 'Colours'), h('dd.stat-colors',
+        h('span', species.primaryColors.map((c) => colorDot(COLORS[c], c, 20))),
+        h('span.muted.small', species.primaryColors.map(colourName).join(', ')))) : null,
+      h('div', h('dt', 'Collector egg'), h('dd', speciesEgg(species)))),
     // Your own sightings come before the reference material.
     mine.length ? h('h2', READ_ONLY ? 'Sightings' : 'Your sightings') : null,
     mine.length ? h('ul.rows', mine.map((s) => h('li', sightingRow(app, s, { titled: 'date' })))) : null,

@@ -6,6 +6,8 @@ import { ACCOUNTS_ON, account } from './account.js';
 import { sync } from './sync.js';
 import { leaveNotice, signInFirst } from './views/login.js';
 import { peopleView } from './views/people.js';
+import { clearSplash } from './splash.js';
+import { motionOK } from './motion.js';
 import { h, toast } from './ui.js';
 import { collectionView } from './views/collection.js';
 import { speciesView } from './views/species.js';
@@ -36,7 +38,7 @@ const ROUTES = {
   collection: collectionView,
   // The field guide is now the Birds list: old links land there.
   guide: (app) => {
-    history.replaceState(null, '', '#/collection');
+    history.replaceState(history.state, '', '#/collection');
     return collectionView(app, { layout: 'list' });
   },
   species: speciesView,
@@ -83,6 +85,17 @@ class App {
     const saved = readPref('region', 'AU');
     this.region = catalog.regions.includes(saved) ? saved : (catalog.regions[0] ?? 'AU');
     this.cleanup = null;
+    this.shown = '';        // the address on screen, to tell a new screen from a redraw
+    this.fresh = new Set(); // species just collected, to colour in next time the grid shows
+    this.scrolls = new Map(); // history entry -> how far down it was, so Back returns to the same bird
+    this.entry = this.#entryKey();
+    this.scrollTo = 0;
+    history.scrollRestoration = 'manual';
+    this.tapped = null;     // the picture last tapped, which grows into the species page's
+    this.main.addEventListener('click', (e) => {
+      const link = e.target.closest?.('a[href^="#/species/"]');
+      this.tapped = link?.querySelector('.card-img, .thumb, .find-img, .today-img') ?? null;
+    });
   }
 
   /** Per-screen state that survives navigation (filters, search, capture progress). */
@@ -107,25 +120,60 @@ class App {
     return allowed ? { name, params } : { name: 'collection', params: [] };
   }
 
-  render() {
+  /** An id for the current history entry; a new one (null) means it was just opened, not gone back to. */
+  #entryKey() {
+    if (!history.state?.key) history.replaceState({ key: crypto.randomUUID() }, '');
+    return history.state.key;
+  }
+
+  /** Moving to another screen: a tapped bird's picture grows into its page where the browser can do that. */
+  go() {
+    this.scrolls.set(this.entry, window.scrollY);
+    this.entry = this.#entryKey();
+    this.scrollTo = this.scrolls.get(this.entry) ?? 0;
+    const picture = this.route().name === 'species' ? this.tapped : null;
+    this.tapped = null;
+    if (!picture?.isConnected || !document.startViewTransition || !motionOK()) {
+      this.render();
+      return;
+    }
+    picture.style.viewTransitionName = 'bird';
+    const transition = document.startViewTransition(() => {
+      picture.style.viewTransitionName = '';
+      this.render({ quiet: true });
+      const hero = this.main.querySelector('.hero');
+      if (hero) hero.style.viewTransitionName = 'bird';
+    });
+    transition.ready.catch(() => {}); // skipped (e.g. tapped away mid-way): the page is still shown
+    transition.finished.catch(() => {}).finally(() => {
+      const hero = this.main.querySelector('.hero');
+      if (hero) hero.style.viewTransitionName = '';
+    });
+  }
+
+  render({ quiet = false } = {}) {
     const { name, params } = this.route();
     this.cleanup?.();
     this.cleanup = null;
     const result = ROUTES[name](this, ...params);
     const node = result instanceof Node ? result : result.node;
     this.cleanup = result.cleanup ?? null;
+    const isNew = this.shown !== location.hash;
+    this.shown = location.hash;
+    if (isNew && !quiet) node.classList.add('enter');
     this.main.replaceChildren(node);
-    this.renderTabs(TAB_FOR[name] ?? name);
+    this.renderTabs(TAB_FOR[name] ?? name, isNew);
     const heading = node.querySelector('h1');
     document.title = heading ? `${heading.textContent} · Down Under Bird Collector` : 'Down Under Bird Collector';
-    if (!this.keepScroll) window.scrollTo(0, 0);
+    if (!this.keepScroll) window.scrollTo(0, this.scrollTo);
+    this.scrollTo = 0;
     this.keepScroll = false;
   }
 
-  renderTabs(active) {
+  renderTabs(active, isNew = false) {
     // Static markup (labels are constants), so a template string is safe here.
     this.tabbar.innerHTML = (READ_ONLY ? SHOWCASE_TABS : TABS).map((tab) => {
-      const classes = ['tab', tab.route === active ? 'active' : '', tab.route === 'capture' ? 'capture' : ''].join(' ').trim();
+      const classes = ['tab', tab.route === active ? 'active' : '', tab.route === active && isNew ? 'pop' : '', tab.route === 'capture' ? 'capture' : ''].filter(Boolean).join(' ');
       const current = tab.route === active ? ' aria-current="page"' : '';
       return `<a class="${classes}" href="#/${tab.route}"${current}>`
         + `<svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#${tab.icon}"/></svg>`
@@ -140,13 +188,15 @@ async function boot() {
     const catalog = await new Catalog().load();
     // With accounts on, nothing opens until someone has signed in (once per device: the session is kept).
     if (ACCOUNTS_ON && !account.signedIn) {
-      await signInFirst(document.getElementById('view'), document.getElementById('tabbar'));
+      const signedIn = signInFirst(document.getElementById('view'), document.getElementById('tabbar'));
+      clearSplash();
+      await signedIn;
     }
     const store = await (READ_ONLY
       ? new ShowcaseStore()
       : new SightingStore(account.databaseName(DB_NAME), { keepTombstones: ACCOUNTS_ON })).open();
     const app = new App(catalog, store);
-    window.addEventListener('hashchange', () => app.render());
+    window.addEventListener('hashchange', () => app.go());
     store.addEventListener('change', () => {
       // The capture flow manages its own updates; everything else re-renders.
       if (app.route().name !== 'capture') {
@@ -154,11 +204,13 @@ async function boot() {
         app.render();
       }
     });
-    if (!location.hash) history.replaceState(null, '', '#/collection');
+    if (!location.hash) history.replaceState(history.state, '', '#/collection');
     app.render();
     status?.remove();
     window.dubc = app; // handy for debugging in the console
-    if (!READ_ONLY) maybeWelcome(app);
+    // Judged now: by the time the splash clears, sync may have filled a new phone's collection.
+    const startedEmpty = !store.sightings.length;
+    clearSplash().then(() => { if (!READ_ONLY) maybeWelcome(app, startedEmpty); });
     if (ACCOUNTS_ON) {
       sync.start(store);
       // Signed out elsewhere, password changed, or removed by the admin: back to the sign-in screen.
@@ -170,6 +222,7 @@ async function boot() {
     }
   } catch (err) {
     console.error(err);
+    clearSplash({ now: true });
     if (status) status.textContent = `Couldn't start: ${err.message}`;
   }
 

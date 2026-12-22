@@ -6,7 +6,10 @@ import { identifyPhoto } from '../photoid.js';
 import { processPhoto } from '../images.js';
 import { REGIONS, emptyCriteria, matches } from '../model.js';
 import { RARITY, birdOfTheDay, unlocked } from '../rewards.js';
+import { ACCOUNTS_ON } from '../account.js';
+import { galah, speciesEgg } from '../motion.js';
 import { formatCoord, formatDate, h, icon, speciesImage, toast } from '../ui.js';
+import { hatch } from './hatch.js';
 import { speciesRow } from './guide.js';
 
 
@@ -123,23 +126,23 @@ function startStep(app, state, rerender) {
   };
 
   return [
-    h('header.top', h('h1', 'Capture')),
-    h('div.hero-cta',
-      h('h2', 'Spot a bird?'),
-      h('p.muted', 'Photograph it or listen for its call to add it to your collection.'),
-      // Photo and sound are equal ways in.
-      h('div.choices',
-        h('label.choice', { for: 'camera-input' },
-          h('span.big-icon', icon('camera')), h('strong', 'Take a photo'), h('span.muted.small', 'Identify it from a picture')),
-        h('a.choice', { href: '#/listen' },
-          h('span.big-icon', icon('mic')), h('strong', 'Identify by sound'), h('span.muted.small', 'Listen for its call'))),
-      cameraInput,
-      h('div.pair',
-        h('label.btn', { for: 'library-input' }, 'Choose from photos'),
-        h('button.btn', { type: 'button', onclick: withoutPhoto }, 'Log without a photo')),
-      libraryInput,
-      h('p.muted.small', `${have} of ${species.length} species collected${REGIONS[app.region] ? ` in ${REGIONS[app.region].name}` : ''}`),
-    ),
+    h('div.scene.capture-scene',
+      h('header.top', h('h1', 'Capture')),
+      h('div.capture-lead',
+        h('div', h('h2', 'Spot a bird?'),
+          h('p', `${have} of ${species.length} species collected${REGIONS[app.region] ? ` in ${REGIONS[app.region].name}` : ''}`)),
+        galah())),
+    // Photo and sound are equal ways in.
+    h('div.choices',
+      h('label.choice.photo', { for: 'camera-input' },
+        h('span.choice-icon.viewfinder', icon('camera')), h('strong', 'Take a photo'), h('span.small', 'Identify it from a picture')),
+      h('a.choice.sound', { href: '#/listen' },
+        h('span.choice-icon.ripples', icon('mic')), h('strong', 'Identify by sound'), h('span.small', 'Listen for its call'))),
+    cameraInput,
+    h('div.pair',
+      h('label.btn', { for: 'library-input' }, 'Choose from photos'),
+      h('button.btn', { type: 'button', onclick: withoutPhoto }, 'Log without a photo')),
+    libraryInput,
     todaysBird(app, species),
   ];
 }
@@ -152,10 +155,10 @@ function todaysBird(app, species) {
   return h('a.today', { href: `#/species/${encodeURIComponent(bird.ebirdCode)}` },
     speciesImage(app.catalog.picture(bird), bird.commonName, 'today-img'),
     h('span.today-text',
-      h('span.muted.small', 'Bird to find today'),
+      h('span.small', 'Bird to find today'),
       h('strong', bird.commonName),
-      h('span.muted.small', [bird.familyDisplayName, rarity?.label].filter(Boolean).join(' · '))),
-    h('span.muted', { 'aria-hidden': 'true' }, '›'));
+      h('span.small', [bird.familyDisplayName, rarity?.label].filter(Boolean).join(' · '))),
+    speciesEgg(bird));
 }
 
 // ── Step 2: which species? ──────────────────────────────────────────────────
@@ -284,7 +287,8 @@ function pickStep(app, state, rerender) {
       h('button.back', { type: 'button', onclick: () => { reset(app, state); rerender(); } }, 'Discard'),
       h('h1', 'Which bird?')),
     ...(state.cropping ? [cropper(state, rerender)] : [
-      state.previewURL ? h('img.preview.compact', { src: state.previewURL, alt: 'Your photo' }) : null,
+      state.previewURL ? h(`div.scan${state.photoID?.status === 'loading' ? '.scanning' : ''}`,
+        h('img.preview.compact', { src: state.previewURL, alt: 'Your photo' })) : null,
       state.previewURL ? h('p.crop-link', h('button.link', { type: 'button', onclick: () => { state.cropping = true; rerender(); } },
         state.crop ? 'Choose a different part of the photo' : 'Bird small in the photo? Zoom in on it')) : null,
       photoSuggestions(app, state, choose),
@@ -325,7 +329,7 @@ function confirmStep(app, state, rerender) {
     try {
       const photo = hasPhoto ? await processPhoto(state.file) : null;
       const loc = state.location.status === 'found' ? state.location : null;
-      await app.store.add({
+      const sighting = await app.store.add({
         species: s,
         photo,
         capturedAt: state.takenAt ?? takenAt,
@@ -343,15 +347,10 @@ function confirmStep(app, state, rerender) {
       const have = app.catalog.species(app.region).filter((x) => app.store.isCollected(x.ebirdCode)).length;
       reset(app, state);
       const badge = isNew ? unlocked(have - 1, have, total) : null;
-      const rarity = isNew ? app.catalog.rarity.get(s.ebirdCode) : null;
-      celebrate(isNew
-        ? {
-          title: 'New species collected!',
-          message: `${s.commonName} is now in your collection — ${have} of ${total}.`,
-          extra: [badge ? `Badge earned: ${badge.name}` : null, rarity >= 3 ? `${RARITY[rarity].label} bird — ${RARITY[rarity].note.toLowerCase()}.` : null]
-            .filter(Boolean).join(' · ') || null,
-        }
-        : { title: 'Sighting saved', message: `Another ${s.commonName} for your log.` });
+      if (isNew) app.fresh.add(s.ebirdCode);
+      hatch(app, s, sighting, isNew
+        ? { isNew, badge, title: 'New species collected!', message: `${s.commonName} is now in your collection — ${have} of ${total}.` }
+        : { isNew, title: 'Sighting saved', message: `Another ${s.commonName} for your log.` });
       rerender();
     } catch (err) {
       state.saving = false;
@@ -363,24 +362,28 @@ function confirmStep(app, state, rerender) {
   return [
     h('header.top',
       state.source === 'sound'
-        ? h('a.back', { href: '#/listen' }, '‹ Sounds')
+        ? h('a.back', { href: '#/listen' }, icon('back'), h('span', 'Sounds'))
         : state.fromSpecies
-          ? h('button.back', { type: 'button', onclick: () => history.back() }, '‹ Back')
-          : h('button.back', { type: 'button', onclick: () => { state.step = 'pick'; rerender(); } }, '‹ Species'),
+          ? h('button.back', { type: 'button', onclick: () => history.back() }, icon('back'), h('span', 'Back'))
+          : h('button.back', { type: 'button', onclick: () => { state.step = 'pick'; rerender(); } }, icon('back'), h('span', 'Species')),
       h('h1', 'Save sighting')),
     hasPhoto
       ? h('img.preview', { src: state.previewURL, alt: 'Your photo' })
       : speciesImage(app.catalog.picture(s), s.commonName, 'preview-species'),
     h('div.form',
-      h('div.field', h('span.label', 'Species'),
-        h('strong', s.commonName), h('em.muted.small', s.scientificName),
-        h(`span.pill${isNew ? '.accent' : ''}`, isNew ? 'New for your collection!' : 'Already in your collection')),
+      h('div.field.species-field',
+        h('div', h('span.label', 'Species'),
+          h('strong', s.commonName), h('em.muted.small', s.scientificName),
+          h(`span.pill${isNew ? '.accent' : ''}`, isNew ? 'New for your collection!' : 'Already in your collection')),
+        isNew ? speciesEgg(s) : null),
       h('label.field', h('span.label', 'When'), when),
       hasPhoto ? null : h('p.muted.small', state.source === 'sound'
         ? `Identified by sound with BirdNET (${Math.round((state.soundConfidence ?? 0) * 100)}% confidence).`
         : 'Logged without a photo — the field guide picture stands in for it.'),
       h('div.field', h('span.label', 'Where'), locationBlock(state, rerender),
-        h('span.muted.small', 'Locations are only stored with your sightings, in this browser.')),
+        h('span.muted.small', ACCOUNTS_ON
+          ? 'Saved with this sighting in your account. Other people in the app can’t see it.'
+          : 'Locations are only stored with your sightings, in this browser.')),
       h('label.field', h('span.label', 'Notes'), notes),
     ),
     // Stays above the tab bar while the form scrolls.
@@ -441,16 +444,3 @@ function locate(state, rerender) {
     { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
   );
 }
-
-function celebrate({ title, message, extra = null }) {
-  const dialog = h('dialog.sheet.confirm.celebrate',
-    h('div.big-icon', icon('star')),
-    h('h2', title),
-    h('p', message),
-    extra ? h('p.badge-earned', extra) : null,
-    h('div.row.end', h('button.btn.primary', { type: 'button', onclick: () => dialog.close() }, 'Nice!')));
-  dialog.addEventListener('close', () => dialog.remove());
-  document.body.append(dialog);
-  dialog.showModal();
-}
-

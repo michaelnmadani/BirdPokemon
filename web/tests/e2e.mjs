@@ -118,6 +118,13 @@ const step = async (name, fn) => {
 try {
   await step('Sign-in is required: no sign-up, wrong passwords and people not yet added are turned away', async () => {
     await page.goto(base);
+    // The splash plays over the first screen, then clears away; a reload in the same session skips it.
+    await page.locator('#splash').waitFor();
+    await page.locator('#splash').waitFor({ state: 'detached', timeout: 8000 });
+    assert.equal(await page.locator('.splash-half').count(), 0);
+    await page.reload();
+    await page.getByLabel('Email').waitFor();
+    assert.equal(await page.locator('#splash').count(), 0);
     await page.getByRole('heading', { name: 'Down Under Bird Collector' }).waitFor();
     assert.ok(await page.locator('#tabbar').isHidden(), 'nothing of the app shows before signing in');
     assert.equal(await page.getByText(/sign up|create an account|register/i).count(), 0);
@@ -187,6 +194,22 @@ try {
     assert.equal(await page.locator('.card').count(), 0);
   });
 
+  await step('Going back from a bird returns to the same place in the grid', async () => {
+    await goGrid();
+    await page.evaluate(() => window.scrollTo(0, 3000));
+    await page.locator('.card').nth(60).click();
+    await page.locator('section.species-page h1').waitFor();
+    assert.equal(await page.evaluate(() => window.scrollY), 0, 'a bird opens at the top');
+    const place = await page.evaluate(() => window.dubc.scrolls.get([...window.dubc.scrolls.keys()].at(-1)));
+    assert.ok(place > 500, `was ${place}px down`);
+    await page.goBack();
+    await page.locator('h1', { hasText: 'Birds' }).waitFor();
+    await page.waitForFunction((y) => Math.abs(window.scrollY - y) < 3, place);
+    await go('Sightings');
+    await go('Birds');
+    assert.equal(await page.evaluate(() => window.scrollY), 0, 'the tab itself starts at the top');
+  });
+
   await step('Field guide search', async () => {
     await goGuide();
     await page.getByRole('searchbox').fill('kookaburra');
@@ -208,6 +231,19 @@ try {
     await page.locator('.species-row', { hasText: 'Crimson Rosella' }).waitFor();
     await goGuide();
     await page.getByRole('searchbox').fill('kookaburra');
+  });
+
+  await step('With reduced motion there is no splash animation, and a new bird goes straight to its card', async () => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.evaluate(async () => {
+      const { hatch } = await import('./js/views/hatch.js');
+      const species = window.dubc.catalog.get('emu1');
+      hatch(window.dubc, species, { speciesCode: 'emu1', speciesCommonName: 'Emu', hasPhoto: false }, { isNew: true, title: 'New species collected!', message: 'Emu' });
+    });
+    assert.equal(await page.locator('dialog.hatch').getAttribute('data-phase'), 'card');
+    assert.equal(await page.locator('.hatch-stage').count() + await page.locator('.feather').count(), 0);
+    await page.getByRole('button', { name: 'Nice!' }).click();
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
   });
 
   await step('Species detail shows taxonomy and photo credit slot', async () => {
@@ -292,7 +328,7 @@ try {
     await suggestion.locator('.species-row').click();
     await page.getByRole('heading', { name: 'Save sighting' }).waitFor();
     await page.getByText('Laughing Kookaburra').first().waitFor();
-    await page.getByRole('button', { name: /‹ Species/ }).click();
+    await page.getByRole('button', { name: 'Species', exact: true }).click();
     await page.getByRole('button', { name: 'Discard' }).click();
     await page.getByText('Spot a bird?').waitFor();
   });
@@ -311,8 +347,14 @@ try {
 
   await step('Save celebrates a new species', async () => {
     await page.getByRole('button', { name: 'Save sighting' }).click();
+    // The egg shakes in the nest, then hatches into the bird's card. "Nice!" can't be reached before that.
+    await page.locator('dialog.hatch[data-phase="shake"]').waitFor();
+    assert.ok(await page.locator('.hatch-result').evaluate((el) => el.inert));
+    await page.locator('dialog.hatch[data-phase="card"]').waitFor();
     await page.getByText('New species collected!').waitFor();
+    await page.locator('.bird-card').getByText('No. 120').waitFor();
     await page.getByText('Badge earned: First find').waitFor();
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Nice!');
     await page.getByRole('button', { name: 'Nice!' }).click();
     await page.getByText(/1 of 500 species collected in Australia/).waitFor();
   });
@@ -324,6 +366,9 @@ try {
     await page.getByText('-33.86880, 151.20930').waitFor();
     await page.getByText(/your location, ±12 m/).waitFor();
     await page.getByRole('button', { name: 'Save sighting' }).click();
+    // A tap skips the hatching.
+    await page.locator('dialog.hatch').click({ position: { x: 20, y: 20 } });
+    assert.equal(await page.locator('dialog.hatch').getAttribute('data-phase'), 'card');
     await page.getByRole('button', { name: 'Nice!' }).click();
   });
 
@@ -332,6 +377,11 @@ try {
     await page.getByText(/2 of 500 collected/).waitFor();
     await page.getByRole('tab', { name: 'Collected' }).click();
     assert.equal(await page.locator('.card.collected').count(), 2);
+    // Both colour in the first time the grid shows them, and only then.
+    assert.equal(await page.locator('.card.fresh').count(), 2);
+    await go('Sightings');
+    await goGrid();
+    assert.equal(await page.locator('.card.fresh').count(), 0);
     await go('Sightings');
     await page.getByRole('heading', { name: 'Sightings' }).waitFor();
     assert.equal(await page.locator('.rows .species-row').count(), 2);

@@ -25,6 +25,7 @@ export function groupLink(app, group, compact = false) {
       h('strong', group.name),
       group.kind === 'genus' ? h('em.muted.small', `Genus ${group.genus}`) : null,
       h('span.meta', `${have} of ${total} collected`),
+      h('progress', { max: total, value: have, 'aria-hidden': 'true' }),
     ),
   );
 }

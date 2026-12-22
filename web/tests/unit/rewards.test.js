@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bestMonths, birdOfTheDay, dayNumber, groupProgress, latestFinds, milestonesFor, progress, unlocked } from '../../src/js/rewards.js';
+import { bestMonths, birdOfTheDay, dayNumber, groupProgress, milestoneSpan, milestonesFor, progress, unlocked } from '../../src/js/rewards.js';
 
 test('milestones end with the whole list', () => {
   assert.equal(milestonesFor(500).at(-1).count, 500);
@@ -54,14 +54,11 @@ test('bird of the day is an uncollected, common bird and stable for the day', ()
   assert.notEqual(birdOfTheDay(many, (c) => c === today, common, morning).ebirdCode, today, 'collecting it moves on to the next');
 });
 
-test('latest finds lists species by when they were first collected', () => {
-  const sightings = [
-    { speciesCode: 'emu', capturedAt: '2026-01-01T00:00:00Z' },
-    { speciesCode: 'emu', capturedAt: '2026-03-01T00:00:00Z' },
-    { speciesCode: 'galah', capturedAt: '2026-02-01T00:00:00Z' },
-  ];
-  assert.deepEqual(latestFinds(sightings).map((f) => f.code), ['galah', 'emu']);
-  assert.equal(latestFinds(sightings, 1).length, 1);
+test('the stretch to the next badge runs from the last milestone reached', () => {
+  assert.deepEqual(milestoneSpan(0, 500), { from: 0, to: 1 });
+  assert.deepEqual(milestoneSpan(26, 500), { from: 25, to: 50 });
+  assert.deepEqual(milestoneSpan(450, 500), { from: 400, to: 500 });
+  assert.deepEqual(milestoneSpan(500, 500), { from: 500, to: 500 });
 });
 
 test('best months finds the busy season, even across the new year', () => {

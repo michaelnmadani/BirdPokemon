@@ -1,6 +1,7 @@
 // Sign in. There is no sign-up: people are added by whoever runs the collection.
 import { AccountError, account } from '../account.js';
-import { h, icon } from '../ui.js';
+import { galah, nest } from '../motion.js';
+import { h } from '../ui.js';
 
 const NOTICE = 'account.notice';
 
@@ -62,9 +63,10 @@ export function signInFirst(main, tabbar) {
     });
     tabbar.hidden = true;
     main.replaceChildren(h('section.view.login',
-      h('div.big-icon', icon('bird')),
-      h('h1', 'Down Under Bird Collector'),
-      h('p.muted', 'Sign in to open your collection.'),
+      h('div.scene.login-scene',
+        nest(galah()),
+        h('h1', 'Down Under Bird Collector'),
+        h('p', 'Sign in to open your collection.')),
       form,
       h('p.muted.small', 'No account? Ask the person who runs this collection to add you — there’s no sign-up.')));
     document.title = 'Sign in · Down Under Bird Collector';

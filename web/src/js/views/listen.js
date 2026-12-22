@@ -28,7 +28,8 @@ function freshState() {
 // While listening: the sound-level meter and the "no sound" check, updated in
 // place a few times a second rather than redrawing the screen.
 let meterTimer = null;
-const meter = { bar: null, label: null };
+const meter = { bar: null, label: null, orb: null };
+let lastLevel = 0;
 
 async function ensureEngine(app, state, rerender) {
   if (engine) return engine;
@@ -91,6 +92,8 @@ function watchMicrophone(state, rerender) {
   meterTimer = setInterval(() => {
     if (!listener) return;
     const level = listener.level();
+    lastLevel = level;
+    if (meter.orb) meter.orb.style.setProperty('--level', level.toFixed(2));
     if (meter.bar) meter.bar.style.width = `${Math.round(level * 100)}%`;
     if (meter.label) meter.label.textContent = level > 0.15 ? 'Hearing sound' : 'Quiet';
     const silent = listener.silentFor() > 4;
@@ -192,13 +195,19 @@ function render(app, state, rerender) {
     rerender();
   });
 
+  // Rings round the microphone that swell with the sound coming in.
+  const live = state.mode === 'listening';
+  if (!live) lastLevel = 0;
+  meter.orb = h(`div.orb${live ? '.live' : ''}`, { 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('span', icon('mic')));
+  meter.orb.style.setProperty('--level', lastLevel.toFixed(2));
+
   const listenButton = state.mode === 'listening'
     ? h('button.btn.danger.wide', { type: 'button', onclick: () => { stopListening(state); rerender(); } }, '■ Stop listening')
     : h('button.btn.primary.wide', { type: 'button', disabled: busy, onclick: () => startListening(app, state, rerender) }, icon('mic'), 'Start listening');
 
   return [
     header,
-    credit,
+    meter.orb,
     state.downloaded === false && state.mode !== 'loading'
       ? h('p.notice', `The first time, sound ID downloads a ${MODEL_MB} MB model. After that it works offline.`)
       : null,
@@ -210,6 +219,7 @@ function render(app, state, rerender) {
     state.error ? h('p.notice', state.error) : null,
     state.note && state.mode !== 'analysing' ? h('p.notice', state.note) : null,
     results(app, state),
+    credit,
   ];
 }
 

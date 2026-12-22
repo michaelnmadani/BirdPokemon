@@ -1,7 +1,8 @@
 import { groupByDay, toLocalInput } from '../dates.js';
 import { READ_ONLY } from '../mode.js';
 import { emptyCriteria, matches } from '../model.js';
-import { backButton, confirmDialog, formatCoord, formatDate, h, icon, sightingPicture, toast } from '../ui.js';
+import { backButton, confirmDialog, formatCoord, formatDate, h, sightingPicture, toast } from '../ui.js';
+import { galah } from '../motion.js';
 import { speciesRow } from './guide.js';
 import { AUSTRALIA, baseMap, birdIcon, loadLeaflet, smallMap } from './map.js';
 
@@ -19,12 +20,13 @@ function rowNote(s) {
  * One sighting row. `titled: 'date'` leads with the date instead of the
  * species name, for lists that are all one species.
  */
-export function sightingRow(app, s, { titled = 'species' } = {}) {
+export function sightingRow(app, s, { titled = 'species', first = false } = {}) {
   const note = rowNote(s);
   return h('a.species-row', { href: `#/sighting/${encodeURIComponent(s.id)}` },
     h('div.row-img', sightingPicture(app, s, 'thumb', 'thumb')),
     h('div.row-text',
-      h('strong', titled === 'date' ? formatDate(s.capturedAt) : s.speciesCommonName),
+      h('span.title-line', h('strong', titled === 'date' ? formatDate(s.capturedAt) : s.speciesCommonName),
+        first ? h('span.pill.first-find', 'First find') : null),
       titled === 'date' ? null : h('span.muted.small', formatDate(s.capturedAt)),
       note ? h('span.muted.small.row-note', note) : null,
     ),
@@ -33,16 +35,18 @@ export function sightingRow(app, s, { titled = 'species' } = {}) {
 
 export function sightingsView(app) {
   const { sightings } = app.store;
+  // The sighting that added each species to the collection (the list is newest first).
+  const firsts = new Map([...sightings].map((s) => [s.speciesCode, s.id]));
   return h('section.view',
     h('header.top', h('h1', 'Sightings'), h('span.muted.small', `${sightings.length} total`),
       READ_ONLY ? null : h('a.btn.small', { href: '#/map' }, 'Map')),
     sightings.length
       ? groupByDay(sightings, (s) => s.capturedAt).map((group) => [
         h('h2.day-head', group.heading),
-        h('ul.rows', group.items.map((s) => h('li', sightingRow(app, s)))),
+        h('ul.rows', group.items.map((s) => h('li', sightingRow(app, s, { first: firsts.get(s.speciesCode) === s.id })))),
       ])
       : h('div.empty-state',
-        h('div.big-icon', icon('bird')),
+        galah(),
         h('p', 'No sightings yet.'),
         READ_ONLY ? null : h('a.btn.primary', { href: '#/capture' }, 'Capture your first bird')),
   );
