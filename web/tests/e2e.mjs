@@ -5,8 +5,9 @@
 //   npm run e2e            (builds first)
 //   SCREENSHOTS=1 npm run e2e   also saves screenshots to web/test-results/
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -839,6 +840,75 @@ try {
     }
     await page.getByRole('link', { name: 'Credits' }).click();
     await page.getByRole('heading', { name: 'Credits' }).waitFor();
+  });
+
+  await step('Installed copies update themselves, without interrupting a capture', async () => {
+    // A copy of the built app whose version can be changed while it's "installed".
+    const site = mkdtempSync(join(tmpdir(), 'birds-'));
+    const publish = (build, change = {}) => {
+      cpSync(resolve(root, 'dist'), site, { recursive: true, filter: (src) => !/[\\/]dist[\\/](models|view)([\\/]|$)/.test(src) });
+      for (const [file, edit] of Object.entries({
+        'index.html': (text) => text.replace(/data-build="[^"]*"/, `data-build="${build}"`),
+        'sw.js': (text) => text.replace(/const VERSION = '[^']*'/, `const VERSION = '${build}'`),
+        ...change,
+      })) writeFileSync(join(site, file), edit(readFileSync(join(site, file), 'utf8')));
+    };
+    // Before js/update.js: a plain cache name, no takeover, and a page that can't ask for one.
+    publish('v1', {
+      'sw.js': (text) => text.replace(/const VERSION = '[^']*'/, "const VERSION = 'v1'")
+        .replace("const LIVE = 'app-live-'", "const LIVE = 'app-'").replace(/if \(await replacingOldCopy.*/, ''),
+      'js/update.js': () => 'export const keepUpdated = () => {};',
+    });
+    const updatePort = port + 1000;
+    const updateBase = `http://127.0.0.1:${updatePort}/`;
+    const updateServer = spawn(process.execPath, [resolve(root, 'scripts/serve.mjs')], {
+      env: { ...process.env, PORT: String(updatePort), DIST: site },
+      stdio: ['ignore', 'pipe', 'inherit'],
+    });
+    await new Promise((ok) => updateServer.stdout.once('data', ok));
+    const phone = await browser.newContext(device);
+    try {
+      await supabase.attach(phone);
+      let app = await phone.newPage();
+      const onBuild = (build) => app.waitForFunction((b) => document.documentElement.dataset.build === b && window.dubc, build, { timeout: 15000 });
+      const reopen = async () => {
+        await app.close();
+        app = await phone.newPage();
+        await app.goto(updateBase);
+      };
+      await app.goto(updateBase);
+      await signIn(app, OWNER);
+      await onBuild('v1');
+      await app.waitForFunction(() => navigator.serviceWorker.ready.then(() => !!navigator.serviceWorker.controller));
+
+      // An older copy moves to the new version by itself, the first time it's opened.
+      publish('v2');
+      await reopen();
+      await onBuild('v2');
+      assert.equal(new URL(app.url()).search, '');
+      assert.deepEqual(await app.evaluate(() => caches.keys().then((keys) => keys.filter((k) => k.startsWith('app-')))), ['app-live-v2']);
+
+      // From then on: straight after opening…
+      publish('v3');
+      await reopen();
+      await onBuild('v3');
+
+      // …but never in the middle of a capture, where it asks instead.
+      await app.locator('#splash').waitFor({ state: 'detached' });
+      await app.locator('#tabbar').getByText('Capture').click();
+      publish('v4');
+      await app.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
+      await app.getByText('A new version is ready').waitFor();
+      assert.equal(await app.evaluate(() => document.documentElement.dataset.build), 'v3');
+      if (shots) await app.screenshot({ path: `${shots}/update-ready.png` });
+      await app.getByRole('button', { name: 'Update now' }).click();
+      await onBuild('v4');
+      assert.equal(await app.evaluate(() => !!window.dubc.store), true);
+    } finally {
+      await phone.close();
+      updateServer.kill();
+      rmSync(site, { recursive: true, force: true });
+    }
   });
 
   await step('Signing out returns to the sign-in screen', async () => {

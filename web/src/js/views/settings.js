@@ -33,8 +33,8 @@ export function settingsView(app) {
     storageStatus.textContent = estimate ? `${(estimate.usage / 1e6).toFixed(1)} MB used` : '';
     if ('caches' in window) {
       const cache = await caches.open(PHOTO_CACHE);
-      const keys = await cache.keys();
-      photoStatus.textContent = `${keys.length} of ${photoURLs.length} species photos saved for offline`;
+      const saved = new Set((await cache.keys()).map((request) => request.url));
+      photoStatus.textContent = `${photoURLs.filter((url) => saved.has(url)).length} of ${photoURLs.length} species photos saved for offline`;
     }
   };
   updateStatus();
@@ -63,6 +63,9 @@ export function settingsView(app) {
       }
     };
     await Promise.all(Array.from({ length: 6 }, worker));
+    // Photos that have since been replaced in the field guide only take up space.
+    const current = new Set(photoURLs);
+    if (!failed) for (const request of await cache.keys()) if (!current.has(request.url)) await cache.delete(request);
     downloadButton.disabled = false;
     toast(failed ? `${failed} photos couldn’t be downloaded — try again online.` : 'All species photos saved for offline use.');
     updateStatus();

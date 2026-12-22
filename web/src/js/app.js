@@ -9,6 +9,7 @@ import { peopleView } from './views/people.js';
 import { clearSplash } from './splash.js';
 import { motionOK } from './motion.js';
 import { h, toast } from './ui.js';
+import { keepUpdated } from './update.js';
 import { collectionView } from './views/collection.js';
 import { speciesView } from './views/species.js';
 import { groupView, groupsView } from './views/groups.js';
@@ -204,6 +205,8 @@ async function boot() {
         app.render();
       }
     });
+    // Left by sw.js when it reloads a copy from before js/update.js.
+    if (new URLSearchParams(location.search).has('updated')) history.replaceState(history.state, '', location.pathname + location.hash);
     if (!location.hash) history.replaceState(history.state, '', '#/collection');
     app.render();
     status?.remove();
@@ -229,15 +232,8 @@ async function boot() {
   if (READ_ONLY) return; // the showcase is a plain web page: no install, no offline cache
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js').then((reg) => {
-      reg.addEventListener('updatefound', () => {
-        const worker = reg.installing;
-        worker?.addEventListener('statechange', () => {
-          if (worker.state === 'installed' && navigator.serviceWorker.controller) {
-            toast('An update is ready — reopen the app to use it.');
-          }
-        });
-      });
+    navigator.serviceWorker.register('sw.js').then((registration) => {
+      keepUpdated(registration, () => window.dubc ?? null);
     }).catch((err) => console.warn('Service worker not registered:', err));
   }
 

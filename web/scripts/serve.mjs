@@ -1,12 +1,12 @@
 // Minimal static server for web/dist. Service workers, the camera and GPS
 // need a secure context: http://localhost counts, a LAN IP does not.
-//   PORT=5173 HOST=127.0.0.1 node scripts/serve.mjs
+//   PORT=5173 HOST=127.0.0.1 [DIST=folder] node scripts/serve.mjs
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const dist = resolve(dirname(fileURLToPath(import.meta.url)), '../dist');
+const dist = resolve(process.env.DIST ?? resolve(dirname(fileURLToPath(import.meta.url)), '../dist'));
 const port = Number(process.env.PORT ?? 5173);
 const host = process.env.HOST ?? '127.0.0.1';
 
