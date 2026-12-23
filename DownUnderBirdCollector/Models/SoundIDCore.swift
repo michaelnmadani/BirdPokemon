@@ -42,6 +42,8 @@ enum SoundIDCore {
     static let hop = 72_000
     /// BirdNET's own default threshold.
     static let minConfidence = 0.25
+    /// Between this and `minConfidence`, a bird is only possibly heard.
+    static let possibleConfidence = 0.1
     /// Below this chance of being here now, a bird is called unusual.
     static let unusualChance: Float = 0.01
 

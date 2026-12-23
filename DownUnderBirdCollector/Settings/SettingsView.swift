@@ -1,13 +1,21 @@
 import SwiftUI
 
+enum AppLinks {
+    /// Built from PRIVACY.md by the web app (`web/scripts/build.mjs`).
+    static let privacy = URL(string: "https://michaelnmadani.github.io/BirdPokemon/privacy.html")!
+    static let support = URL(string: "https://github.com/michaelnmadani/BirdPokemon/issues")!
+}
+
 struct SettingsView: View {
+    @EnvironmentObject private var account: Account
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var catalog: SpeciesCatalog
     @EnvironmentObject private var store: SightingStore
     @Environment(\.dismiss) private var dismiss
 
     @State private var confirmDelete = false
-    @State private var isDeleting = false
+    @State private var isWorking = false
+    @State private var showRestore = false
     @State private var message: String?
     @AppStorage(EBirdClient.apiKeyDefaultsKey) private var ebirdKey = ""
 
@@ -25,30 +33,24 @@ struct SettingsView: View {
                         LabeledContent("Region", value: "\(appState.selectedRegion.flag) \(appState.selectedRegion.displayName)")
                         Text("New Zealand, the UK and the US are planned for later versions.")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.muted)
                     }
                 }
+
+                AccountSection()
 
                 Section {
                     LabeledContent("Sightings", value: "\(store.sightings.count)")
                     LabeledContent("Species collected", value: "\(store.capturedCodes.count)")
-                    switch appState.mode {
-                    case .local:
-                        LabeledContent("Stored", value: "On this iPhone")
-                    case .cloud:
-                        LabeledContent("Account", value: appState.accountEmail ?? "Signed in")
-                        Button("Sign out") { appState.signOut() }
-                    }
-                    Button(appState.mode == .cloud ? "Delete account and all data" : "Delete all sightings", role: .destructive) {
-                        confirmDelete = true
-                    }
-                    .disabled(isDeleting)
+                    BackupButton()
+                    Button("Restore from a backup") { showRestore = true }.disabled(isWorking)
+                    Button("Delete all sightings", role: .destructive) { confirmDelete = true }
+                        .disabled(isWorking || store.sightings.isEmpty)
+                    if let message { Text(message).font(.footnote).foregroundStyle(Theme.muted) }
                 } header: {
-                    Text("Your data")
+                    Text("Your collection")
                 } footer: {
-                    Text(appState.mode == .local
-                         ? "Sightings and photos are saved only on this device and included in your iPhone backups."
-                         : "Sightings sync to your account so they're available on any device you sign in on.")
+                    Text("A backup is one file with every sighting and photo. It can be restored here or in the web app. Your collection is also part of your normal iPhone backups.")
                 }
 
                 if catalog.hasArtwork {
@@ -70,21 +72,19 @@ struct SettingsView: View {
                         .autocorrectionDisabled()
                     Link("Get a free key at ebird.org", destination: URL(string: "https://ebird.org/api/keygen")!)
                 } header: {
-                    Text("Nearby birds (eBird)")
+                    Text("eBird (optional)")
                 } footer: {
-                    Text("Lets the Nearby tab include what other birdwatchers reported within 5 km in the last 30 days. Stored only on this iPhone.")
-                }
-
-                if let message {
-                    Section { Text(message).font(.footnote) }
+                    Text("Nearby always includes iNaturalist. With your own eBird key it also shows what eBird users reported. The key is stored only on this iPhone.")
                 }
 
                 Section("About") {
                     LabeledContent("Version", value: Self.versionString)
                     NavigationLink("Photo, painting & sound credits") { CreditsView() }
+                    Link("Privacy policy", destination: AppLinks.privacy)
+                    Link("Help and contact", destination: AppLinks.support)
                     Text("Species data from eBird (Cornell Lab of Ornithology). Species photos by iNaturalist contributors, credited on each species page and under Credits. Bird calls from xeno-canto and iNaturalist recordists, credited under each player. Photo suggestions by a MobileNet V2 model trained on iNaturalist photos (Google, Apache-2.0), retrained for Australian birds. Sound ID by BirdNET (K. Lisa Yang Center for Conservation Bioacoustics, Cornell Lab of Ornithology & Chemnitz University of Technology), model licensed CC BY-NC-SA 4.0; runs with TensorFlow Lite (Apache 2.0).")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.muted)
                     if !catalog.loadIssues.isEmpty {
                         ForEach(catalog.loadIssues, id: \.self) { issue in
                             Text(issue).font(.footnote).foregroundStyle(.orange)
@@ -92,6 +92,7 @@ struct SettingsView: View {
                     }
                 }
             }
+            .themedList()
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -100,30 +101,45 @@ struct SettingsView: View {
                 }
             }
             .overlay {
-                if isDeleting { LoadingView(message: "Deleting…") }
+                if isWorking { LoadingView(message: "Working…") }
             }
-            .confirmationDialog(
-                appState.mode == .cloud ? "Delete your account?" : "Delete all sightings?",
-                isPresented: $confirmDelete,
-                titleVisibility: .visible
-            ) {
+            .fileImporter(isPresented: $showRestore, allowedContentTypes: [.json]) { result in
+                if case .success(let url) = result { Task { await restore(url) } }
+            }
+            .confirmationDialog("Delete all sightings?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete everything", role: .destructive) {
                     Task { await deleteEverything() }
                 }
             } message: {
-                Text("This removes every sighting and photo and can't be undone.")
+                Text(account.isSignedIn
+                     ? "This removes every sighting and photo, here and in your account, and can't be undone."
+                     : "This removes every sighting and photo and can't be undone.")
             }
         }
     }
 
     private func deleteEverything() async {
-        isDeleting = true
-        defer { isDeleting = false }
+        isWorking = true
+        defer { isWorking = false }
         do {
-            try await appState.deleteAllData()
+            try await store.deleteAll()
             message = "All sightings deleted."
         } catch {
-            message = "Couldn't finish deleting: \(error.localizedDescription) If you're signed in, sign out and back in, then try again."
+            message = "Couldn't finish deleting: \(error.localizedDescription)"
+        }
+    }
+
+    private func restore(_ url: URL) async {
+        isWorking = true
+        defer { isWorking = false }
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        do {
+            let result = try await store.restoreBackup(from: url)
+            message = "Added \(result.added) sighting\(result.added == 1 ? "" : "s")"
+                + (result.skipped > 0 ? "; \(result.skipped) already here." : ".")
+        } catch {
+            message = "Couldn't restore that file: \(error.localizedDescription)"
         }
     }
 

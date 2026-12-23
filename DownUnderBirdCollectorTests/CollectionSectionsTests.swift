@@ -44,6 +44,13 @@ final class CollectionSectionsTests: XCTestCase {
         XCTAssertTrue(byColour.contains { $0.title == "Grey" })
     }
 
+    func testRarityRunsFromCommonToVeryRare() {
+        let sections = CollectionSections.build(species, by: .rarity, rarity: catalog.rarity)
+        XCTAssertEqual(sections.compactMap(\.rarity), Rarity.allCases)
+        XCTAssertEqual(section(of: "Galah", in: sections)?.title, "Common")
+        XCTAssertEqual(CollectionSections.build(species, by: .rarity).map(\.title), ["Rarity not recorded"])
+    }
+
     func testFamiliesKeepTaxonomicOrder() {
         let some = species.filter { ["Emu", "Galah", "Sulphur-crested Cockatoo"].contains($0.commonName) }
         let sections = CollectionSections.build(some, by: .family)

@@ -26,6 +26,8 @@ final class IdentifyViewModel: ObservableObject {
     /// how often people override it.
     var topPrediction: Prediction? { predictions.first }
 
+    var canIdentify: Bool { state != .noModel }
+
     func classify(_ photo: CapturedPhoto, region: Region, catalog: SpeciesCatalog) async {
         predictions = []
         unsure = false

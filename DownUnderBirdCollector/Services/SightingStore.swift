@@ -1,19 +1,7 @@
 import Foundation
 import UIKit
 
-/// Where sightings actually live: a folder on the device, or Firestore.
-@MainActor
-protocol SightingBackend: AnyObject {
-    /// Begin delivering the full sightings list, now and on every change.
-    func start(onUpdate: @escaping @MainActor (Result<[Sighting], Error>) -> Void)
-    func stop()
-    func add(_ draft: SightingDraft, photo: ProcessedPhoto?) async throws -> Sighting
-    func delete(_ sighting: Sighting) async throws
-    func photoURL(for sighting: Sighting) -> URL?
-    func thumbnailURL(for sighting: Sighting) -> URL?
-}
-
-/// The user's sightings, whichever backend holds them. Everything "caught"
+/// The user's sightings, kept in a folder on the device. Everything "caught"
 /// in the app is derived from this list, so the collection updates the
 /// moment a sighting is saved or deleted.
 @MainActor
@@ -28,13 +16,19 @@ final class SightingStore: ObservableObject {
     private(set) var capturedCodes: Set<String> = []
     private var latestByCode: [String: Sighting] = [:]
 
-    private var backend: SightingBackend?
+    private var backend: LocalSightingBackend?
 
-    init(backend: SightingBackend? = nil) {
+    /// Called after a change made on this phone (not one that came from the account).
+    var onLocalChange: (() -> Void)?
+
+    /// Deletions waiting to reach the account.
+    var tombstones: [Tombstone] { backend?.tombstones ?? [] }
+
+    init(backend: LocalSightingBackend? = nil) {
         attach(backend)
     }
 
-    func attach(_ newBackend: SightingBackend?) {
+    func attach(_ newBackend: LocalSightingBackend?) {
         backend?.stop()
         backend = newBackend
         sightings = []
@@ -78,30 +72,72 @@ final class SightingStore: ObservableObject {
             }.value
         }
         do {
-            return try await backend.add(draft, photo: processed)
+            let sighting = try await backend.add(draft, photo: processed)
+            onLocalChange?()
+            return sighting
         } catch {
             lastError = error.localizedDescription
             throw error
         }
     }
 
+    func update(_ id: String, _ edit: SightingEdit) throws {
+        guard let backend, let current = sightings.first(where: { $0.id == id }) else { throw StoreError.notReady }
+        try backend.update(edit.applied(to: current))
+        onLocalChange?()
+    }
+
     func delete(ids: [String]) async {
-        guard let backend else { return }
-        let targets = sightings.filter { ids.contains($0.id) }
-        for sighting in targets {
-            do {
-                try await backend.delete(sighting)
-            } catch {
-                lastError = error.localizedDescription
-            }
+        do {
+            try backend?.delete(ids: Set(ids))
+            onLocalChange?()
+        } catch {
+            lastError = error.localizedDescription
         }
     }
 
     func deleteAll() async throws {
-        guard let backend else { return }
-        for sighting in sightings {
-            try await backend.delete(sighting)
+        try backend?.delete(ids: Set(sightings.map(\.id)))
+        onLocalChange?()
+    }
+
+    // MARK: - Sync
+
+    func applyRemote(upserts: [Sighting], deletes: [String]) throws {
+        try backend?.applyRemote(upserts: upserts, deletes: deletes)
+    }
+
+    func markPushed(_ uploaded: [Sighting]) throws { try backend?.markPushed(uploaded) }
+    func clearTombstones(_ ids: Set<String>) throws { try backend?.clearTombstones(ids) }
+    func forgetAccount() throws { try backend?.forgetAccount() }
+
+    // MARK: - Backup
+
+    /// Writes every sighting, with its photo, to a file to keep somewhere safe.
+    func exportBackup(to url: URL) async throws {
+        let list = sightings
+        var files: [String: (full: URL, thumb: URL?)] = [:]
+        for sighting in list {
+            if let full = photoURL(for: sighting) { files[sighting.id] = (full, thumbnailURL(for: sighting)) }
         }
+        let photos = files
+        try await Task.detached(priority: .userInitiated) {
+            try BackupFile.write(list, to: url) { sighting in
+                guard let file = photos[sighting.id], let full = try? Data(contentsOf: file.full) else { return nil }
+                let thumb = file.thumb.flatMap { try? Data(contentsOf: $0) }
+                return BackupFile.Photo(full: BackupFile.dataURL(full), thumb: thumb.map(BackupFile.dataURL))
+            }
+        }.value
+    }
+
+    func restoreBackup(from url: URL) async throws -> (added: Int, skipped: Int) {
+        guard let backend else { throw StoreError.notReady }
+        let entries = try await Task.detached(priority: .userInitiated) {
+            try BackupFile.entries(from: Data(contentsOf: url, options: .mappedIfSafe))
+        }.value
+        let result = try backend.restore(entries)
+        onLocalChange?()
+        return result
     }
 
     func photoURL(for sighting: Sighting) -> URL? {

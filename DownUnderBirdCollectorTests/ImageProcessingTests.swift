@@ -55,4 +55,9 @@ final class ImageProcessingTests: XCTestCase {
         XCTAssertTrue(CGImageDestinationFinalize(destination))
         return output as Data
     }
+
+    func testCropStaysInsideThePhoto() {
+        let cropped = ImageProcessing.crop(TestFixtures.image(width: 400, height: 200), x: 0, y: 1, size: 0.5)
+        XCTAssertEqual(cropped.size, CGSize(width: 100, height: 100))
+    }
 }

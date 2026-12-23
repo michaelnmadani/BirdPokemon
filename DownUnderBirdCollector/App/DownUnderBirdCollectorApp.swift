@@ -12,6 +12,8 @@ struct DownUnderBirdCollectorApp: App {
             RootView()
                 .environmentObject(appState)
                 .environmentObject(appState.sightings)
+                .environmentObject(appState.account)
+                .environmentObject(appState.sync)
                 .environmentObject(catalog)
                 .environmentObject(location)
         }

@@ -28,6 +28,12 @@ enum TestFixtures {
         )
     }
 
+    static func sighting(code: String = "laukoo1", at date: Date, latitude: Double? = nil, longitude: Double? = nil) -> Sighting {
+        Sighting(id: UUID().uuidString.lowercased(), userId: "local", speciesCode: code, speciesCommonName: "Test Bird",
+                 speciesSciName: "Testus testus", capturedAt: date, createdAt: date, latitude: latitude, longitude: longitude,
+                 userOverrode: false)
+    }
+
     /// A solid-colour image of the given pixel size.
     static func image(width: CGFloat, height: CGFloat) -> UIImage {
         let format = UIGraphicsImageRendererFormat()

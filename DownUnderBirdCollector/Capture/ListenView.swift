@@ -2,6 +2,36 @@ import SwiftUI
 import CoreLocation
 import UniformTypeIdentifiers
 
+/// How loud the microphone's sound is. Kept apart from the results so a
+/// moving meter doesn't redraw the whole list.
+@MainActor
+final class SoundLevel: ObservableObject {
+    @Published private(set) var level = 0.0
+    /// The microphone has given no sound at all for a few seconds.
+    @Published private(set) var isSilent = false
+    private var quietSince: Date?
+
+    func update(_ level: Double, silent: Bool, now: Date = Date()) {
+        self.level = max(level, self.level * 0.8) // falls gently
+        guard silent else {
+            quietSince = nil
+            if isSilent { isSilent = false }
+            return
+        }
+        if let quietSince {
+            if !isSilent, now.timeIntervalSince(quietSince) > 4 { isSilent = true }
+        } else {
+            quietSince = now
+        }
+    }
+
+    func reset() {
+        level = 0
+        isSilent = false
+        quietSince = nil
+    }
+}
+
 /// "Identify by sound": listen through the microphone (or analyse a
 /// recording) with BirdNET and list the birds heard, ready to log.
 @MainActor
@@ -35,6 +65,7 @@ final class ListenViewModel: ObservableObject {
     private static var sharedIdentifier: SoundIdentifier?
     private(set) var identifier: SoundIdentifier?
     private var listener: AudioListener?
+    let sound = SoundLevel()
     /// What each window heard, unweighed (see `SoundIDCore.rank`).
     private var heard: [Int: [SoundHearing]] = [:]
     /// Each class's chance of being here now, once the location is known.
@@ -48,7 +79,10 @@ final class ListenViewModel: ObservableObject {
     }
 
     /// Birds heard, best first, honouring the field-guide filter.
-    var results: [SoundResult] { ranked.filter { isShown($0.index) } }
+    var results: [SoundResult] { ranked.filter { isShown($0.index) && $0.confidence >= SoundIDCore.minConfidence } }
+
+    /// Faint or brief birds, worth another listen.
+    var possible: [SoundResult] { ranked.filter { isShown($0.index) && $0.confidence < SoundIDCore.minConfidence } }
 
     var leftOutCount: Int { leftOut.filter { isShown($0) }.count }
 
@@ -69,6 +103,8 @@ final class ListenViewModel: ObservableObject {
             Task { await weighByPlace(findPlace, with: identifier) } // doesn't hold up listening
             let listener = AudioListener()
             self.listener = listener
+            sound.reset()
+            listener.onLevel = { [weak self] level, silent in self?.sound.update(level, silent: silent) }
             try await listener.start { [weak self] samples, at in
                 await self?.process(samples, at: at, with: identifier)
             }
@@ -83,6 +119,7 @@ final class ListenViewModel: ObservableObject {
     func stopListening() {
         listener?.stop()
         listener = nil
+        sound.reset()
         if mode == .listening { mode = .idle }
     }
 
@@ -161,7 +198,7 @@ final class ListenViewModel: ObservableObject {
 
     private func rerank() {
         let weights = byPlace ? chances : nil
-        ranked = SoundIDCore.rank(heard, chances: weights)
+        ranked = SoundIDCore.rank(heard, chances: weights, min: SoundIDCore.possibleConfidence)
         let listed = Set(ranked.map(\.index))
         leftOut = weights == nil ? [] : SoundIDCore.rank(heard).map(\.index).filter { !listed.contains($0) }
     }
@@ -179,75 +216,47 @@ struct ListenView: View {
     @State private var showImporter = false
 
     var body: some View {
-        List {
-            Section {
-                Text("Hold your phone towards the bird and listen, or analyse a recording. BirdNET runs on your phone — audio is never uploaded or saved.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-
-                if model.mode == .listening {
-                    Button(role: .destructive) {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                ListenOrb(sound: model.sound, isLive: model.mode == .listening) {
+                    Task {
                         model.stopListening()
-                    } label: {
-                        Label("Stop listening", systemImage: "stop.circle.fill")
+                        await listen()
                     }
+                }
+                if model.mode == .listening {
+                    Button { model.stopListening() } label: { Label("Stop listening", systemImage: "stop.fill") }
+                        .buttonStyle(PrimaryButtonStyle())
                 } else {
-                    Button {
-                        Task { await model.startListening(species: catalogSpecies, findPlace: findPlace) }
-                    } label: {
-                        Label("Start listening", systemImage: "mic.fill")
-                    }
-                    .disabled(model.isBusy)
+                    Button { Task { await listen() } } label: { Label("Start listening", systemImage: "mic.fill") }
+                        .buttonStyle(PrimaryButtonStyle())
+                        .disabled(model.isBusy)
                 }
-
-                Button {
-                    showImporter = true
-                } label: {
-                    Label("Analyse a recording", systemImage: "waveform")
-                }
-                .disabled(model.isBusy || model.mode == .listening)
-
-                Toggle("Only birds in the field guide", isOn: $model.fieldGuideOnly)
-                Toggle("Favour birds found here at this time of year", isOn: $model.byPlace)
-            } footer: {
-                Text(placeNote + "Sound ID by BirdNET (Cornell Lab of Ornithology & Chemnitz University of Technology).")
-            }
-
-            Section {
                 status
                 if let error = model.errorMessage {
-                    Text(error).font(.footnote).foregroundStyle(.red)
+                    Text(error).font(.subheadline).foregroundStyle(Theme.danger).panel()
                 }
                 if let note = model.note, !model.isBusy {
-                    Label(note, systemImage: "exclamationmark.triangle")
-                        .font(.footnote)
-                        .foregroundStyle(.orange)
+                    Label(note, systemImage: "exclamationmark.triangle").font(.footnote).panel()
                 }
-            }
 
-            let results = model.results
-            if !results.isEmpty {
-                Section("Heard") {
-                    ForEach(results, id: \.index) { entry in
-                        row(entry)
-                    }
-                }
-            } else if model.hiddenCount > 0 {
-                Section {
-                    Text("No field-guide birds heard. \(model.hiddenCount) other \(model.hiddenCount == 1 ? "bird" : "birds") — turn off “Only birds in the field guide” to see \(model.hiddenCount == 1 ? "it" : "them").")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-            }
+                heard
 
-            if model.leftOutCount > 0 {
-                Section {
-                    Text("\(model.leftOutCount) possible \(model.leftOutCount == 1 ? "match" : "matches") left out: rarely found here at this time of year. Turn off “Favour birds found here at this time of year” to see \(model.leftOutCount == 1 ? "it" : "them").")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                Button("Analyse a recording") { showImporter = true }
+                    .buttonStyle(SecondaryButtonStyle())
+                    .disabled(model.isBusy || model.mode == .listening)
+                VStack(spacing: 10) {
+                    Toggle("Only birds in the field guide", isOn: $model.fieldGuideOnly)
+                    Toggle("Favour birds found here at this time of year", isOn: $model.byPlace)
                 }
+                .font(.subheadline)
+                .panel()
+                Text(placeNote + "Sound is analysed on your phone by BirdNET (Cornell Lab of Ornithology & Chemnitz University of Technology) and is never uploaded or saved.")
+                    .font(.footnote).foregroundStyle(Theme.muted)
             }
+            .padding()
         }
+        .background(Theme.background)
         .navigationTitle("Identify by sound")
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $showImporter, allowedContentTypes: Self.recordingTypes) { result in
@@ -256,6 +265,34 @@ struct ListenView: View {
             }
         }
         .onDisappear { model.stopListening() }
+    }
+
+    private func listen() async {
+        await model.startListening(species: catalogSpecies, findPlace: findPlace)
+    }
+
+    @ViewBuilder
+    private var heard: some View {
+        let results = model.results
+        let possible = model.possible
+        if !results.isEmpty {
+            Heading("Heard")
+            ForEach(results, id: \.index) { row($0).panel(padding: 10) }
+        }
+        if !possible.isEmpty {
+            Heading("Possibly heard")
+            Text("Faint or brief — BirdNET isn't sure. Get closer or keep listening to confirm.")
+                .font(.footnote).foregroundStyle(Theme.muted)
+            ForEach(possible, id: \.index) { row($0).panel(padding: 10) }
+        }
+        if results.isEmpty && possible.isEmpty && model.hiddenCount > 0 {
+            Text("No field-guide birds heard. \(model.hiddenCount) other \(model.hiddenCount == 1 ? "bird" : "birds") — turn off “Only birds in the field guide” to see \(model.hiddenCount == 1 ? "it" : "them").")
+                .font(.footnote).foregroundStyle(Theme.muted)
+        }
+        if model.leftOutCount > 0 {
+            Text("\(model.leftOutCount) possible \(model.leftOutCount == 1 ? "match" : "matches") left out: rarely found here at this time of year. Turn off “Favour birds found here at this time of year” to see \(model.leftOutCount == 1 ? "it" : "them").")
+                .font(.footnote).foregroundStyle(Theme.muted)
+        }
     }
 
     /// Audio files, plus voice-recorder formats some apps don't label as audio.
@@ -290,7 +327,7 @@ struct ListenView: View {
     private var status: some View {
         switch model.mode {
         case .loading:
-            HStack { ProgressView(); Text("Loading BirdNET…").foregroundStyle(.secondary) }
+            HStack { ProgressView(); Text("Loading BirdNET…").foregroundStyle(Theme.muted) }
         case .listening:
             Label("Listening… \(Int(model.secondsDone.rounded()))s analysed", systemImage: "waveform")
                 .symbolEffect(.variableColor.iterative)
@@ -304,11 +341,11 @@ struct ListenView: View {
                 Text(model.source.map { "\(SoundIDCore.durationText(model.fileSeconds ?? model.secondsDone)) of audio analysed from \($0)." }
                      ?? "\(Int(model.secondsDone.rounded()))s of audio analysed.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.muted)
             } else {
-                Text("Nothing analysed yet.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                Text("Hold your phone towards the bird and tap Start listening.")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.muted)
             }
         }
     }
@@ -320,32 +357,24 @@ struct ListenView: View {
             let species = identifier.codes[entry.index].flatMap { catalog.species(code: $0) }
             let percent = Int((entry.confidence * 100).rounded())
             HStack(spacing: 12) {
-                AsyncRemoteImage(url: catalog.picture(for: species))
-                    .frame(width: 56, height: 56)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .overlay(alignment: .topTrailing) {
-                        if let species, store.isCaptured(species) {
-                            CapturedBadgeView().offset(x: 6, y: -6)
-                        }
-                    }
+                RowPicture(url: catalog.picture(for: species), isCollected: species.map(store.isCaptured) ?? false)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(species?.commonName ?? label.commonName).font(.body.weight(.medium))
-                    Text(label.scientificName).font(.footnote).italic().foregroundStyle(.secondary)
+                    Text(species?.commonName ?? label.commonName).font(.body.weight(.bold))
+                    Text(label.scientificName).font(.footnote).italic().foregroundStyle(Theme.muted)
                     Text("\(percent)% · heard \(entry.count)× · at \(Self.timestamp(entry.lastAt))")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.muted)
                     if entry.unusual {
-                        Text("Rarely found here at this time of year").font(.caption).foregroundStyle(.secondary)
+                        Text("Rarely found here at this time of year").font(.caption).foregroundStyle(Theme.muted)
                     }
                     if species == nil {
-                        Text("Not in the field guide").font(.caption).foregroundStyle(.secondary)
+                        Text("Not in the field guide").font(.caption).foregroundStyle(Theme.muted)
                     }
                 }
                 Spacer(minLength: 0)
                 if let species {
                     Button("Log it") { onLog(species, entry.confidence) }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.small)
+                        .buttonStyle(PrimaryButtonStyle(wide: false))
                 }
             }
         }
@@ -354,5 +383,46 @@ struct ListenView: View {
     static func timestamp(_ seconds: Double) -> String {
         let s = Int(seconds)
         return String(format: "%d:%02d", s / 60, s % 60)
+    }
+}
+
+/// Rings that grow with the sound coming in, and a word on how loud it is.
+private struct ListenOrb: View {
+    @ObservedObject var sound: SoundLevel
+    let isLive: Bool
+    let restart: () -> Void
+
+    private var loudness: String {
+        sound.level < 0.3 ? "Quiet" : sound.level < 0.6 ? "Hearing sound" : "Loud and clear"
+    }
+
+    var body: some View {
+        VStack(spacing: 10) {
+            ZStack {
+                ForEach(1..<4) { ring in
+                    Circle()
+                        .stroke(Color.accentColor.opacity(0.5 / Double(ring)), lineWidth: 3)
+                        .frame(width: 96, height: 96)
+                        .scaleEffect(1 + (isLive ? 0.12 + sound.level * 0.75 : 0.14) * Double(ring) / 2)
+                }
+                Circle().fill(isLive ? Color.accentColor : Theme.surface2).frame(width: 96, height: 96)
+                Image(systemName: "mic.fill").font(.system(size: 36)).foregroundStyle(isLive ? Theme.onAccent : Theme.muted)
+            }
+            .frame(height: 200)
+            .animation(.easeOut(duration: 0.15), value: sound.level)
+            if isLive { Text(loudness).font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted) }
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement()
+        .accessibilityLabel(isLive ? "Microphone: \(loudness)" : "Microphone off")
+        if isLive && sound.isSilent {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("No sound is reaching the app from the microphone.").font(.headline)
+                Text("If it stays silent, close other apps that use the microphone (calls, voice recorders, video), then try again.")
+                    .font(.subheadline)
+                Button("Restart the microphone", action: restart).fontWeight(.bold)
+            }
+            .panel()
+        }
     }
 }

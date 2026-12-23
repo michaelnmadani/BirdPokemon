@@ -89,6 +89,30 @@ for (const region of existsSync(artRoot) ? readdirSync(artRoot) : []) {
   paintings += Object.keys(JSON.parse(readFileSync(manifest, 'utf8')).species ?? {}).length;
 }
 
+// The privacy policy page both apps link to, from PRIVACY.md (headings, lists,
+// paragraphs, bold, italics and links are all it uses).
+const escapeText = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const inline = (t) => escapeText(t)
+  .replace(/\[([^\]]+)\]\((https:[^)\s]+)\)/g, '<a href="$2">$1</a>')
+  .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+  .replace(/(^|[^\w*])[*_]([^*_]+)[*_](?!\w)/g, '$1<em>$2</em>');
+const policy = readFileSync(resolve(root, '../PRIVACY.md'), 'utf8').trim().split(/\n{2,}/).map((block) => {
+  const heading = block.match(/^(#{1,2}) (.+)$/);
+  if (heading) return `<h${heading[1].length}>${inline(heading[2])}</h${heading[1].length}>`;
+  if (block.startsWith('- ')) {
+    return `<ul>${block.split(/\n(?=- )/).map((item) => `<li>${inline(item.slice(2).replace(/\s+/g, ' '))}</li>`).join('')}</ul>`;
+  }
+  return `<p>${inline(block.replace(/\s+/g, ' '))}</p>`;
+}).join('\n');
+writeFileSync(join(dist, 'privacy.html'), `<!doctype html>
+<html lang="en-AU"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy · Down Under Bird Collector</title>
+<style>body{font:17px/1.6 system-ui,sans-serif;max-width:42rem;margin:0 auto;padding:24px 20px 60px;color:#251d33;background:#eef0f5}h1,h2{line-height:1.25}a{color:#c22d5b}
+@media(prefers-color-scheme:dark){body{color:#f4eff9;background:#17121f}a{color:#ff86a6}}</style>
+${policy}
+</html>
+`);
+
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);

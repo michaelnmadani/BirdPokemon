@@ -18,23 +18,26 @@ enum BirdColor: String, CaseIterable, Codable, Identifiable {
 
     var id: String { rawValue }
 
-    var displayName: String { rawValue.capitalized }
+    var displayName: String { self == .gray ? "Grey" : rawValue.capitalized }
 
-    var swiftUIColor: Color {
+    /// The same shades as the web app (`COLORS` in `web/src/js/model.js`).
+    var hex: UInt32 {
         switch self {
-        case .red:    return .red
-        case .orange: return .orange
-        case .yellow: return .yellow
-        case .green:  return .green
-        case .blue:   return .blue
-        case .brown:  return Color(red: 0.55, green: 0.35, blue: 0.18)
-        case .black:  return .black
-        case .white:  return .white
-        case .gray:   return .gray
-        case .pink:   return .pink
-        case .purple: return .purple
+        case .red: return 0xd93a2b
+        case .orange: return 0xef8a1f
+        case .yellow: return 0xf4cf2f
+        case .green: return 0x3a9b4a
+        case .blue: return 0x2f6fd6
+        case .brown: return 0x8c5a2e
+        case .black: return 0x1b1b1d
+        case .white: return 0xffffff
+        case .gray: return 0x9a9a9f
+        case .pink: return 0xec7fb0
+        case .purple: return 0x8a4fc0
         }
     }
+
+    var swiftUIColor: Color { Color(hex: hex) }
 
     /// Accepts field-guide plumage words ("rufous", "grey") and folds them onto
     /// the app's palette. Returns nil for words that aren't colours at all.

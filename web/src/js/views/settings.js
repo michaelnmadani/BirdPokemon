@@ -139,6 +139,7 @@ export function settingsView(app) {
 
     h('h2', 'About'),
     h('a.btn.wide', { href: '#/credits' }, 'Photo, painting & sound credits'),
+    h('a.btn.wide', { href: 'privacy.html', target: '_blank', rel: 'noopener' }, 'Privacy policy'),
     h('p.muted.small', 'This is the web test version of Down Under Bird Collector. Species data from eBird (Cornell Lab of Ornithology). Species photos by iNaturalist contributors, credited on each species page. Map © OpenStreetMap contributors. Bird calls from xeno-canto and iNaturalist recordists, credited under each player. Photo suggestions by a MobileNet V2 model trained on iNaturalist photos (Google, Apache-2.0), retrained for Australian birds. Sound ID by BirdNET (Cornell Lab of Ornithology & Chemnitz University of Technology), model licensed CC BY-NC-SA 4.0.'),
     app.catalog.issues.length ? h('ul.issues', app.catalog.issues.map((i) => h('li', i))) : null,
     h('p.muted.small', `Build ${document.documentElement.dataset.build ?? 'dev'}`),
@@ -225,6 +226,30 @@ function accountCard(app) {
     location.reload();
   };
 
+  const deleteData = async () => {
+    const ok = await confirmDialog({
+      title: 'Delete your account data?',
+      message: 'This permanently deletes the copy of your sightings kept in your account, and your access to this app. You’ll be signed out. '
+        + 'Save a backup first if you want to keep your collection.',
+      confirm: 'Delete account data',
+    });
+    if (!ok) return;
+    const userId = account.user.id;
+    await sync.stop();
+    try {
+      await account.rpc('bird_delete_my_data');
+    } catch (err) {
+      sync.resume();
+      toast(err.offline ? 'Deleting your account data needs a connection.' : `Couldn’t delete it: ${err.message}`);
+      return;
+    }
+    sync.forget(userId);
+    await app.store.forgetAccount();
+    await account.signOut();
+    location.hash = '#/collection';
+    location.reload();
+  };
+
   return h('div.card-list',
     h('div.item', h('span', 'Signed in as'), h('strong.account-email', account.user?.email ?? '')),
     h('div.item', h('span', 'Sync'), status),
@@ -233,7 +258,8 @@ function accountCard(app) {
       h('button.btn.small', { type: 'button', onclick: changePassword }, 'Change password'),
       h('span.spacer'),
       h('button.btn.small', { type: 'button', onclick: signOut }, 'Sign out')),
-    account.isAdmin ? h('a.btn.wide', { href: '#/people' }, 'People who can sign in') : null);
+    account.isAdmin ? h('a.btn.wide', { href: '#/people' }, 'People who can sign in') : null,
+    h('p.quiet-actions', h('button.link.danger', { type: 'button', onclick: deleteData }, 'Delete my account data')));
 }
 
 /** Save every sighting (with photos, places and notes) to a file, and load one back. */

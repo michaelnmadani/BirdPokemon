@@ -20,9 +20,6 @@ settings:
       SWIFT_COMPILATION_MODE: wholemodule
 
 packages:
-  Firebase:
-    url: https://github.com/firebase/firebase-ios-sdk
-    from: 12.0.0
   Nuke:
     url: https://github.com/kean/Nuke
     from: 12.7.0
@@ -64,7 +61,8 @@ targets:
         LSApplicationCategoryType: public.app-category.education
         UILaunchScreen:
           UIColorName: LaunchBackground
-          UIImageName: LaunchLogo
+        UIAppFonts:
+          - LilitaOne-Regular.ttf
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         UIRequiredDeviceCapabilities:
@@ -72,13 +70,8 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSCameraUsageDescription: "Down Under Bird Collector uses the camera to photograph birds you spot."
         NSMicrophoneUsageDescription: "Down Under Bird Collector listens for bird calls only while you're identifying birds by sound. Audio stays on your iPhone and is never recorded."
-        NSLocationWhenInUseUsageDescription: "Your location is saved with each sighting, used to show birds spotted near you, and to tell which birds are likely when identifying by sound."
+        NSLocationWhenInUseUsageDescription: "Your location is saved with the sightings you log, used to show birds spotted near you, and to tell which birds are likely when identifying by sound."
         EBirdAPIKey: $(EBIRD_API_KEY)
-    entitlements:
-      path: DownUnderBirdCollector/Supporting/DownUnderBirdCollector.entitlements
-      properties:
-        com.apple.developer.applesignin:
-          - Default
     settings:
       base:
         PRODUCT_NAME: DownUnderBirdCollector
@@ -89,14 +82,6 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_STYLE: Automatic
     dependencies:
-      - package: Firebase
-        product: FirebaseCore
-      - package: Firebase
-        product: FirebaseAuth
-      - package: Firebase
-        product: FirebaseFirestore
-      - package: Firebase
-        product: FirebaseStorage
       - package: Nuke
         product: Nuke
       - package: Nuke

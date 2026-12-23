@@ -14,12 +14,12 @@ struct GroupChipsRow: View {
                         HStack(spacing: 4) {
                             Text(group.emoji)
                             Text(group.name).fontWeight(.semibold)
-                            Text("\(group.species.count)").foregroundStyle(.secondary)
+                            Text("\(group.species.count)").foregroundStyle(Theme.muted)
                         }
                         .font(.subheadline)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 7)
-                        .background(Color(.secondarySystemBackground), in: Capsule())
+                        .background(Theme.surface, in: Capsule())
                     }
                     .buttonStyle(.plain)
                 }
@@ -48,20 +48,20 @@ struct GroupRowView: View {
     var body: some View {
         let have = group.species.filter(store.isCaptured).count
         HStack(spacing: 12) {
-            AsyncRemoteImage(url: group.species.lazy.compactMap { catalog.picture(for: $0) }.first)
-                .frame(width: 56, height: 56)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+            RowPicture(url: catalog.picture(for: catalog.cover(of: group)), isCollected: have == group.species.count)
             VStack(alignment: .leading, spacing: 3) {
-                Text(group.title).font(.body.weight(.medium))
+                Text(group.title).font(.body.weight(.bold))
                 if let genus = group.genus {
-                    Text("Genus \(genus)").font(.footnote).italic().foregroundStyle(.secondary)
+                    Text("Genus \(genus)").font(.footnote).italic().foregroundStyle(Theme.muted)
                 }
                 Text("\(have) of \(group.species.count) collected")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.muted)
             }
+            Spacer(minLength: 0)
         }
         .padding(.vertical, 2)
+        .contentShape(Rectangle())
     }
 }
 
@@ -104,6 +104,7 @@ struct GroupsListView: View {
                 }
             }
         }
+        .themedList()
         .searchable(text: $searchText, prompt: "Search groups, e.g. parrots or rosellas")
         .navigationTitle("Groups")
         .overlay {
@@ -118,6 +119,7 @@ struct GroupsListView: View {
 struct GroupDetailView: View {
     let group: SpeciesGroup
 
+    @EnvironmentObject private var catalog: SpeciesCatalog
     @EnvironmentObject private var store: SightingStore
 
     var body: some View {
@@ -126,7 +128,7 @@ struct GroupDetailView: View {
             Section {
                 VStack(alignment: .leading, spacing: 6) {
                     if let genus = group.genus {
-                        Text("Genus \(genus)").italic().foregroundStyle(.secondary)
+                        Text("Genus \(genus)").italic().foregroundStyle(Theme.muted)
                     }
                     Text("\(have) of \(group.species.count) collected").font(.headline)
                     ProgressView(value: Double(have), total: Double(max(group.species.count, 1)))
@@ -134,7 +136,7 @@ struct GroupDetailView: View {
                 .padding(.vertical, 4)
             }
             Section("Species") {
-                ForEach(group.species) { species in
+                ForEach(catalog.sorted(group.species, by: .common)) { species in
                     NavigationLink {
                         SpeciesDetailView(species: species)
                     } label: {
@@ -143,6 +145,7 @@ struct GroupDetailView: View {
                 }
             }
         }
+        .themedList()
         .navigationTitle(group.title)
         .navigationBarTitleDisplayMode(.inline)
     }

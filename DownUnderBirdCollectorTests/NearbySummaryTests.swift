@@ -11,8 +11,8 @@ final class NearbySummaryTests: XCTestCase {
                  latitude: lat, longitude: lon, userOverrode: false)
     }
 
-    private func report(_ code: String, lat: Double, lng: Double, date: String) -> EBirdObservation {
-        EBirdObservation(speciesCode: code, comName: code.capitalized, sciName: "", locName: "Park",
+    private func report(_ code: String, lat: Double, lng: Double, date: String) -> NearbyReport {
+        NearbyReport(speciesCode: code, comName: code.capitalized, sciName: "", locName: "Park",
                          obsDt: date, howMany: 1, lat: lat, lng: lng)
     }
 
@@ -58,7 +58,7 @@ final class NearbySummaryTests: XCTestCase {
          {"speciesCode":"auwhib1","comName":"Australian White Ibis","sciName":"Threskiornis molucca",
           "obsDt":"2026-10-19","lat":-33.866,"lng":151.216}]
         """
-        let reports = try JSONDecoder().decode([EBirdObservation].self, from: Data(json.utf8))
+        let reports = try JSONDecoder().decode([NearbyReport].self, from: Data(json.utf8))
         XCTAssertEqual(reports.count, 2)
         XCTAssertEqual(reports[0].howMany, 12)
         XCTAssertNil(reports[1].howMany)
@@ -66,6 +66,27 @@ final class NearbySummaryTests: XCTestCase {
         XCTAssertEqual(components.day, 18)
         XCTAssertEqual(components.hour, 8)
         XCTAssertEqual(Calendar.current.component(.day, from: reports[1].observedAt), 19)
+    }
+
+    /// The same shapes as `web/tests/unit/inat.test.js`.
+    func testReadsINaturalistObservations() throws {
+        let json = """
+        {"total_results":5,"results":[
+          {"observed_on":"2026-12-01","place_guess":"Centennial Park","geojson":{"coordinates":[151.23,-33.89]},
+           "taxon":{"id":999,"name":"Eolophus roseicapilla albiceps","rank_level":5,"ancestor_ids":[1,3,18827,999]}},
+          {"observed_on":"2026-12-02","location":"-33.9,151.2","taxon":{"id":5,"name":"Rara avis","preferred_common_name":"Rare Bird","rank_level":10}},
+          {"observed_on":"2026-12-02","taxon":{"id":6,"name":"Anas","rank_level":20}},
+          {"observed_on":null,"taxon":{"id":7,"name":"Corvus","rank_level":10}},
+          "junk"]}
+        """
+        let page = try JSONDecoder().decode(INatClient.Page.self, from: Data(json.utf8))
+        let galah = TestFixtures.species(code: "galah", name: "Galah")
+        let reports = INatClient.reports(page.results.compactMap(\.value), taxonToCode: ["18827": "galah"], species: ["galah": galah])
+        XCTAssertEqual(reports.map(\.speciesCode), ["galah", "inat-5"])
+        XCTAssertEqual(reports.map(\.comName), ["Galah", "Rare Bird"])
+        XCTAssertEqual(reports[0].lat, -33.89)
+        XCTAssertEqual(reports[1].lng, 151.2)
+        XCTAssertEqual(reports[0].sourceName, "iNaturalist")
     }
 
     func testDaysAgo() {

@@ -9,6 +9,7 @@ struct SightingDetailView: View {
     @EnvironmentObject private var catalog: SpeciesCatalog
     @Environment(\.dismiss) private var dismiss
     @State private var confirmDelete = false
+    @State private var isEditing = false
 
     private var sighting: Sighting? {
         store.sightings.first { $0.id == sightingID }
@@ -29,6 +30,14 @@ struct SightingDetailView: View {
         }
         .navigationTitle(sighting?.speciesCommonName ?? "Sighting")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if sighting != nil {
+                ToolbarItem(placement: .topBarTrailing) { Button("Edit") { isEditing = true } }
+            }
+        }
+        .sheet(isPresented: $isEditing) {
+            if let sighting { SightingEditView(sighting: sighting) }
+        }
     }
 
     private func content(_ sighting: Sighting) -> some View {
@@ -47,21 +56,23 @@ struct SightingDetailView: View {
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text(sighting.speciesCommonName)
-                        .font(.largeTitle.bold())
+                        .font(Theme.display(32, relativeTo: .largeTitle))
                     Text(sighting.speciesSciName)
                         .italic()
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.muted)
                     Text(sighting.capturedAt.formatted(date: .long, time: .shortened))
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.muted)
                     if sighting.identifiedBy == .sound {
                         Label(Self.soundCredit(sighting), systemImage: "waveform")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.muted)
                     } else if store.photoURL(for: sighting) == nil {
-                        Label("Logged without a photo", systemImage: "binoculars")
+                        Label(sighting.photoElsewhere == true
+                              ? "The photo is on the device that took it — field guide picture shown."
+                              : "Logged without a photo — field guide picture shown.", systemImage: "binoculars")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.muted)
                     }
                     if let species = catalog.species(code: sighting.speciesCode) {
                         NavigationLink {
@@ -82,18 +93,18 @@ struct SightingDetailView: View {
                         Marker(sighting.speciesCommonName, coordinate: coordinate)
                     }
                     .frame(height: 220)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
                     .padding(.horizontal)
                 } else {
                     Label("No location was saved for this sighting.", systemImage: "location.slash")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.muted)
                         .padding(.horizontal)
                 }
 
                 if let notes = sighting.notes, !notes.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Notes").font(.headline)
+                        Heading("Notes")
                         Text(notes)
                     }
                     .padding(.horizontal)
@@ -103,12 +114,13 @@ struct SightingDetailView: View {
                     confirmDelete = true
                 } label: {
                     Label("Delete sighting", systemImage: "trash")
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .buttonStyle(.bordered)
+                .foregroundStyle(Theme.danger)
                 .padding()
             }
         }
+        .background(Theme.background)
         .confirmationDialog("Delete this sighting?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 Task {

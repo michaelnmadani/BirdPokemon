@@ -47,6 +47,20 @@ enum ImageProcessing {
         return ProcessedPhoto(full: full, thumbnail: thumbnail)
     }
 
+    /// The square of `image` centred at (`x`, `y`), as shares of its width and
+    /// height, whose side is `size` of the shorter side.
+    static func crop(_ image: UIImage, x: Double, y: Double, size: Double) -> UIImage {
+        let side = min(image.size.width, image.size.height) * size
+        let origin = CGPoint(x: min(max(image.size.width * x - side / 2, 0), image.size.width - side),
+                             y: min(max(image.size.height * y - side / 2, 0), image.size.height - side))
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = image.scale
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { _ in
+            image.draw(at: CGPoint(x: -origin.x, y: -origin.y))
+        }
+    }
+
     /// Reads the capture date and GPS position embedded in image data.
     static func metadata(from data: Data) -> (takenAt: Date?, coordinate: CLLocationCoordinate2D?) {
         guard

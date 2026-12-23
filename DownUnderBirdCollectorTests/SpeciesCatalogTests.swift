@@ -26,6 +26,27 @@ final class SpeciesCatalogTests: XCTestCase {
         }
     }
 
+    /// Rarity, seasons, descriptions, common birds and iNaturalist ids.
+    func testBundledExtrasLoad() throws {
+        let catalog = SpeciesCatalog(bundle: Bundle(for: SpeciesCatalog.self))
+        let galah = try XCTUnwrap(catalog.species(code: "galah1"))
+        XCTAssertEqual(catalog.rarity(of: galah), .common)
+        XCTAssertGreaterThan(catalog.common.count, 7)
+        XCTAssertGreaterThan(catalog.descriptions.count, 400)
+        XCTAssertEqual(catalog.facts["galah1"]?.months?.count, 12)
+        XCTAssertTrue(catalog.taxonToCode.values.contains("galah1"))
+        XCTAssertEqual(catalog.number(of: catalog.species(in: .australia)[11], in: .australia), "No. 012")
+
+        let birds = catalog.species(in: .australia)
+        for order in BirdOrder.allCases { XCTAssertEqual(catalog.sorted(birds, by: order).count, birds.count) }
+        let first = try XCTUnwrap(catalog.sorted(birds, by: .common).first)
+        XCTAssertEqual(catalog.rank[first.ebirdCode], 0)
+    }
+
+    func testHeadingFontIsBundled() {
+        XCTAssertNotNil(UIFont(name: "LilitaOne", size: 20))
+    }
+
     func testDecodingIsLenientAboutColoursAndSize() throws {
         let json = """
         [{"ebirdCode":"rufwhi1","commonName":"Rufous Whistler","scientificName":"Pachycephala rufiventris",

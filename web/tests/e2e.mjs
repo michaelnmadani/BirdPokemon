@@ -161,6 +161,16 @@ try {
     await page.getByLabel('Group by').selectOption('group');
     await page.locator('.section-head', { hasText: 'Flightless birds' }).getByText('0 / 3').waitFor();
     assert.equal(await page.locator('.card').count(), 500, 'every bird still shown once');
+    await page.getByLabel('Group by').selectOption('rarity');
+    assert.deepEqual(await page.locator('.section-head .section-title').allTextContents(),
+      ['Common', 'Uncommon', 'Rare', 'Very rare', 'Rarity not recorded']);
+    assert.equal(await page.locator('.card').count(), 500);
+    if (shots) {
+      await page.getByRole('button', { name: 'Done' }).click();
+      await page.locator('.section-head', { hasText: 'Very rare' }).scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `${shots}/birds-by-rarity.png` });
+      await page.getByRole('button', { name: 'View & filter' }).click();
+    }
     await page.getByLabel('Group by').selectOption('size');
     await page.locator('.section-head', { hasText: 'Huge' }).waitFor();
     await page.getByLabel('Group by').selectOption('colour');
@@ -758,6 +768,20 @@ try {
     await page3.locator('dialog').getByRole('button', { name: 'Change', exact: true }).click();
     await page3.getByText('Password changed.').waitFor();
     assert.equal(supabase.users.get('friend@example.test').password, 'my-own-pass-77');
+
+    // They can delete their account's copy of everything; what's on the phone stays there.
+    await page3.evaluate(() => import('./js/sync.js').then((m) => m.sync.now()));
+    supabase.sightings.set('mine', { id: 'mine', user_id: supabase.users.get('friend@example.test').id });
+    const others = supabase.sightings.size - 1;
+    await page3.getByRole('button', { name: 'Delete my account data' }).click();
+    await page3.locator('dialog').getByRole('button', { name: 'Delete account data' }).click();
+    await page3.getByRole('button', { name: 'Sign in' }).waitFor();
+    assert.equal(supabase.sightings.size, others);
+    assert.equal(supabase.users.get('friend@example.test').member, false);
+    // Let back in by the admin, as "other accounts" can be.
+    supabase.users.get('friend@example.test').member = true;
+    await signIn(page3, { email: 'friend@example.test', password: 'my-own-pass-77' });
+    await page3.getByText(/0 of 500 collected/).waitFor();
 
     // Removed by the admin: signed out the next time the app checks.
     await page.locator('.person', { hasText: 'friend@example.test' }).getByRole('button', { name: 'Remove' }).click();

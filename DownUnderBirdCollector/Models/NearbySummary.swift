@@ -2,14 +2,14 @@ import Foundation
 import CoreLocation
 
 /// One species spotted near a point: your own sightings there and/or the
-/// latest eBird report. Mirrors `web/src/js/nearby.js`.
+/// latest report from someone else. Mirrors `web/src/js/nearby.js`.
 struct NearbyEntry: Identifiable {
     let code: String
     let name: String
     let scientificName: String
     let species: Species?
     var mine: [Sighting] = []
-    var report: EBirdObservation?
+    var report: NearbyReport?
     var lastSeen: Date = .distantPast
 
     var id: String { code }
@@ -34,7 +34,7 @@ enum NearbySummary {
     static func entries(center: CLLocationCoordinate2D,
                         km: Double = radiusKm,
                         mine: [Sighting],
-                        reports: [EBirdObservation],
+                        reports: [NearbyReport],
                         lookup: (String) -> Species?) -> [NearbyEntry] {
         var byCode: [String: NearbyEntry] = [:]
         var order: [String] = []

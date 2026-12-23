@@ -63,12 +63,12 @@ differs from below, follow the tool's own guide on its website.
   year — or use TestFlight instead (see [DEPLOYMENT.md](DEPLOYMENT.md)).
 - **Updating:** install the newer `.ipa` the same way; it replaces the app and
   keeps your sightings, as long as you use the same tool and Apple ID.
-- **Don't delete the app** unless you mean to: sightings live only on the
-  phone, so deleting it deletes them (they're in your iPhone backups).
+- **Don't delete the app** unless you mean to: photos live only on the
+  phone, and so do sightings unless you've signed in (they're in your iPhone
+  backups, and in any backup file you've saved).
 
 ## What's different from an App Store build
 
-Nothing you'd notice: everything runs on the phone. Cloud sync (Firebase, with
-Sign in with Apple) isn't included — the sideload build is the standard
-on-device version. The app's bundle ID may be changed by the sideloading tool;
+Nothing you'd notice: it's the same app, including the optional sign-in.
+The app's bundle ID may be changed by the sideloading tool;
 that's expected.

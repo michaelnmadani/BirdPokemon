@@ -1,82 +1,68 @@
-# Privacy Policy — Down Under Bird Collector
+# Privacy policy — Down Under Bird Collector
 
-_Last updated: [date]_
+_Last updated: 23 December 2026_
 
-Down Under Bird Collector ("the app") is made by [your name]. This policy
-explains what happens to your information when you use it.
+Down Under Bird Collector is a free app for iPhone and the web, made by an
+independent developer. This policy explains what happens to your information
+when you use it.
 
-## What the app stores
+## In short
 
-When you save a sighting, the app stores the photo, the species you chose,
-the date and time, any notes you write and, if you allow it, the location
-where you saw the bird.
+- Your photos and any sound the app listens to never leave your device.
+- On iPhone you don't need an account. Without one, your sightings stay on your phone.
+- If you sign in, the details of your sightings are stored in your account so they follow you between devices. Only you can see them in the app.
+- No advertising, no analytics, no tracking, and nothing is sold.
 
-**All of this stays on your device.** It is saved in the app's private
-storage and included in your normal iPhone backups. We don't run servers
-that receive it, and we can't see it.
+## What the app stores on your device
+
+When you save a sighting, the app stores the photo if there is one, the bird,
+the date and time, any notes you write and, if you allow it, where you were.
+On iPhone this is part of your normal device backups. You can also save a
+backup file yourself; it holds everything, so keep it somewhere you trust.
+
+## If you sign in
+
+Signing in is optional on iPhone and needed on the web. Accounts are given out
+by the person who runs the collection; there is no sign-up. Your account holds
+your email address, a scrambled form of your password, and for each sighting
+the bird, date and time, notes, and location if you added one. **Photos are
+never uploaded.** This is stored with Supabase, a database provider, which
+handles it on our behalf. Other people using the app can't see it. The person
+who runs the database can technically reach it, and uses that only to keep
+the service working. They can also see which email addresses have access and how
+many sightings each has.
 
 ## Permissions
 
-- **Camera**: used only to take photos of birds when you tap the shutter.
-- **Location (while using the app)**: used only to attach a location to a
-  sighting you're saving. You can save sightings without a location.
-- **Microphone**: used only while you're on *Identify by sound* and have
-  tapped *Start listening*. Audio is analysed on your device by BirdNET and
-  is never recorded, saved or uploaded.
-- **Photos**: when you pick a photo from your library, the app reads only
-  the photo you chose, including its date and location if it has them.
+- **Camera**: only to take a photo of a bird when you ask it to.
+- **Photos**: the app reads only the picture you choose, including its date and location if it has them.
+- **Microphone**: only while you are identifying birds by sound. The sound is analysed on your device by BirdNET and is never recorded or sent anywhere.
+- **Location**: to save where you saw a bird, show birds near you, and tell which birds are likely when identifying by sound. You can say no and still use the app.
 
-## Data from other services
+## Other services the app contacts
 
-Species names come from eBird and species photos from iNaturalist. These are
-bundled with the app or loaded from iNaturalist's image servers when you
-browse the field guide; loading an image tells those servers your IP
-address, as any web image does. The app doesn't send them anything about
-you or your sightings. Bird calls stream from xeno-canto or iNaturalist only
-when you press play, in the same way.
+- **iNaturalist**: the Nearby screen asks it which birds people have reported near you, sending your location rounded to about 1 km. Bird photos also load from its servers.
+- **eBird**: only if you add your own eBird key, for the same Nearby question.
+- **xeno-canto and iNaturalist**: a bird's call streams from them when you press play.
+- **Maps**: Apple Maps on iPhone and OpenStreetMap on the web load the area you are looking at.
 
-## Nearby birds
-
-The Nearby tab asks iNaturalist (inaturalist.org) for birds other people
-reported near you in the last 30 days. That request includes your location
-rounded to about 1 km — nothing about you or your sightings, and no account
-is involved. If you add an eBird API key in Settings, it also asks eBird
-(Cornell Lab of Ornithology) the same question, with the rounded location
-and your key. If you never open Nearby, nothing is sent.
-
-## Accounts and sync (web app)
-
-The web app needs a sign-in. Accounts are created by the person who runs the
-collection; there is no sign-up. When you are signed in, the details of your
-sightings — the species, date and time, location if you added one, and your
-notes — are stored in a Supabase database under your account so they follow
-you between devices. Only you can read them. **Photos are never uploaded**:
-they stay on the device that took them. Your email address and a password
-hash are held by Supabase Auth.
-
-## What we don't do
-
-No analytics, no advertising, no tracking, and nothing is sold or shared.
-The iPhone app has no accounts (unless cloud sync is enabled — see below);
-the web app's accounts are described above.
+None of these are told who you are or what you have collected. As with any
+web request, they can see your device's IP address.
 
 ## Deleting your data
 
-Delete individual sightings in the app, or everything at once in
-*Collection → Settings → Delete all sightings*. Deleting the app also
-removes all its data from the device.
-
-## Cloud sync (only if offered)
-
-If a version of the app offers sign-in, your sightings, photos and email
-address are stored with Google Firebase so they sync between your devices.
-You can delete your account and all synced data at any time in Settings.
+- Delete one sighting on its own page, or all of them in *Settings*.
+- *Settings → Delete my account data* permanently deletes the sightings kept in your account and your access to the app. Your sign-in itself may be shared with other apps run by the same person, so it isn't removed automatically; ask, and it will be.
+- Deleting the app removes what is stored on your device.
 
 ## Children
 
-The app is suitable for all ages and doesn't knowingly collect personal
-information from anyone.
+The app is suitable for all ages. Accounts are only given out by the person
+who runs the collection, and none are knowingly given to children without a
+parent's agreement.
 
 ## Contact
 
-Questions: [your email address]
+Questions, or to have your sign-in deleted: please open an issue at
+[github.com/michaelnmadani/BirdPokemon](https://github.com/michaelnmadani/BirdPokemon/issues).
+Issues are public, so don't include personal details there.

@@ -38,10 +38,12 @@ function writePref(key, value) {
 }
 
 export function collectionView(app, options = {}) {
+  // Without rarity data there is nothing to group by it.
+  const groupings = GROUPINGS.filter((g) => g.id !== 'rarity' || app.catalog.rarity.size);
   const state = app.viewState('collection', () => ({
     criteria: emptyCriteria(),
     show: 'all',
-    groupBy: readPref('collection.groupBy', GROUPINGS, 'none'),
+    groupBy: readPref('collection.groupBy', groupings, 'none'),
     gridSize: readPref('collection.gridSize', GRID_SIZES, 'medium'),
     layout: readPref('collection.layout', LAYOUTS, 'grid'),
     sort: readPref('collection.sort', SORTS, 'common'),
@@ -70,7 +72,7 @@ export function collectionView(app, options = {}) {
     }, opt.label, ' ', h('span.count', { 'aria-hidden': 'true' }, { all: species.length, collected: have, missing: species.length - have }[opt.id]))));
 
   const groupSelect = h('select', { 'aria-label': 'Group by' },
-    GROUPINGS.map((g) => h('option', { value: g.id, selected: g.id === state.groupBy }, g.label)));
+    groupings.map((g) => h('option', { value: g.id, selected: g.id === state.groupBy }, g.label)));
   groupSelect.addEventListener('change', () => {
     state.groupBy = groupSelect.value;
     writePref('collection.groupBy', state.groupBy);
@@ -142,7 +144,7 @@ export function collectionView(app, options = {}) {
       ? [h('h3', 'Groups'), h('ul.rows', found.map((g) => h('li', groupLink(app, g)))), h('h3', 'Species')]
       : []));
     const groups = state.groupBy === 'group' ? allGroups : [];
-    results.replaceChildren(...(entries.length ? sections(entries, state.groupBy, groups) : []).map((section) => [
+    results.replaceChildren(...(entries.length ? sections(entries, state.groupBy, groups, app.catalog.rarity) : []).map((section) => [
       section.title ? sectionHeader(section, store) : null,
       list
         ? h('ul.rows', section.species.map((s) => h('li', speciesRow(app, s, `#/species/${encodeURIComponent(s.ebirdCode)}`))))

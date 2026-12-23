@@ -203,6 +203,17 @@ export class SightingStore extends EventTarget {
     this.tombstones = this.tombstones.filter((t) => !ids.includes(t.id));
   }
 
+  /** The account's copy is gone: everything here is new to it again. */
+  async forgetAccount() {
+    const sightings = this.sightings.map((s) => ({ ...s, pushedAt: null }));
+    const tx = this.db.transaction(['sightings', 'tombstones'], 'readwrite');
+    for (const s of sightings) tx.objectStore('sightings').put(s);
+    tx.objectStore('tombstones').clear();
+    await done(tx);
+    this.tombstones = [];
+    this.#set(sightings);
+  }
+
   async deleteAll() {
     await this.delete(this.sightings.map((s) => s.id));
   }

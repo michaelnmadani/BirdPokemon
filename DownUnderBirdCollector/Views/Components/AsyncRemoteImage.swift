@@ -18,7 +18,7 @@ struct AsyncRemoteImage: View {
                 } else if state.error != nil {
                     Placeholder()
                 } else {
-                    Color(.secondarySystemBackground)
+                    Theme.surface2
                         .overlay(ProgressView())
                 }
             }
@@ -30,7 +30,7 @@ struct AsyncRemoteImage: View {
 
 private struct Placeholder: View {
     var body: some View {
-        Color(.secondarySystemBackground)
+        Theme.surface2
             .overlay(Image(systemName: "bird").font(.title2).foregroundStyle(.tertiary))
     }
 }
@@ -47,7 +47,7 @@ private struct LocalFileImage: View {
                     .resizable()
                     .aspectRatio(contentMode: contentMode)
             } else {
-                Color(.secondarySystemBackground)
+                Theme.surface2
             }
         }
         .task(id: url) {
