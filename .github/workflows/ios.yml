@@ -117,11 +117,14 @@ jobs:
           done
           /usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$APP/Info.plist"
 
+      # Even when a test fails: the app itself was built.
       - name: Take screenshots
+        if: ${{ !cancelled() }}
         continue-on-error: true
         run: scripts/ios-screenshots.sh "${{ steps.sim.outputs.udid }}" build/dd/Build/Products/Debug-iphonesimulator/DownUnderBirdCollector.app build/screenshots
 
       - name: Upload screenshots
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: ios-screenshots

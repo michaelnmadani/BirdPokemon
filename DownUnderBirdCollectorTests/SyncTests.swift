@@ -208,7 +208,14 @@ private final class FakeServer {
         case "/rest/v1/bird_sightings":
             let query = URLComponents(url: url, resolvingAgainstBaseURL: true)?.queryItems ?? []
             let since = query.first { $0.name == "updated_at" }?.value?.replacingOccurrences(of: "gt.", with: "") ?? ""
-            return reply(200, try JSONEncoder().encode(rows.filter { ($0.updated_at ?? "") > since }))
+            // The app never uploads the server's own columns, so they are added here.
+            let answer = try rows.filter { ($0.updated_at ?? "") > since }.map { row -> [String: Any] in
+                var fields = try JSONSerialization.jsonObject(with: JSONEncoder().encode(row)) as? [String: Any] ?? [:]
+                fields["updated_at"] = row.updated_at
+                fields["user_id"] = "u1"
+                return fields
+            }
+            return reply(200, try JSONSerialization.data(withJSONObject: answer))
         default:
             return reply(204)
         }
