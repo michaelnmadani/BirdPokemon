@@ -1,7 +1,7 @@
 // "Identify by sound": listen through the microphone (or analyse a recording)
 // with BirdNET and list the birds heard, ready to log as sightings.
 import { MODEL_MB, Listener, SoundID, decodeFile, isAvailable, isDownloaded } from '../soundid.js';
-import { MIN_CONFIDENCE, POSSIBLE_CONFIDENCE, addToTally, detections, rankTally, windows } from '../soundid-core.js';
+import { MIN_CONFIDENCE, SAMPLE_RATE, WINDOW, noteWindow, rank, week48, windows } from '../soundid-core.js';
 import { backButton, h, icon, speciesImage, toast } from '../ui.js';
 import { beginSoundSighting } from './capture.js';
 
@@ -13,9 +13,13 @@ function freshState() {
   return {
     mode: 'idle',           // 'idle' | 'loading' | 'listening' | 'analysing'
     progress: 0,
-    tally: new Map(),
+    heard: new Map(),       // what each window heard, unweighed (soundid-core.js)
     windowsDone: 0,
+    secondsDone: 0,
     fieldGuideOnly: true,
+    byPlace: true,          // weigh birds by how likely they are here at this time of year
+    chances: null,          // that likelihood for each bird, once the location is known
+    place: null,            // 'here' | 'sighting' (where you last logged one) | 'unknown'
     error: '',
     note: '',               // e.g. a warning about a low-quality recording
     source: '',             // 'mic' | file name
@@ -57,10 +61,43 @@ function allowed(state) {
 
 async function processWindow(state, samples, atSeconds) {
   const logits = await engine.classify(samples);
-  // Tally every bird; the field-guide filter applies when showing results.
-  addToTally(state.tally, detections(logits, { min: POSSIBLE_CONFIDENCE, allowed: (i) => engine.labels[i].isBird }), atSeconds);
+  // Keep every bird; the filters apply when showing results.
+  noteWindow(state.heard, logits, atSeconds, (i) => engine.labels[i].isBird);
   state.windowsDone += 1;
+  state.secondsDone = Math.max(state.secondsDone, atSeconds + WINDOW / SAMPLE_RATE);
 }
+
+/** Where to weigh birds for: here, else where the last sighting was logged. The location stays on the device. */
+async function findPlace(app) {
+  const here = await new Promise((resolve) => {
+    if (!navigator.geolocation) return resolve(null);
+    // A rough, recent fix is plenty: birds don't change from one suburb to the next.
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => resolve({ lat: coords.latitude, lon: coords.longitude, from: 'here' }),
+      () => resolve(null),
+      { maximumAge: 60 * 60 * 1000, timeout: 10_000 },
+    );
+  });
+  if (here) return here;
+  const last = app.store.sightings.filter((s) => s.latitude != null && s.longitude != null)
+    .sort((a, b) => new Date(b.takenAt) - new Date(a.takenAt))[0];
+  return last ? { lat: last.latitude, lon: last.longitude, from: 'sighting' } : null;
+}
+
+/** Works out each bird's chance of being here now; the results re-rank when it's known. */
+async function weighByPlace(app, state, rerender) {
+  const place = await findPlace(app);
+  try {
+    state.chances = place && await engine.chances(place, week48(new Date()));
+  } catch (err) {
+    console.warn('Couldn’t weigh birds by place:', err);
+    state.chances = null;
+  }
+  state.place = state.chances ? place.from : 'unknown';
+  rerender();
+}
+
+const ranked = (state) => rank(state.heard, state.byPlace ? state.chances : null);
 
 export function listenView(app) {
   const state = app.viewState('listen', freshState);
@@ -112,8 +149,9 @@ async function startListening(app, state, rerender) {
   listener.prepare();
   try {
     await ensureEngine(app, state, rerender);
-    state.tally = new Map();
+    state.heard = new Map();
     state.windowsDone = 0;
+    state.secondsDone = 0;
     state.error = '';
     state.note = '';
     state.source = 'mic';
@@ -123,6 +161,7 @@ async function startListening(app, state, rerender) {
       rerender();
     });
     state.mode = 'listening';
+    weighByPlace(app, state, rerender); // doesn't hold up listening
     watchMicrophone(state, rerender);
   } catch (err) {
     stopListening(state);
@@ -137,19 +176,20 @@ async function startListening(app, state, rerender) {
 async function analyseFile(app, state, rerender, file) {
   try {
     await ensureEngine(app, state, rerender);
-    Object.assign(state, { mode: 'analysing', tally: new Map(), windowsDone: 0, error: '', note: '', source: file.name, progress: 0 });
+    Object.assign(state, { mode: 'analysing', heard: new Map(), windowsDone: 0, secondsDone: 0, error: '', note: '', source: file.name, progress: 0 });
     rerender();
     const { samples, sourceRate } = await decodeFile(file);
     state.note = lowQualityNote(sourceRate);
-    state.fileSeconds = samples.length / 48000;
+    state.fileSeconds = samples.length / SAMPLE_RATE;
+    weighByPlace(app, state, rerender);
     const chunks = windows(samples);
     for (const [i, chunk] of chunks.entries()) {
-      await processWindow(state, chunk.samples, chunk.start / 48000);
+      await processWindow(state, chunk.samples, chunk.start / SAMPLE_RATE);
       state.progress = (i + 1) / chunks.length;
       rerender();
     }
     state.mode = 'idle';
-    if (!rankTally(state.tally).some((e) => allowed(state)(e.index))) toast('No birds recognised in that recording.');
+    if (!ranked(state).some((e) => allowed(state)(e.index))) toast('No birds recognised in that recording.');
   } catch (err) {
     state.mode = 'idle';
     state.error = `Couldn’t analyse that recording: ${err.message}`;
@@ -195,6 +235,12 @@ function render(app, state, rerender) {
     rerender();
   });
 
+  const placeToggle = h('input', { type: 'checkbox', checked: state.byPlace });
+  placeToggle.addEventListener('change', () => {
+    state.byPlace = placeToggle.checked;
+    rerender();
+  });
+
   // Rings round the microphone that swell with the sound coming in.
   const live = state.mode === 'listening';
   if (!live) lastLevel = 0;
@@ -215,12 +261,21 @@ function render(app, state, rerender) {
     h('label.btn.wide', { for: 'sound-file', 'aria-disabled': String(busy || state.mode === 'listening') }, 'Analyse a recording'),
     fileInput,
     h('label.check.inline', toggle, h('span', 'Only birds in the field guide')),
+    h('label.check.inline', placeToggle, h('span', 'Favour birds found here at this time of year')),
+    placeNote(state),
     status(state),
     state.error ? h('p.notice', state.error) : null,
     state.note && state.mode !== 'analysing' ? h('p.notice', state.note) : null,
     results(app, state),
     credit,
   ];
+}
+
+function placeNote(state) {
+  if (!state.byPlace || !state.windowsDone) return null;
+  if (state.place === 'sighting') return h('p.muted.small', 'Using the place of your last sighting, as your location isn’t available.');
+  if (state.place === 'unknown') return h('p.muted.small', 'Your location isn’t available, so every bird counts as equally likely.');
+  return null;
 }
 
 function status(state) {
@@ -232,7 +287,7 @@ function status(state) {
       meter.bar = h('span.level-bar');
       meter.label = h('span.muted.small', 'Quiet');
       return [
-        h('p.listening', h('span.pulse', { 'aria-hidden': 'true' }), ` Listening… ${state.windowsDone * 3}s analysed`),
+        h('p.listening', h('span.pulse', { 'aria-hidden': 'true' }), ` Listening… ${Math.round(state.secondsDone)}s analysed`),
         h('div.level', { role: 'img', 'aria-label': 'Microphone sound level' }, h('span.level-track', meter.bar), meter.label),
         state.silent ? h('div.notice.mic-silent',
           h('strong', 'No sound is reaching the app from the microphone.'),
@@ -248,20 +303,22 @@ function status(state) {
     default:
       if (!state.windowsDone) return null;
       return h('p.muted.small', state.source && state.source !== 'mic'
-        ? `${durationText(state.fileSeconds ?? state.windowsDone * 3)} of audio analysed from ${state.source}.`
-        : `${state.windowsDone * 3}s of audio analysed.`);
+        ? `${durationText(state.fileSeconds ?? state.secondsDone)} of audio analysed from ${state.source}.`
+        : `${Math.round(state.secondsDone)}s of audio analysed.`);
   }
 }
 
 function results(app, state) {
-  if (!engine || !state.tally.size) return null;
-  const birds = rankTally(state.tally);
-  const ranked = birds.filter((e) => allowed(state)(e.index));
-  if (!ranked.length) {
-    return h('p.muted.small', `No field-guide birds heard. ${birds.length} other bird${birds.length === 1 ? '' : 's'} — untick “Only birds in the field guide” to see ${birds.length === 1 ? 'it' : 'them'}.`);
+  if (!engine) return null;
+  const birds = ranked(state);
+  const leftOut = leftOutNote(state, birds);
+  if (!birds.length) return leftOut;
+  const shown = birds.filter((e) => allowed(state)(e.index));
+  if (!shown.length) {
+    return [h('p.muted.small', `No field-guide birds heard. ${birds.length} other bird${birds.length === 1 ? '' : 's'} — untick “Only birds in the field guide” to see ${birds.length === 1 ? 'it' : 'them'}.`), leftOut];
   }
-  const heard = ranked.filter((e) => e.best >= MIN_CONFIDENCE);
-  const possible = ranked.filter((e) => e.best < MIN_CONFIDENCE);
+  const heard = shown.filter((e) => e.confidence >= MIN_CONFIDENCE);
+  const possible = shown.filter((e) => e.confidence < MIN_CONFIDENCE);
   return [
     heard.length ? [h('h2', 'Heard'), h('ul.rows', heard.map((entry) => h('li', resultRow(app, entry))))] : null,
     possible.length ? [
@@ -269,14 +326,23 @@ function results(app, state) {
       h('p.muted.small', 'Faint or brief — BirdNET isn’t sure. Get closer or keep listening to confirm.'),
       h('ul.rows.possible', possible.map((entry) => h('li', resultRow(app, entry)))),
     ] : null,
+    leftOut,
   ];
+}
+
+/** Says when a match was dropped only because the bird isn't found here now. */
+function leftOutNote(state, birds) {
+  if (!state.byPlace || !state.chances) return null;
+  const listed = new Set(birds.map((e) => e.index));
+  const n = rank(state.heard).filter((e) => e.confidence >= MIN_CONFIDENCE && !listed.has(e.index) && allowed(state)(e.index)).length;
+  return n ? h('p.muted.small', `${n} possible match${n === 1 ? '' : 'es'} left out: rarely found here at this time of year. Untick “Favour birds found here at this time of year” to see ${n === 1 ? 'it' : 'them'}.`) : null;
 }
 
 function resultRow(app, entry) {
   const label = engine.labels[entry.index];
   const code = engine.codes[entry.index];
   const species = code ? app.catalog.get(code) : null;
-  const percent = Math.round(entry.best * 100);
+  const percent = Math.round(entry.confidence * 100);
   const collected = code && app.store.isCollected(code);
   return h('div.species-row.heard',
     h('div.row-img', speciesImage(app.catalog.picture(species), label.common, 'thumb'),
@@ -285,11 +351,12 @@ function resultRow(app, entry) {
       species ? h('a', { href: `#/species/${encodeURIComponent(code)}` }, h('strong', species.commonName)) : h('strong', label.common),
       h('em.muted.small', label.sci),
       h('span.meta', `${percent}% · heard ${entry.count}× · at ${formatSeconds(entry.lastAt)}`),
+      entry.unusual ? h('span.meta', 'Rarely found here at this time of year') : null,
       species ? null : h('span.meta', 'Not in the field guide'),
       h('span.confidence', { style: { width: `${percent}%` } }),
     ),
     species
-      ? h('button.btn.small.primary', { type: 'button', onclick: () => beginSoundSighting(app, species, entry.best) }, 'Log it')
+      ? h('button.btn.small.primary', { type: 'button', onclick: () => beginSoundSighting(app, species, entry.confidence) }, 'Log it')
       : null,
   );
 }

@@ -1,8 +1,8 @@
 import Foundation
 import AVFoundation
 
-/// Taps the microphone and hands over every 3 seconds of audio, resampled to
-/// 48 kHz mono, for BirdNET. Windows that arrive while the previous one is
+/// Taps the microphone and hands over the last 3 seconds of audio every 1.5 s,
+/// resampled to 48 kHz mono, for BirdNET. Windows that arrive while the previous one is
 /// still being classified are skipped rather than queued.
 final class AudioListener {
     enum ListenerError: LocalizedError {
@@ -35,12 +35,13 @@ final class AudioListener {
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { throw ListenerError.noInput }
         let rate = format.sampleRate
-        let needed = Int(3 * rate)
+        let needed = Int(Double(SoundIDCore.window) / SoundIDCore.sampleRate * rate)
+        let hop = Int(Double(SoundIDCore.hop) / SoundIDCore.sampleRate * rate)
 
         input.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak self] buffer, _ in
             guard let self, let channel = buffer.floatChannelData?[0] else { return }
             let samples = Array(UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength)))
-            self.queue.async { self.append(samples, needed: needed, rate: rate, onWindow: onWindow) }
+            self.queue.async { self.append(samples, needed: needed, hop: hop, rate: rate, onWindow: onWindow) }
         }
         engine.prepare()
         try engine.start()
@@ -57,13 +58,14 @@ final class AudioListener {
     }
 
     // Runs on `queue`.
-    private func append(_ samples: [Float], needed: Int, rate: Double, onWindow: @escaping ([Float], Double) async -> Void) {
+    private func append(_ samples: [Float], needed: Int, hop: Int, rate: Double,
+                        onWindow: @escaping ([Float], Double) async -> Void) {
         pending.append(contentsOf: samples)
         guard pending.count >= needed else { return }
         let chunk = Array(pending.prefix(needed))
-        pending.removeFirst(needed)
+        pending.removeFirst(hop)
         let startAt = elapsed
-        elapsed += 3
+        elapsed += Double(SoundIDCore.hop) / SoundIDCore.sampleRate
         guard !busy else { return }
         busy = true
         Task.detached(priority: .userInitiated) {

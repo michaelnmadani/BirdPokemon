@@ -24,7 +24,7 @@ npm start        # builds to web/dist and serves http://localhost:5173
 Sound ID needs the BirdNET model, which isn't in git. Fetch it once with
 `../scripts/birdnet/fetch-model.sh` (needs Python 3 and pip); without it the
 build still works and the *Identify by sound* screen says it isn't included.
-The model (52 MB) is not precached: the app downloads it the first time you
+The models (67 MB) are not precached: the app downloads it the first time you
 use sound ID and keeps it for offline use.
 
 No framework and no runtime dependencies: `web/dist` is plain static files

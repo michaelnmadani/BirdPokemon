@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreLocation
 import UniformTypeIdentifiers
 
 /// "Identify by sound": listen through the microphone (or analyse a
@@ -11,10 +12,19 @@ final class ListenViewModel: ObservableObject {
     }
 
     @Published private(set) var mode: Mode = .idle
-    @Published private(set) var tally: [Int: SoundTallyEntry] = [:]
-    @Published private(set) var windowsDone = 0
+    /// Where birds are weighed for: here, or where the last sighting was logged.
+    enum Place { case here, lastSighting, unknown }
+
+    /// Birds heard, best first, before the field-guide filter.
+    @Published private(set) var ranked: [SoundResult] = []
+    /// Birds dropped only because they aren't found here at this time of year.
+    @Published private(set) var leftOut: [Int] = []
+    @Published private(set) var place: Place?
+    @Published private(set) var secondsDone = 0.0
     @Published private(set) var source: String?
     @Published var fieldGuideOnly = true
+    /// Weigh birds by how likely they are here at this time of year.
+    @Published var byPlace = true { didSet { rerank() } }
     @Published var errorMessage: String?
     /// e.g. a warning that the recording is too low quality for many birds
     @Published private(set) var note: String?
@@ -25,6 +35,10 @@ final class ListenViewModel: ObservableObject {
     private static var sharedIdentifier: SoundIdentifier?
     private(set) var identifier: SoundIdentifier?
     private var listener: AudioListener?
+    /// What each window heard, unweighed (see `SoundIDCore.rank`).
+    private var heard: [Int: [SoundHearing]] = [:]
+    /// Each class's chance of being here now, once the location is known.
+    private var chances: [Float]?
 
     var isBusy: Bool {
         switch mode {
@@ -34,21 +48,25 @@ final class ListenViewModel: ObservableObject {
     }
 
     /// Birds heard, best first, honouring the field-guide filter.
-    var results: [SoundTallyEntry] {
-        guard let identifier else { return [] }
-        return SoundIDCore.rank(tally).filter { !fieldGuideOnly || identifier.codes[$0.index] != nil }
+    var results: [SoundResult] { ranked.filter { isShown($0.index) } }
+
+    var leftOutCount: Int { leftOut.filter { isShown($0) }.count }
+
+    private func isShown(_ index: Int) -> Bool {
+        !fieldGuideOnly || identifier?.codes[index] != nil
     }
 
     /// Birds heard that the field-guide filter is hiding.
     var hiddenCount: Int {
         guard fieldGuideOnly, let identifier else { return 0 }
-        return tally.keys.filter { identifier.codes[$0] == nil }.count
+        return ranked.filter { identifier.codes[$0.index] == nil }.count
     }
 
-    func startListening(species: [Species]) async {
+    func startListening(species: [Species], findPlace: @escaping () async -> (CLLocationCoordinate2D, Place)?) async {
         do {
             let identifier = try await load(species: species)
             begin(source: nil)
+            Task { await weighByPlace(findPlace, with: identifier) } // doesn't hold up listening
             let listener = AudioListener()
             self.listener = listener
             try await listener.start { [weak self] samples, at in
@@ -68,12 +86,13 @@ final class ListenViewModel: ObservableObject {
         if mode == .listening { mode = .idle }
     }
 
-    func analyse(fileAt url: URL, species: [Species]) async {
+    func analyse(fileAt url: URL, species: [Species], findPlace: @escaping () async -> (CLLocationCoordinate2D, Place)?) async {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
             let identifier = try await load(species: species)
             begin(source: url.lastPathComponent)
+            Task { await weighByPlace(findPlace, with: identifier) }
             mode = .analysing(progress: 0)
             let (samples, sourceRate) = try await Task.detached(priority: .userInitiated) {
                 try SoundIdentifier.decode(url: url)
@@ -86,7 +105,7 @@ final class ListenViewModel: ObservableObject {
                 mode = .analysing(progress: Double(i + 1) / Double(chunks.count))
             }
             mode = .idle
-            if tally.isEmpty { errorMessage = "No birds recognised in that recording." }
+            if ranked.isEmpty && leftOut.isEmpty { errorMessage = "No birds recognised in that recording." }
         } catch {
             mode = .idle
             errorMessage = "Couldn't analyse \(url.lastPathComponent): use a WAV, MP3, M4A/AAC, FLAC or AMR recording. (\(error.localizedDescription))"
@@ -106,8 +125,9 @@ final class ListenViewModel: ObservableObject {
     }
 
     private func begin(source: String?) {
-        tally = [:]
-        windowsDone = 0
+        heard = [:]
+        secondsDone = 0
+        rerank()
         errorMessage = nil
         note = nil
         fileSeconds = nil
@@ -117,13 +137,33 @@ final class ListenViewModel: ObservableObject {
     private func process(_ samples: [Float], at seconds: Double, with identifier: SoundIdentifier) async {
         do {
             let logits = try await identifier.classify(samples)
-            // Tally every bird; the field-guide filter applies when showing results.
+            // Keep every bird; the filters apply when showing results.
             let labels = identifier.labels
-            SoundIDCore.addToTally(&tally, SoundIDCore.detections(logits) { labels[$0].isBird }, at: seconds)
-            windowsDone += 1
+            SoundIDCore.noteWindow(&heard, logits, at: seconds) { labels[$0].isBird }
+            secondsDone = max(secondsDone, seconds + Double(SoundIDCore.window) / SoundIDCore.sampleRate)
+            rerank()
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    /// Works out each bird's chance of being here now, then re-ranks the results.
+    private func weighByPlace(_ findPlace: () async -> (CLLocationCoordinate2D, Place)?, with identifier: SoundIdentifier) async {
+        let found = await findPlace()
+        chances = nil
+        if let (coordinate, _) = found {
+            chances = try? await identifier.chances(latitude: coordinate.latitude, longitude: coordinate.longitude,
+                                                    week: SoundIDCore.week48(Date()))
+        }
+        place = chances == nil ? .unknown : found?.1
+        rerank()
+    }
+
+    private func rerank() {
+        let weights = byPlace ? chances : nil
+        ranked = SoundIDCore.rank(heard, chances: weights)
+        let listed = Set(ranked.map(\.index))
+        leftOut = weights == nil ? [] : SoundIDCore.rank(heard).map(\.index).filter { !listed.contains($0) }
     }
 }
 
@@ -134,6 +174,7 @@ struct ListenView: View {
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var catalog: SpeciesCatalog
     @EnvironmentObject private var store: SightingStore
+    @EnvironmentObject private var location: LocationService
     @StateObject private var model = ListenViewModel()
     @State private var showImporter = false
 
@@ -152,7 +193,7 @@ struct ListenView: View {
                     }
                 } else {
                     Button {
-                        Task { await model.startListening(species: catalogSpecies) }
+                        Task { await model.startListening(species: catalogSpecies, findPlace: findPlace) }
                     } label: {
                         Label("Start listening", systemImage: "mic.fill")
                     }
@@ -167,8 +208,9 @@ struct ListenView: View {
                 .disabled(model.isBusy || model.mode == .listening)
 
                 Toggle("Only birds in the field guide", isOn: $model.fieldGuideOnly)
+                Toggle("Favour birds found here at this time of year", isOn: $model.byPlace)
             } footer: {
-                Text("Sound ID by BirdNET (Cornell Lab of Ornithology & Chemnitz University of Technology).")
+                Text(placeNote + "Sound ID by BirdNET (Cornell Lab of Ornithology & Chemnitz University of Technology).")
             }
 
             Section {
@@ -183,9 +225,10 @@ struct ListenView: View {
                 }
             }
 
-            if !model.results.isEmpty {
+            let results = model.results
+            if !results.isEmpty {
                 Section("Heard") {
-                    ForEach(model.results, id: \.index) { entry in
+                    ForEach(results, id: \.index) { entry in
                         row(entry)
                     }
                 }
@@ -196,12 +239,20 @@ struct ListenView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+
+            if model.leftOutCount > 0 {
+                Section {
+                    Text("\(model.leftOutCount) possible \(model.leftOutCount == 1 ? "match" : "matches") left out: rarely found here at this time of year. Turn off “Favour birds found here at this time of year” to see \(model.leftOutCount == 1 ? "it" : "them").")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
         }
         .navigationTitle("Identify by sound")
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $showImporter, allowedContentTypes: Self.recordingTypes) { result in
             if case .success(let url) = result {
-                Task { await model.analyse(fileAt: url, species: catalogSpecies) }
+                Task { await model.analyse(fileAt: url, species: catalogSpecies, findPlace: findPlace) }
             }
         }
         .onDisappear { model.stopListening() }
@@ -215,13 +266,33 @@ struct ListenView: View {
         catalog.species(in: appState.selectedRegion)
     }
 
+    /// Here, else where the last sighting was logged. The location stays on the phone.
+    private func findPlace() async -> (CLLocationCoordinate2D, ListenViewModel.Place)? {
+        // A rough, recent fix is plenty: birds don't change from one suburb to the next.
+        if let here = try? await location.currentLocation(timeout: 10, maxAge: 60 * 60) {
+            return (here.coordinate, .here)
+        }
+        let placed = store.sightings.filter { $0.coordinate != nil }
+        guard let last = placed.max(by: { $0.capturedAt < $1.capturedAt })?.coordinate else { return nil }
+        return (last, .lastSighting)
+    }
+
+    private var placeNote: String {
+        guard model.byPlace else { return "" }
+        switch model.place {
+        case .lastSighting: return "Using the place of your last sighting, as your location isn't available. "
+        case .unknown: return "Your location isn't available, so every bird counts as equally likely. "
+        case .here, nil: return ""
+        }
+    }
+
     @ViewBuilder
     private var status: some View {
         switch model.mode {
         case .loading:
             HStack { ProgressView(); Text("Loading BirdNET…").foregroundStyle(.secondary) }
         case .listening:
-            Label("Listening… \(model.windowsDone * 3)s analysed", systemImage: "waveform")
+            Label("Listening… \(Int(model.secondsDone.rounded()))s analysed", systemImage: "waveform")
                 .symbolEffect(.variableColor.iterative)
                 .foregroundStyle(Color.accentColor)
         case .analysing(let progress):
@@ -229,9 +300,9 @@ struct ListenView: View {
                 Text("Analysing \(model.source ?? "recording")…")
             }
         case .idle:
-            if model.windowsDone > 0 {
-                Text(model.source.map { "\(SoundIDCore.durationText(model.fileSeconds ?? Double(model.windowsDone * 3))) of audio analysed from \($0)." }
-                     ?? "\(model.windowsDone * 3)s of audio analysed.")
+            if model.secondsDone > 0 {
+                Text(model.source.map { "\(SoundIDCore.durationText(model.fileSeconds ?? model.secondsDone)) of audio analysed from \($0)." }
+                     ?? "\(Int(model.secondsDone.rounded()))s of audio analysed.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             } else {
@@ -243,11 +314,11 @@ struct ListenView: View {
     }
 
     @ViewBuilder
-    private func row(_ entry: SoundTallyEntry) -> some View {
+    private func row(_ entry: SoundResult) -> some View {
         if let identifier = model.identifier {
             let label = identifier.labels[entry.index]
             let species = identifier.codes[entry.index].flatMap { catalog.species(code: $0) }
-            let percent = Int((entry.best * 100).rounded())
+            let percent = Int((entry.confidence * 100).rounded())
             HStack(spacing: 12) {
                 AsyncRemoteImage(url: catalog.picture(for: species))
                     .frame(width: 56, height: 56)
@@ -263,13 +334,16 @@ struct ListenView: View {
                     Text("\(percent)% · heard \(entry.count)× · at \(Self.timestamp(entry.lastAt))")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    if entry.unusual {
+                        Text("Rarely found here at this time of year").font(.caption).foregroundStyle(.secondary)
+                    }
                     if species == nil {
                         Text("Not in the field guide").font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 Spacer(minLength: 0)
                 if let species {
-                    Button("Log it") { onLog(species, entry.best) }
+                    Button("Log it") { onLog(species, entry.confidence) }
                         .buttonStyle(.borderedProminent)
                         .controlSize(.small)
                 }

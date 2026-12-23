@@ -16,10 +16,11 @@ final class SoundIDCoreTests: XCTestCase {
         let labels = SoundIDCore.parseLabels("""
         Dacelo novaeguineae_Laughing Kookaburra
         Calyptorhynchus funereus_Yellow-tailed Black-Cockatoo
+        Streptopelia chinensis_Spotted Dove
         Poecile atricapillus_Black-capped Chickadee
         Engine_Engine
         """)
-        XCTAssertEqual(SoundIDCore.mapLabels(labels, to: catalog.species(in: .australia)), ["laukoo1", "ytblco1", nil, nil])
+        XCTAssertEqual(SoundIDCore.mapLabels(labels, to: catalog.species(in: .australia)), ["laukoo1", "ytblco1", "spotd1", nil, nil])
     }
 
     func testSigmoidAndDetections() {
@@ -35,11 +36,12 @@ final class SoundIDCoreTests: XCTestCase {
         let up = SoundIDCore.resample([Float](repeating: 0.25, count: 44_100), from: 44_100)
         XCTAssertEqual(up.count, 48_000)
         XCTAssertEqual(up[1000], 0.25, accuracy: 1e-6)
-        let w = SoundIDCore.windows([Float](repeating: 0, count: SoundIDCore.window * 2 + 72_000))
-        XCTAssertEqual(w.count, 3, "two full windows plus a padded 1.5 s tail")
+        let w = SoundIDCore.windows([Float](repeating: 0, count: SoundIDCore.window * 2 + 57_600))
+        XCTAssertEqual(w.map { $0.start / SoundIDCore.hop }, [0, 1, 2, 3], "every 1.5 s, the last one padded to cover the tail")
         XCTAssertEqual(w.last?.samples.count, SoundIDCore.window)
         XCTAssertEqual(SoundIDCore.windows([Float](repeating: 0, count: SoundIDCore.window + 100)).count, 1,
                        "tails under a second are dropped")
+        XCTAssertEqual(SoundIDCore.windows([Float](repeating: 0, count: 96_000)).count, 1, "a short recording is padded")
     }
 
     func testLowQualityNoteAndDuration() {
@@ -75,13 +77,37 @@ final class SoundIDCoreTests: XCTestCase {
         }
     }
 
-    func testTallyKeepsBestAndCounts() {
-        var tally: [Int: SoundTallyEntry] = [:]
-        SoundIDCore.addToTally(&tally, [SoundDetection(index: 4, confidence: 0.4)], at: 0)
-        SoundIDCore.addToTally(&tally, [SoundDetection(index: 4, confidence: 0.9), SoundDetection(index: 7, confidence: 0.3)], at: 3)
-        XCTAssertEqual(SoundIDCore.rank(tally).map { [$0.index, $0.count] }, [[4, 2], [7, 1]])
-        XCTAssertEqual(tally[4]?.best, 0.9)
-        XCTAssertEqual(tally[4]?.lastAt, 3)
+    func testWeek48() {
+        func week(_ month: Int, _ day: Int) -> Int {
+            let calendar = Calendar(identifier: .gregorian)
+            return SoundIDCore.week48(calendar.date(from: DateComponents(year: 2026, month: month, day: day))!)
+        }
+        XCTAssertEqual([week(1, 1), week(1, 7), week(1, 8), week(1, 31), week(12, 31)], [1, 1, 2, 4, 48])
+    }
+
+    func testWeighing() {
+        XCTAssertEqual(SoundIDCore.combine([1, 1]), 1.5)
+        XCTAssertEqual(SoundIDCore.combine([1]), 0.5)
+        XCTAssertEqual(SoundIDCore.placeShift(nil), 0)
+        XCTAssertEqual(SoundIDCore.placeShift(0.9), 0)
+        XCTAssertLessThan(SoundIDCore.placeShift(0.0001), -2)
+        XCTAssertGreaterThanOrEqual(SoundIDCore.placeShift(0), -6)
+    }
+
+    /// Same case as `web/tests/unit/soundid.test.js`.
+    func testRankCombinesWindowsAndPlace() {
+        var heard: [Int: [SoundHearing]] = [:]
+        let quiet: Float = -10
+        let windows: [([Float], Double)] = [([1, quiet, 9], 0), ([1, 1.2, 9], 1.5), ([1, quiet, 9], 3), ([1, quiet, 9], 30)]
+        for (logits, at) in windows { SoundIDCore.noteWindow(&heard, logits, at: at) { $0 != 2 } }
+        let plain = SoundIDCore.rank(heard)
+        XCTAssertEqual(plain.map { [$0.index, $0.count] }, [[0, 3], [1, 1]])
+        XCTAssertEqual(plain.first?.lastAt, 30)
+        XCTAssertEqual(plain.contains { $0.unusual }, false)
+
+        let placed = SoundIDCore.rank(heard, chances: [0.0001, 0.8, 0.8], min: 0.1)
+        XCTAssertEqual(placed.map(\.index), [1, 0])
+        XCTAssertEqual(placed.map(\.unusual), [false, true])
     }
 }
 
@@ -96,7 +122,7 @@ final class BirdNETModelTests: XCTestCase {
         let catalog = SpeciesCatalog(bundle: Bundle(for: SpeciesCatalog.self))
         let identifier = try SoundIdentifier(species: catalog.species(in: .australia))
         XCTAssertEqual(identifier.labels.count, 6522)
-        XCTAssertGreaterThanOrEqual(Set(identifier.codes.compactMap { $0 }).count, 360)
+        XCTAssertGreaterThanOrEqual(Set(identifier.codes.compactMap { $0 }).count, 365)
 
         let (samples, sourceRate) = try SoundIdentifier.decode(url: recording)
         XCTAssertEqual(samples.count, 120 * 48_000)
@@ -110,8 +136,15 @@ final class BirdNETModelTests: XCTestCase {
         XCTAssertEqual(SoundIDCore.sigmoid(first[chickadee]), 0.814, accuracy: 0.02)
         XCTAssertEqual(SoundIDCore.detections(first).first?.index, chickadee)
 
-        let fourth = try await identifier.classify(windows[3].samples)
+        let fourth = try await identifier.classify(windows[6].samples) // 9 s in
         XCTAssertEqual(SoundIDCore.detections(fourth).first?.index, finch)
         XCTAssertEqual(SoundIDCore.sigmoid(fourth[finch]), 0.639, accuracy: 0.02)
+
+        // Kookaburras: at home in Sydney, not in Darwin. (Late December.)
+        let kookaburra = try XCTUnwrap(identifier.codes.firstIndex(of: "laukoo1"))
+        let sydney = try await identifier.chances(latitude: -33.87, longitude: 151.2, week: 47)
+        let darwin = try await identifier.chances(latitude: -12.4, longitude: 130.9, week: 47)
+        XCTAssertEqual(try XCTUnwrap(sydney)[kookaburra], 0.653, accuracy: 0.02)
+        XCTAssertLessThan(try XCTUnwrap(darwin)[kookaburra], 0.01)
     }
 }
