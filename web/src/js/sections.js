@@ -1,6 +1,6 @@
 // Collection grid sections: group species by bird group, rarity, family, size
 // or colour. Pure functions so they run under `node --test`. Mirrors
-// CollectionSections.swift on iOS (which has no rarity data).
+// CollectionSections.swift on iOS.
 import { COLORS, SIZES } from './model.js';
 import { RARITY } from './rewards.js';
 

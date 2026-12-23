@@ -769,6 +769,20 @@ try {
     await page3.getByText('Password changed.').waitFor();
     assert.equal(supabase.users.get('friend@example.test').password, 'my-own-pass-77');
 
+    // They can delete their account's copy of everything; what's on the phone stays there.
+    await page3.evaluate(() => import('./js/sync.js').then((m) => m.sync.now()));
+    supabase.sightings.set('mine', { id: 'mine', user_id: supabase.users.get('friend@example.test').id });
+    const others = supabase.sightings.size - 1;
+    await page3.getByRole('button', { name: 'Delete my account data' }).click();
+    await page3.locator('dialog').getByRole('button', { name: 'Delete account data' }).click();
+    await page3.getByRole('button', { name: 'Sign in' }).waitFor();
+    assert.equal(supabase.sightings.size, others);
+    assert.equal(supabase.users.get('friend@example.test').member, false);
+    // Let back in by the admin, as "other accounts" can be.
+    supabase.users.get('friend@example.test').member = true;
+    await signIn(page3, { email: 'friend@example.test', password: 'my-own-pass-77' });
+    await page3.getByText(/0 of 500 collected/).waitFor();
+
     // Removed by the admin: signed out the next time the app checks.
     await page.locator('.person', { hasText: 'friend@example.test' }).getByRole('button', { name: 'Remove' }).click();
     await page.locator('dialog').getByRole('button', { name: 'Remove' }).click();

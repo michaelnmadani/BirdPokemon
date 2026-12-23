@@ -57,8 +57,32 @@ class Sync extends EventTarget {
     this.soon(0);
   }
 
+  /** Stop for good, once any run in progress has finished (before deleting the account's data). */
+  async stop() {
+    this.stopped = true;
+    clearTimeout(this.timer);
+    await this.running?.catch(() => {});
+  }
+
+  /** Undoes stop(). */
+  resume() {
+    this.stopped = false;
+    this.soon(0);
+  }
+
+  /** Forget how far this person's sync had got, so the next one reads everything. */
+  forget(userId) {
+    try {
+      localStorage.removeItem(`sync.cursor.${userId}`);
+      localStorage.removeItem(`sync.lastAt.${userId}`);
+    } catch {
+      // No storage: nothing was remembered.
+    }
+  }
+
   /** Sync shortly, batching a burst of changes into one run. */
   soon(delay = 2500) {
+    if (this.stopped) return;
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.now().catch(() => {}), delay);
   }

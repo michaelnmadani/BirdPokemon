@@ -73,6 +73,13 @@ export function mockSupabase(url) {
     if (pathname === '/rest/v1/rpc/bird_is_member') return json(route, 200, me.member);
     if (pathname === '/rest/v1/bird_members') return json(route, 200, me.member ? [{ is_admin: me.admin }] : []);
 
+    if (pathname === '/rest/v1/rpc/bird_delete_my_data') {
+      for (const [id, row] of sightings) if (row.user_id === me.id) sightings.delete(id);
+      const onlyAdmin = me.admin && ![...users.values()].some((u) => u !== me && u.admin && u.member);
+      if (!onlyAdmin) me.member = false;
+      return json(route, 200, { access_removed: !onlyAdmin });
+    }
+
     // ── Sightings (own rows, members only) ──
     if (pathname === '/rest/v1/bird_sightings' && method === 'GET') {
       if (!me.member) return json(route, 200, []);
