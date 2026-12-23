@@ -161,6 +161,16 @@ try {
     await page.getByLabel('Group by').selectOption('group');
     await page.locator('.section-head', { hasText: 'Flightless birds' }).getByText('0 / 3').waitFor();
     assert.equal(await page.locator('.card').count(), 500, 'every bird still shown once');
+    await page.getByLabel('Group by').selectOption('rarity');
+    assert.deepEqual(await page.locator('.section-head .section-title').allTextContents(),
+      ['Common', 'Uncommon', 'Rare', 'Very rare', 'Rarity not recorded']);
+    assert.equal(await page.locator('.card').count(), 500);
+    if (shots) {
+      await page.getByRole('button', { name: 'Done' }).click();
+      await page.locator('.section-head', { hasText: 'Very rare' }).scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `${shots}/birds-by-rarity.png` });
+      await page.getByRole('button', { name: 'View & filter' }).click();
+    }
     await page.getByLabel('Group by').selectOption('size');
     await page.locator('.section-head', { hasText: 'Huge' }).waitFor();
     await page.getByLabel('Group by').selectOption('colour');

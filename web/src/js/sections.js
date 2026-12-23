@@ -1,11 +1,13 @@
-// Collection grid sections: group species by bird group, family, size or
-// colour. Pure functions so they run under `node --test`. Mirrors
-// CollectionSections.swift on iOS.
+// Collection grid sections: group species by bird group, rarity, family, size
+// or colour. Pure functions so they run under `node --test`. Mirrors
+// CollectionSections.swift on iOS (which has no rarity data).
 import { COLORS, SIZES } from './model.js';
+import { RARITY } from './rewards.js';
 
 export const GROUPINGS = [
   { id: 'none', label: 'None' },
   { id: 'group', label: 'Bird group' },
+  { id: 'rarity', label: 'Rarity' },
   { id: 'family', label: 'Family' },
   { id: 'size', label: 'Size' },
   { id: 'colour', label: 'Colour' },
@@ -47,8 +49,9 @@ const capitalise = (s) => s[0].toUpperCase() + s.slice(1);
  * -> [{ id, title, emoji?, swatch?, species: [] }] in a natural order, empty
  * sections dropped. `groups` is the catalog's curated groups (definition
  * order); each species goes in the first one it belongs to, so it appears once.
+ * `rarity` maps a species code to its tier (1 common … 4 very rare).
  */
-export function sections(species, by, groups = []) {
+export function sections(species, by, groups = [], rarity = new Map()) {
   if (by === 'none') return [{ id: 'all', title: null, species }];
 
   const buckets = new Map();
@@ -69,6 +72,16 @@ export function sections(species, by, groups = []) {
     return [...meta.values()]
       .filter((g) => buckets.has(g.id))
       .map((g) => ({ id: g.id, title: g.name, emoji: g.emoji, species: buckets.get(g.id) }));
+  }
+
+  if (by === 'rarity') {
+    for (const s of species) add(rarity.get(s.ebirdCode) ?? 'unknown', s);
+    return [...Object.keys(RARITY).map(Number), 'unknown'].filter((t) => buckets.has(t)).map((t) => ({
+      id: String(t),
+      title: RARITY[t]?.label ?? 'Rarity not recorded',
+      swatch: RARITY[t] ? `var(--tier-${t})` : null,
+      species: buckets.get(t),
+    }));
   }
 
   if (by === 'family') {

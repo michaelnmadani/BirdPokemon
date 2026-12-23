@@ -8,6 +8,7 @@ import { sections } from '../../src/js/sections.js';
 const seeds = new URL('../../../DownUnderBirdCollector/Resources/Seeds/', import.meta.url);
 const species = JSON.parse(readFileSync(new URL('taxonomy_AU.json', seeds))).map(normalizeSpecies);
 const { groups } = buildGroups(JSON.parse(readFileSync(new URL('groups.json', seeds))), species);
+const rarity = new Map(Object.entries(JSON.parse(readFileSync(new URL('rarity_AU.json', seeds))).tiers));
 const total = (list) => list.reduce((n, s) => n + s.species.length, 0);
 const sectionOf = (list, name) => list.find((s) => s.species.some((sp) => sp.commonName === name));
 
@@ -18,9 +19,9 @@ test('no grouping is one untitled section', () => {
   assert.equal(out[0].species.length, species.length);
 });
 
-for (const by of ['group', 'family', 'size', 'colour']) {
+for (const by of ['group', 'rarity', 'family', 'size', 'colour']) {
   test(`grouping by ${by} lists every species exactly once`, () => {
-    const out = sections(species, by, groups);
+    const out = sections(species, by, groups, rarity);
     assert.equal(total(out), species.length);
     assert.equal(new Set(out.flatMap((s) => s.species.map((sp) => sp.ebirdCode))).size, species.length);
     assert.ok(out.every((s) => s.species.length && s.title));
@@ -42,6 +43,13 @@ test('sizes run tiny to huge and colours follow the palette', () => {
   const byColour = sections(species, 'colour');
   assert.ok(byColour.every((s) => s.id === 'unknown' || s.swatch));
   assert.ok(byColour.some((s) => s.title === 'Grey'));
+});
+
+test('rarity runs common to very rare, then birds with no rarity recorded', () => {
+  const out = sections(species, 'rarity', [], rarity);
+  assert.deepEqual(out.map((s) => s.title), ['Common', 'Uncommon', 'Rare', 'Very rare', 'Rarity not recorded']);
+  assert.equal(sectionOf(out, 'Australian Magpie').title, 'Common');
+  assert.ok(out.slice(0, 4).every((s) => s.swatch) && !out[4].swatch);
 });
 
 test('families keep taxonomic order and only include what is passed in', () => {
