@@ -16,21 +16,21 @@ struct CallPlayerView: View {
                 Button {
                     toggle(url)
                 } label: {
-                    Label(isPlaying ? "Pause" : "Hear its call", systemImage: isPlaying ? "pause.fill" : "play.fill")
+                    Label(isPlaying ? "Pause" : "Hear its call", systemImage: isPlaying ? "pause.fill" : "speaker.wave.2.fill")
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(SecondaryButtonStyle())
                 .accessibilityLabel(isPlaying ? "Pause call" : "Hear the call of the \(species.commonName)")
 
                 if let status {
-                    Text(status).font(.caption).foregroundStyle(.secondary)
+                    Text(status).font(.caption).foregroundStyle(Theme.muted)
                 }
                 if let credit = species.callCredit {
                     if let page = species.callPageURL.flatMap(URL.init(string:)) {
                         Link("Recording: \(credit)", destination: page)
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.muted)
                     } else {
-                        Text("Recording: \(credit)").font(.caption2).foregroundStyle(.secondary)
+                        Text("Recording: \(credit)").font(.caption2).foregroundStyle(Theme.muted)
                     }
                 }
             }

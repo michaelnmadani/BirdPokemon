@@ -12,7 +12,7 @@ struct SpeciesPickerView: View {
     private var results: [Species] {
         var criteria = FilterCriteria()
         criteria.searchText = searchText
-        return catalog.species(in: region).filter(criteria.matches)
+        return catalog.sorted(catalog.species(in: region), by: .common).filter(criteria.matches)
     }
 
     var body: some View {
@@ -23,8 +23,10 @@ struct SpeciesPickerView: View {
                 SpeciesRowView(species: species, isCaptured: store.isCaptured(species))
             }
             .buttonStyle(.plain)
+            .listRowBackground(Theme.surface)
         }
         .listStyle(.plain)
+        .themedList()
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search by name or family")
         .navigationTitle("Choose species")
         .navigationBarTitleDisplayMode(.inline)

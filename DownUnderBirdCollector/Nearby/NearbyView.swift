@@ -3,7 +3,8 @@ import MapKit
 import CoreLocation
 
 /// Birds spotted within 5 km of where you are: your own sightings (works
-/// offline) plus recent eBird reports from other birdwatchers (with a key).
+/// offline) plus what other people reported in the last 30 days, from iNaturalist
+/// and, with a key, eBird. Mirrors `web/src/js/views/nearby.js`.
 struct NearbyView: View {
     private enum Show: String, CaseIterable, Identifiable {
         case all = "Everything"
@@ -11,11 +12,10 @@ struct NearbyView: View {
         var id: String { rawValue }
     }
 
-    private enum EBirdState {
-        case idle
-        case noKey
-        case loading
-        case loaded(fetchedAt: Date, cached: Bool)
+    private enum OthersState {
+        case idle, loading
+        /// `problem`: one of the sources couldn't be reached.
+        case loaded(sources: [String], fetchedAt: Date, cached: Bool, problem: String?)
         case failed(String)
     }
 
@@ -26,8 +26,9 @@ struct NearbyView: View {
 
     @State private var center: CLLocationCoordinate2D?
     @State private var locationError: String?
-    @State private var reports: [EBirdObservation] = []
-    @State private var ebird: EBirdState = .idle
+    @State private var reports: [NearbyReport] = []
+    @State private var others: OthersState = .idle
+    @State private var lastLoad: Date?
     @State private var show: Show = .all
     @State private var camera: MapCameraPosition = .automatic
 
@@ -51,20 +52,21 @@ struct NearbyView: View {
                     content(center: center)
                 } else if let locationError {
                     Section {
-                        Text(locationError).foregroundStyle(.secondary)
+                        Text(locationError).foregroundStyle(Theme.muted)
                         Button("Try again") { Task { await refresh() } }
                     }
                 } else {
                     Section { HStack { ProgressView(); Text("Finding your location…") } }
                 }
             }
+            .themedList()
             .navigationTitle("Nearby")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { Task { await refresh() } } label: { Label("Refresh", systemImage: "arrow.clockwise") }
                 }
             }
-            .task { await refresh() }
+            .task { if (lastLoad ?? .distantPast).timeIntervalSinceNow < -600 { await refresh() } }
             .refreshable { await refresh() }
             .onChange(of: apiKey) { _, _ in Task { await loadReports() } }
         }
@@ -109,7 +111,7 @@ struct NearbyView: View {
             }
             ForEach(pins.others) { pin in
                 Marker(pin.title, systemImage: pin.kind == .mine ? "bird.fill" : "binoculars.fill", coordinate: pin.coordinate)
-                    .tint(pin.kind == .mine ? Color.accentColor : .orange)
+                    .tint(pin.kind == .mine ? Color.accentColor : Rarity.rare.color)
             }
         }
         .mapControls { MapScaleView() }
@@ -123,10 +125,10 @@ struct NearbyView: View {
 
         Section {
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(all.count) species spotted within \(Int(NearbySummary.radiusKm)) km").font(.headline)
-                Text("\(missing.count) you haven't collected yet").font(.subheadline).foregroundStyle(.secondary)
+                Text("\(all.count) species spotted within \(Int(NearbySummary.radiusKm)) km").font(Theme.display(21, relativeTo: .headline))
+                Text(missing.isEmpty ? (all.isEmpty ? "Nothing reported yet" : "You've collected them all") : "\(missing.count) you haven't collected yet").font(.subheadline).foregroundStyle(Theme.muted)
             }
-            ebirdNotice
+            othersNotice
             Picker("Show", selection: $show) {
                 ForEach(Show.allCases) { Text($0.rawValue).tag($0) }
             }
@@ -138,7 +140,7 @@ struct NearbyView: View {
                 Text(show == .missing && !all.isEmpty
                      ? "You've collected everything spotted here. Nice!"
                      : "Nothing recorded within \(Int(NearbySummary.radiusKm)) km yet.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.muted)
             }
             ForEach(shown) { entry in
                 if let species = entry.species {
@@ -150,59 +152,46 @@ struct NearbyView: View {
         }
     }
 
+    /// Where other people's reports came from, or why there are none.
     @ViewBuilder
-    private var ebirdNotice: some View {
-        switch ebird {
-        case .noKey:
-            VStack(alignment: .leading, spacing: 6) {
-                Text("See what other birdwatchers are spotting here")
-                    .font(.subheadline.weight(.semibold))
-                Text("So far this shows only your own sightings. Add a free eBird key in Settings (gear on the Collection tab) to list every bird reported within 5 km in the last 30 days.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                if let url = URL(string: "https://ebird.org/api/keygen") {
-                    Link("Get a key from eBird", destination: url)
-                        .font(.footnote.weight(.medium))
-                }
-            }
-        case .loading:
-            HStack { ProgressView(); Text("Checking eBird…").font(.footnote) }
-        case .loaded(let fetchedAt, let cached):
-            Text(cached
-                 ? "Includes eBird reports saved \(fetchedAt.formatted(date: .abbreviated, time: .shortened)) (offline)."
-                 : "Includes eBird reports from the last 30 days.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        case .failed(let message):
-            Text(message).font(.footnote).foregroundStyle(.orange)
+    private var othersNotice: some View {
+        switch others {
         case .idle:
             EmptyView()
+        case .loading:
+            HStack { ProgressView(); Text("Checking what other people have spotted nearby…").font(.footnote) }
+        case .loaded(let sources, let fetchedAt, let cached, let problem):
+            Text("Includes what other people reported in the last 30 days (\(sources.joined(separator: " and ")))"
+                 + (cached ? " — saved \(fetchedAt.formatted(date: .abbreviated, time: .shortened)), offline." : ".")
+                 + (problem.map { " \($0)" } ?? ""))
+                .font(.footnote)
+                .foregroundStyle(Theme.muted)
+        case .failed(let message):
+            Text("Showing only your own sightings. \(message)").font(.footnote).foregroundStyle(Theme.danger)
         }
     }
 
     private func row(_ entry: NearbyEntry) -> some View {
         HStack(spacing: 12) {
-            AsyncRemoteImage(url: catalog.picture(for: entry.species))
-                .frame(width: 56, height: 56)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .overlay(alignment: .topTrailing) {
-                    if store.capturedCodes.contains(entry.code) {
-                        CapturedBadgeView().offset(x: 6, y: -6)
+            RowPicture(url: catalog.picture(for: entry.species), isCollected: store.capturedCodes.contains(entry.code))
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Text(entry.name).font(.body.weight(.bold))
+                    if entry.species != nil && !store.capturedCodes.contains(entry.code) {
+                        Pill(text: "New for you", fill: Theme.accentSoft)
                     }
                 }
-            VStack(alignment: .leading, spacing: 3) {
-                Text(entry.name).font(.body.weight(.medium))
-                Text(entry.scientificName).font(.footnote).italic().foregroundStyle(.secondary)
+                Text(entry.scientificName).font(.footnote).italic().foregroundStyle(Theme.muted)
                 if !entry.mine.isEmpty {
                     Text("You: \(entry.mine.count) sighting\(entry.mine.count == 1 ? "" : "s")")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(Theme.muted)
                 }
                 if let report = entry.report {
-                    Text("eBird: \(NearbySummary.daysAgo(report.observedAt))\(report.locName.map { " · \($0)" } ?? "")")
-                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text("\(report.sourceName): \(NearbySummary.daysAgo(report.observedAt))\(report.locName.map { " · \($0)" } ?? "")")
+                        .font(.caption).foregroundStyle(Theme.muted).lineLimit(1)
                 }
                 if entry.species == nil {
-                    Text("Not in the field guide yet").font(.caption).foregroundStyle(.secondary)
+                    Text("Not in the field guide yet").font(.caption).foregroundStyle(Theme.muted)
                 }
             }
         }
@@ -225,22 +214,50 @@ struct NearbyView: View {
         }
     }
 
+    /// iNaturalist always, and eBird too when there's a key. Either can fail
+    /// without losing the other.
     private func loadReports() async {
         guard let center else { return }
-        guard EBirdClient.apiKey() != nil else {
-            reports = []
-            ebird = .noKey
-            return
+        others = .loading
+        let km = NearbySummary.radiusKm
+        let taxa = catalog.taxonToCode
+        let species = Dictionary(uniqueKeysWithValues: Set(taxa.values).compactMap { code in catalog.species(code: code).map { (code, $0) } })
+        async let inat = Self.attempt {
+            let result = try await INatClient.recentNearby(latitude: center.latitude, longitude: center.longitude, km: km,
+                                                           taxonToCode: taxa, species: species)
+            return (result.reports, result.fetchedAt, result.cached)
         }
-        ebird = .loading
-        do {
-            let result = try await EBirdClient.recentNearby(latitude: center.latitude, longitude: center.longitude,
-                                                            km: NearbySummary.radiusKm)
-            reports = result.reports
-            ebird = .loaded(fetchedAt: result.fetchedAt, cached: result.cached)
-        } catch {
-            reports = []
-            ebird = .failed(error.localizedDescription)
+        async let ebird = EBirdClient.apiKey() == nil ? nil : Self.attempt {
+            let result = try await EBirdClient.recentNearby(latitude: center.latitude, longitude: center.longitude, km: km)
+            return (result.reports, result.fetchedAt, result.cached)
         }
+        var found: [NearbyReport] = []
+        var sources: [String] = []
+        var problems: [String] = []
+        var fetchedAt = Date()
+        var cached = false
+        for (name, result) in [("iNaturalist", await inat), ("eBird", await ebird)] {
+            switch result {
+            case .success(let answer)?:
+                found += answer.0
+                sources.append(name)
+                fetchedAt = min(fetchedAt, answer.1)
+                cached = cached || answer.2
+            case .failure(let error)?:
+                problems.append("\(name): \(error.localizedDescription)")
+            case nil:
+                break
+            }
+        }
+        reports = found
+        lastLoad = Date()
+        let problem = problems.isEmpty ? nil : problems.joined(separator: " ")
+        others = sources.isEmpty ? .failed(problem ?? "") : .loaded(sources: sources, fetchedAt: fetchedAt, cached: cached, problem: problem)
+    }
+
+    private typealias Answer = ([NearbyReport], Date, Bool)
+
+    private static func attempt(_ work: () async throws -> Answer) async -> Result<Answer, Error>? {
+        do { return .success(try await work()) } catch { return .failure(error) }
     }
 }

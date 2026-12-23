@@ -112,10 +112,22 @@ jobs:
       - name: Check app bundle contents
         run: |
           APP=build/dd/Build/Products/Debug-iphonesimulator/DownUnderBirdCollector.app
-          for f in taxonomy_AU.json groups.json PrivacyInfo.xcprivacy Assets.car Info.plist BirdNET_GLOBAL_6K_V2.4_Model_FP32.tflite BirdNET_GLOBAL_6K_V2.4_Labels.txt BirdPhotoClassifier.tflite BirdPhotoClassifier_labels.txt; do
+          for f in taxonomy_AU.json groups.json rarity_AU.json facts_AU.json descriptions_AU.json inat_AU.json LilitaOne-Regular.ttf PrivacyInfo.xcprivacy Assets.car Info.plist BirdNET_GLOBAL_6K_V2.4_Model_FP32.tflite BirdNET_GLOBAL_6K_V2.4_Labels.txt BirdPhotoClassifier.tflite BirdPhotoClassifier_labels.txt; do
             test -e "$APP/$f" && echo "found $f" || { echo "::error::$f missing from app bundle"; exit 1; }
           done
           /usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$APP/Info.plist"
+
+      - name: Take screenshots
+        continue-on-error: true
+        run: scripts/ios-screenshots.sh "${{ steps.sim.outputs.udid }}" build/dd/Build/Products/Debug-iphonesimulator/DownUnderBirdCollector.app build/screenshots
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-screenshots
+          path: build/screenshots
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Release build for device (unsigned)
         run: |

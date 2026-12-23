@@ -1,7 +1,13 @@
 import Foundation
 
-/// One eBird report from `data/obs/geo/recent`.
-struct EBirdObservation: Codable, Hashable {
+/// A bird someone else recorded near here. The field names are eBird's
+/// (`data/obs/geo/recent`); iNaturalist observations are turned into the same shape.
+struct NearbyReport: Codable, Hashable {
+    enum Source: String, Codable {
+        case ebird, inat
+        var name: String { self == .inat ? "iNaturalist" : "eBird" }
+    }
+
     let speciesCode: String
     let comName: String
     let sciName: String
@@ -10,6 +16,10 @@ struct EBirdObservation: Codable, Hashable {
     let howMany: Int?
     let lat: Double?
     let lng: Double?
+    /// Missing in eBird's own answers.
+    var source: Source? = nil
+
+    var sourceName: String { (source ?? .ebird).name }
 
     /// eBird reports local time at the site, e.g. "2026-10-18 08:15".
     var observedAt: Date {
@@ -45,7 +55,7 @@ enum EBirdClient {
     }
 
     struct Result {
-        let reports: [EBirdObservation]
+        let reports: [NearbyReport]
         let fetchedAt: Date
         let cached: Bool
     }
@@ -54,7 +64,7 @@ enum EBirdClient {
         let latitude: Double
         let longitude: Double
         let fetchedAt: Date
-        let reports: [EBirdObservation]
+        let reports: [NearbyReport]
     }
 
     /// The key from Settings, else the build-time one, else nil.
@@ -86,7 +96,7 @@ enum EBirdClient {
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             if status == 401 || status == 403 { throw EBirdError.rejectedKey }
             guard (200..<300).contains(status) else { throw EBirdError.badStatus(status) }
-            let reports = try JSONDecoder().decode([EBirdObservation].self, from: data)
+            let reports = try JSONDecoder().decode([NearbyReport].self, from: data)
             let now = Date()
             let cache = Cache(latitude: latitude, longitude: longitude, fetchedAt: now, reports: reports)
             defaults.set(try? JSONEncoder().encode(cache), forKey: cacheDefaultsKey)

@@ -11,16 +11,12 @@ struct CaptureFlowView: View {
         case confirm(speciesCode: String, prediction: Prediction, identifiedBy: Sighting.Identification? = nil)
     }
 
-    private struct Celebration: Identifiable {
-        let id = UUID()
-        let title: String
-        let message: String
-    }
-
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var catalog: SpeciesCatalog
     @EnvironmentObject private var store: SightingStore
     @EnvironmentObject private var location: LocationService
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @StateObject private var identify = IdentifyViewModel()
     @State private var photo: CapturedPhoto?
@@ -29,7 +25,6 @@ struct CaptureFlowView: View {
     @State private var pickerItem: PhotosPickerItem?
     @State private var isImporting = false
     @State private var importError: String?
-    @State private var celebration: Celebration?
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -62,9 +57,6 @@ struct CaptureFlowView: View {
         .onChange(of: pickerItem) { _, item in
             guard let item else { return }
             Task { await importPhoto(item) }
-        }
-        .alert(item: $celebration) { celebration in
-            Alert(title: Text(celebration.title), message: Text(celebration.message), dismissButton: .default(Text("Nice!")))
         }
     }
 
@@ -103,78 +95,99 @@ struct CaptureFlowView: View {
     }
 
     private var landing: some View {
-        VStack(spacing: 28) {
-            Spacer()
+        let species = catalog.species(in: appState.selectedRegion)
+        return ScrollView {
+            VStack(spacing: 14) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Spot a bird?").font(Theme.display(32, relativeTo: .title))
+                        Text("\(collectedInRegion) of \(species.count) species collected in \(appState.selectedRegion.displayName)")
+                            .font(.subheadline)
+                    }
+                    Spacer()
+                    GalahView(isFluttering: !reduceMotion).frame(width: 104)
+                }
+                .foregroundStyle(.white)
+                .padding(18)
+                .background(Theme.dusk, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
 
-            Image(systemName: "camera.viewfinder")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 120, height: 120)
-                .foregroundStyle(Color.accentColor)
+                // Photo and sound are equal ways in.
+                HStack(spacing: 12) {
+                    if CameraView.isAvailable {
+                        Button {
+                            location.requestPermissionIfNeeded()
+                            showCamera = true
+                        } label: {
+                            choice("camera.fill", "Take a photo", "Identify it from a picture", tint: .accentColor)
+                        }
+                    }
+                    if SoundIdentifier.isAvailable {
+                        Button { path.append(.listen) } label: {
+                            choice("waveform", "Identify by sound", "Listen for its call", tint: Rarity.rare.color)
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+                .fixedSize(horizontal: false, vertical: true)
 
-            VStack(spacing: 8) {
-                Text("Spot a bird?")
-                    .font(.title.bold())
-                Text("Photograph it to add it to your collection — or just log it.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-
-            VStack(spacing: 12) {
-                if CameraView.isAvailable {
-                    Button {
+                HStack(spacing: 12) {
+                    PhotosPicker(selection: $pickerItem, matching: .images, photoLibrary: .shared()) { Text("Choose from photos") }
+                    Button("Log without a photo") {
                         location.requestPermissionIfNeeded()
-                        showCamera = true
-                    } label: {
-                        Label("Open camera", systemImage: "camera.fill")
-                            .frame(maxWidth: .infinity, minHeight: 52)
+                        path.append(.pickSpecies)
                     }
-                    .buttonStyle(.borderedProminent)
                 }
-
-                PhotosPicker(selection: $pickerItem, matching: .images, photoLibrary: .shared()) {
-                    Label("Pick from library", systemImage: "photo.on.rectangle")
-                        .frame(maxWidth: .infinity, minHeight: 52)
-                }
-                .buttonStyle(.bordered)
-
-                Button {
-                    location.requestPermissionIfNeeded()
-                    path.append(.pickSpecies)
-                } label: {
-                    Label("Log without a photo", systemImage: "binoculars")
-                        .frame(maxWidth: .infinity, minHeight: 52)
-                }
-                .buttonStyle(.bordered)
-
-                if SoundIdentifier.isAvailable {
-                    Button {
-                        path.append(.listen)
-                    } label: {
-                        Label("Identify by sound", systemImage: "waveform")
-                            .frame(maxWidth: .infinity, minHeight: 52)
-                    }
-                    .buttonStyle(.bordered)
-                }
+                .buttonStyle(SecondaryButtonStyle())
 
                 if let importError {
-                    Text(importError)
-                        .font(.footnote)
-                        .foregroundStyle(.red)
+                    Text(importError).font(.footnote).foregroundStyle(Theme.danger)
+                }
+                if let bird = catalog.birdOfTheDay(in: appState.selectedRegion, isCollected: store.isCaptured) {
+                    NavigationLink { SpeciesDetailView(species: bird) } label: { todaysBird(bird) }.buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 24)
-
-            Text("\(collectedInRegion) of \(catalog.species(in: appState.selectedRegion).count) species collected")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-
-            Spacer()
+            .padding()
         }
+        .background(Theme.background)
         .navigationTitle("Capture")
         .overlay {
             if isImporting { LoadingView(message: "Opening photo…") }
         }
+    }
+
+    private func choice(_ symbol: String, _ title: String, _ note: String, tint: Color) -> some View {
+        VStack(spacing: 8) {
+            Image(systemName: symbol)
+                .font(.system(size: 30, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: 76, height: 76)
+                .background(tint.opacity(0.16), in: Circle())
+            Text(title).font(.body.weight(.bold)).foregroundStyle(Theme.text)
+            Text(note).font(.caption).foregroundStyle(Theme.muted)
+        }
+        .multilineTextAlignment(.center)
+        .padding(14)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+
+    /// A bird to look for today: one you haven't collected.
+    private func todaysBird(_ bird: Species) -> some View {
+        HStack(spacing: 12) {
+            RowPicture(url: catalog.picture(for: bird), size: 76)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Bird to find today").font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                Text(bird.commonName).font(Theme.display(20, relativeTo: .title3))
+                Text([bird.familyDisplayName, catalog.rarity(of: bird)?.label].compactMap { $0 }.joined(separator: " · "))
+                    .font(.caption).foregroundStyle(Theme.muted)
+            }
+            Spacer(minLength: 0)
+            EggView(species: bird).frame(width: 40)
+        }
+        .panel(padding: 12)
+        .overlay(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous).strokeBorder(Theme.gold, lineWidth: 2))
+        .accessibilityElement(children: .combine)
     }
 
     private var collectedInRegion: Int {
@@ -201,17 +214,8 @@ struct CaptureFlowView: View {
     }
 
     private func finish(_ sighting: Sighting, isNewSpecies: Bool) {
-        let total = catalog.species(in: appState.selectedRegion).count
-        if isNewSpecies {
-            celebration = Celebration(
-                title: "New species collected!",
-                message: "\(sighting.speciesCommonName) is now in your collection — \(collectedInRegion) of \(total) \(appState.selectedRegion.displayName) species."
-            )
-        } else {
-            celebration = Celebration(
-                title: "Sighting saved",
-                message: "Another \(sighting.speciesCommonName) for your log."
-            )
+        if let species = catalog.species(code: sighting.speciesCode) {
+            appState.celebrate(sighting, species: species, isNewSpecies: isNewSpecies, catalog: catalog)
         }
         reset()
     }

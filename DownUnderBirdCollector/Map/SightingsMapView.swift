@@ -17,6 +17,7 @@ struct SightingsMapView: View {
                 ForEach(located) { sighting in
                     // `located` only holds sightings with a coordinate.
                     Marker(sighting.speciesCommonName, systemImage: "bird.fill", coordinate: sighting.coordinate!)
+                        .tint(Color.accentColor)
                         .tag(sighting.id)
                 }
             }

@@ -18,7 +18,7 @@ struct FilterBarView: View {
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
                             .background(Color.accentColor, in: Capsule())
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.onAccent)
                     }
                 }
             }
@@ -29,7 +29,7 @@ struct FilterBarView: View {
             if let resultCount {
                 Text("\(resultCount) species")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.muted)
             }
 
             if !state.criteria.isEmpty {

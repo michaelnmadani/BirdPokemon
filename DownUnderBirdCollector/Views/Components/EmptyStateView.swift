@@ -9,22 +9,22 @@ struct EmptyStateView: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            Image(systemName: systemImage)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 72, height: 72)
-                .foregroundStyle(.tertiary)
+            if systemImage == "bird" {
+                GalahView().frame(width: 130)
+            } else {
+                Image(systemName: systemImage).font(.system(size: 50)).foregroundStyle(Theme.muted)
+            }
             Text(title)
-                .font(.headline)
+                .font(Theme.display(22, relativeTo: .headline))
             if let message {
                 Text(message)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
             }
             if let actionTitle, let action {
                 Button(actionTitle, action: action)
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(PrimaryButtonStyle(wide: false))
             }
         }
         .padding()

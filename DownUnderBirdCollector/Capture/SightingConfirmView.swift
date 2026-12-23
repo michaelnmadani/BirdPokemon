@@ -83,7 +83,7 @@ struct SightingConfirmView: View {
             } header: {
                 Text("Where")
             } footer: {
-                Text("Locations are only stored with your sightings and never shared.")
+                Text("Saved with your sighting, and in your account if you sign in to sync. Never shown to anyone else.")
             }
 
             Section("Notes") {
@@ -95,6 +95,7 @@ struct SightingConfirmView: View {
                 Section { Text(errorMessage).foregroundStyle(.red).font(.footnote) }
             }
         }
+        .themedList()
         .navigationTitle("Save sighting")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -162,6 +163,8 @@ struct SightingConfirmView: View {
         case .device:
             if let accuracy { return "Your location, ±\(Int(accuracy.rounded())) m" }
             return "Your location"
+        case .manual:
+            return "Chosen on the map"
         }
     }
 

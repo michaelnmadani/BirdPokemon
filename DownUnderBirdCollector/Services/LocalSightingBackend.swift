@@ -2,17 +2,20 @@ import Foundation
 import os
 
 /// Keeps sightings on the device: an index in `sightings.json` plus two JPEGs
-/// per sighting under `Photos/`. Lives in Application Support, which is
+/// per sighting under `Photos/`, and `tombstones.json` for deletions the
+/// account hasn't been told about yet. Lives in Application Support, which is
 /// included in iCloud/iTunes device backups.
 @MainActor
-final class LocalSightingBackend: SightingBackend {
+final class LocalSightingBackend {
     static let localUserId = "local"
 
     let directory: URL
     private var photosDirectory: URL { directory.appendingPathComponent("Photos", isDirectory: true) }
     private var indexURL: URL { directory.appendingPathComponent("sightings.json") }
+    private var tombstonesURL: URL { directory.appendingPathComponent("tombstones.json") }
 
     private var sightings: [Sighting] = []
+    private(set) var tombstones: [Tombstone] = []
     private var onUpdate: (@MainActor (Result<[Sighting], Error>) -> Void)?
     private let fileManager = FileManager.default
     private static let log = Logger(subsystem: "DownUnderBirdCollector", category: "LocalSightingBackend")
@@ -21,17 +24,20 @@ final class LocalSightingBackend: SightingBackend {
         self.directory = directory
     }
 
-    static func defaultDirectory() throws -> URL {
+    /// `account`: nil for this phone's own collection, else the id of a second
+    /// person who signed in here, whose sightings are kept apart.
+    static func defaultDirectory(account: String? = nil) throws -> URL {
         let base = try FileManager.default.url(
             for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
         )
-        return base.appendingPathComponent("Sightings", isDirectory: true)
+        return base.appendingPathComponent(account.map { "Sightings-\($0)" } ?? "Sightings", isDirectory: true)
     }
 
     func start(onUpdate: @escaping @MainActor (Result<[Sighting], Error>) -> Void) {
         self.onUpdate = onUpdate
         do {
             try fileManager.createDirectory(at: photosDirectory, withIntermediateDirectories: true)
+            tombstones = (try? ISOTime.decoder().decode([Tombstone].self, from: Data(contentsOf: tombstonesURL))) ?? []
             sightings = try loadIndex()
             onUpdate(.success(sightings))
         } catch {
@@ -44,7 +50,8 @@ final class LocalSightingBackend: SightingBackend {
     }
 
     func add(_ draft: SightingDraft, photo: ProcessedPhoto?) async throws -> Sighting {
-        let id = UUID().uuidString
+        let id = UUID().uuidString.lowercased() // as the web app and the account write ids
+        let now = Date()
         let photoFile = photo == nil ? nil : "\(id).jpg"
         let thumbnailFile = photo == nil ? nil : "\(id)_thumb.jpg"
         if let photo, let photoFile, let thumbnailFile {
@@ -60,7 +67,8 @@ final class LocalSightingBackend: SightingBackend {
             speciesCommonName: draft.species.commonName,
             speciesSciName: draft.species.scientificName,
             capturedAt: draft.capturedAt,
-            createdAt: Date(),
+            createdAt: now,
+            updatedAt: ISOTime.string(now),
             latitude: draft.coordinate?.latitude,
             longitude: draft.coordinate?.longitude,
             locationAccuracy: draft.locationAccuracy,
@@ -85,12 +93,112 @@ final class LocalSightingBackend: SightingBackend {
         return sighting
     }
 
-    func delete(_ sighting: Sighting) async throws {
-        let remaining = sightings.filter { $0.id != sighting.id }
+    func update(_ sighting: Sighting) throws {
+        let list = sightings.map { $0.id == sighting.id ? sighting : $0 }
+        try saveIndex(list)
+        sightings = list
+        publish()
+    }
+
+    func delete(ids: Set<String>) throws {
+        let gone = sightings.filter { ids.contains($0.id) }
+        guard !gone.isEmpty else { return }
+        // Only sightings the account knows about need their deletion passed on.
+        let deletedAt = ISOTime.string(Date())
+        let marks = gone.filter { $0.pushedAt != nil }.map { Tombstone(id: $0.id, deletedAt: deletedAt, sighting: $0) }
+        if !marks.isEmpty { try saveTombstones(tombstones.filter { !ids.contains($0.id) } + marks) }
+        try remove(ids)
+        publish()
+    }
+
+    private func remove(_ ids: Set<String>) throws {
+        let gone = sightings.filter { ids.contains($0.id) }
+        let remaining = sightings.filter { !ids.contains($0.id) }
         try saveIndex(remaining)
         sightings = remaining
-        removeFiles(of: sighting)
+        gone.forEach(removeFiles)
+    }
+
+    // MARK: - Sync (see SyncService)
+
+    /// Applies changes made on other devices. Nothing is queued for upload.
+    func applyRemote(upserts: [Sighting], deletes: [String]) throws {
+        let changed = Dictionary(upserts.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+        let kept = sightings.filter { changed[$0.id] == nil }
+        let list = kept + changed.values
+        try saveIndex(list)
+        sightings = list
+        if !deletes.isEmpty { try remove(Set(deletes)) }
         publish()
+    }
+
+    /// Records that these sightings, as they were when uploaded, are on the account.
+    func markPushed(_ uploaded: [Sighting]) throws {
+        var list = sightings
+        var deletedMeanwhile: [Tombstone] = []
+        for was in uploaded {
+            if let i = list.firstIndex(where: { $0.id == was.id }) {
+                list[i].pushedAt = SyncCore.stamp(was) // edited meanwhile: still pending
+            } else if !tombstones.contains(where: { $0.id == was.id }) {
+                deletedMeanwhile.append(Tombstone(id: was.id, deletedAt: ISOTime.string(Date()), sighting: was))
+            }
+        }
+        try saveIndex(list)
+        sightings = list
+        if !deletedMeanwhile.isEmpty { try saveTombstones(tombstones + deletedMeanwhile) }
+        publish()
+    }
+
+    func clearTombstones(_ ids: Set<String>) throws {
+        try saveTombstones(tombstones.filter { !ids.contains($0.id) })
+    }
+
+    /// The account's copy is gone: everything here is new to it again.
+    func forgetAccount() throws {
+        let list = sightings.map { sighting -> Sighting in
+            var next = sighting
+            next.pushedAt = nil
+            return next
+        }
+        try saveIndex(list)
+        sightings = list
+        try saveTombstones([])
+        publish()
+    }
+
+    // MARK: - Backup
+
+    /// Adds the sightings from a backup that aren't here already (matched by
+    /// id), so restoring twice, or onto a phone with newer sightings, is safe.
+    func restore(_ entries: [BackupFile.Entry]) throws -> (added: Int, skipped: Int) {
+        try fileManager.createDirectory(at: photosDirectory, withIntermediateDirectories: true)
+        var have = Set(sightings.map(\.id))
+        var fresh: [Sighting] = []
+        for entry in entries where !have.contains(entry.sighting.id) {
+            var sighting = entry.sighting
+            guard UUID(uuidString: sighting.id) != nil else { continue } // also used as a file name
+            have.insert(sighting.id)
+            // Must be uploaded again, whatever account the backup came from.
+            sighting.pushedAt = nil
+            sighting.photoElsewhere = nil
+            sighting.localPhotoFile = nil
+            sighting.localThumbnailFile = nil
+            if let photo = entry.photo, let full = BackupFile.image(fromDataURL: photo.full) {
+                let name = "\(sighting.id).jpg"
+                try full.write(to: photosDirectory.appendingPathComponent(name), options: .atomic)
+                sighting.localPhotoFile = name
+                if let thumb = photo.thumb.flatMap(BackupFile.image(fromDataURL:)) {
+                    let thumbName = "\(sighting.id)_thumb.jpg"
+                    try thumb.write(to: photosDirectory.appendingPathComponent(thumbName), options: .atomic)
+                    sighting.localThumbnailFile = thumbName
+                }
+            }
+            fresh.append(sighting)
+        }
+        try saveIndex(sightings + fresh)
+        sightings += fresh
+        publish()
+        return (fresh.count, entries.count - fresh.count)
     }
 
     func photoURL(for sighting: Sighting) -> URL? {
@@ -107,7 +215,7 @@ final class LocalSightingBackend: SightingBackend {
         guard fileManager.fileExists(atPath: indexURL.path) else { return [] }
         let data = try Data(contentsOf: indexURL)
         do {
-            return try Self.decoder.decode([Sighting].self, from: data)
+            return try ISOTime.decoder().decode([Sighting].self, from: data)
         } catch {
             // Never overwrite a file we couldn't read: set it aside and start fresh.
             let stamp = Int(Date().timeIntervalSince1970)
@@ -120,7 +228,12 @@ final class LocalSightingBackend: SightingBackend {
 
     private func saveIndex(_ list: [Sighting]) throws {
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
-        try Self.encoder.encode(list).write(to: indexURL, options: .atomic)
+        try ISOTime.encoder().encode(list).write(to: indexURL, options: .atomic)
+    }
+
+    private func saveTombstones(_ list: [Tombstone]) throws {
+        try ISOTime.encoder().encode(list).write(to: tombstonesURL, options: .atomic)
+        tombstones = list
     }
 
     private func removeFiles(of sighting: Sighting) {
@@ -132,19 +245,6 @@ final class LocalSightingBackend: SightingBackend {
     private func publish() {
         onUpdate?(.success(sightings))
     }
-
-    private static let encoder: JSONEncoder = {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = [.sortedKeys]
-        return encoder
-    }()
-
-    private static let decoder: JSONDecoder = {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        return decoder
-    }()
 
     enum LocalStoreError: LocalizedError {
         case unreadableIndex(backupName: String)

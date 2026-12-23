@@ -2,7 +2,7 @@ import SwiftUI
 
 /// How the collection grid is grouped. Mirrors `web/src/js/sections.js`.
 enum CollectionGrouping: String, CaseIterable, Identifiable {
-    case none, group, family, size, colour
+    case none, group, rarity, family, size, colour
 
     var id: String { rawValue }
 
@@ -10,9 +10,24 @@ enum CollectionGrouping: String, CaseIterable, Identifiable {
         switch self {
         case .none: return "None"
         case .group: return "Bird group"
+        case .rarity: return "Rarity"
         case .family: return "Family"
         case .size: return "Size"
         case .colour: return "Colour"
+        }
+    }
+}
+
+/// The order birds are listed in. Mirrors the web app's "Order" choice.
+enum BirdOrder: String, CaseIterable, Identifiable {
+    case common, guide, name
+
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .common: return "Most common first"
+        case .guide: return "Field guide order"
+        case .name: return "A to Z"
         }
     }
 }
@@ -38,14 +53,16 @@ struct CollectionSection: Identifiable {
     let title: String?
     var emoji: String? = nil
     var swatch: BirdColor? = nil
+    var rarity: Rarity? = nil
     let species: [Species]
 }
 
 enum CollectionSections {
     /// Sections in a natural order, empty ones dropped; each species appears
     /// once. `groups` are the catalog's groups; a bird goes in the first
-    /// curated group it belongs to.
-    static func build(_ species: [Species], by grouping: CollectionGrouping, groups: [SpeciesGroup] = []) -> [CollectionSection] {
+    /// curated group it belongs to. `rarity` is each species' tier by code.
+    static func build(_ species: [Species], by grouping: CollectionGrouping, groups: [SpeciesGroup] = [],
+                      rarity: [String: Rarity] = [:]) -> [CollectionSection] {
         switch grouping {
         case .none:
             return [CollectionSection(id: "all", title: nil, species: species)]
@@ -64,8 +81,18 @@ enum CollectionSections {
                 return CollectionSection(id: id, title: name, emoji: emoji, species: members)
             }
 
+        case .rarity:
+            let buckets = Dictionary(grouping: species) { rarity[$0.ebirdCode] }
+            var sections = Rarity.allCases.compactMap { tier in
+                buckets[tier].map { CollectionSection(id: "tier\(tier.rawValue)", title: tier.label, rarity: tier, species: $0) }
+            }
+            if let unknown = buckets[nil] {
+                sections.append(CollectionSection(id: "unknown", title: "Rarity not recorded", species: unknown))
+            }
+            return sections
+
         case .family:
-            // Families keep the taxonomic order the species list is already in.
+            // Families come in the order the species list has them.
             var order: [String] = []
             var buckets: [String: [Species]] = [:]
             for s in species {
@@ -86,8 +113,7 @@ enum CollectionSections {
             let buckets = Dictionary(grouping: species) { $0.primaryColors.first?.rawValue ?? "unknown" }
             var sections = BirdColor.allCases.compactMap { colour -> CollectionSection? in
                 guard let members = buckets[colour.rawValue] else { return nil }
-                let name = colour == .gray ? "Grey" : colour.displayName
-                return CollectionSection(id: colour.rawValue, title: name, swatch: colour, species: members)
+                return CollectionSection(id: colour.rawValue, title: colour.displayName, swatch: colour, species: members)
             }
             if let unknown = buckets["unknown"] {
                 sections.append(CollectionSection(id: "unknown", title: "Colour not recorded", species: unknown))

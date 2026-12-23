@@ -18,6 +18,19 @@ final class SpeciesCatalog: ObservableObject {
     }
     static let pictureStyleKey = "pictures"
 
+    /// How often each species is recorded (scripts/photo-model/rarity.py).
+    private(set) var rarity: [String: Rarity] = [:]
+    /// The most often seen birds, for "Good first finds".
+    private(set) var common: [Species] = []
+    /// Place in the list from most to least often recorded.
+    private(set) var rank: [String: Int] = [:]
+    private(set) var facts: [String: SpeciesFacts] = [:]
+    private(set) var descriptions: [String: SpeciesDescription] = [:]
+    /// iNaturalist taxon id to species code, subspecies included.
+    private(set) var taxonToCode: [String: String] = [:]
+    /// Place in the region's field guide, from 1.
+    private var numbers: [Region: [String: Int]] = [:]
+
     private static let log = Logger(subsystem: "DownUnderBirdCollector", category: "SpeciesCatalog")
 
     init(bundle: Bundle = .main) {
@@ -44,7 +57,71 @@ final class SpeciesCatalog: ObservableObject {
                 record("\(region.rawValue): couldn't read species list — \(error.localizedDescription)")
             }
             loadArtwork(region: region, bundle: bundle)
+            loadExtras(region: region, bundle: bundle)
         }
+    }
+
+    private struct RarityFile: Decodable {
+        var tiers: [String: Int]?
+        var common: [String]?
+        var order: [String]?
+    }
+
+    /// Rarity, seasons, descriptions and iNaturalist ids. A build without one
+    /// of these files just leaves that part out.
+    private func loadExtras(region: Region, bundle: Bundle) {
+        func load<T: Decodable>(_ name: String, as type: T.Type) -> T? {
+            guard let url = bundle.url(forResource: "\(name)_\(region.rawValue)", withExtension: "json"),
+                  let data = try? Data(contentsOf: url) else { return nil }
+            do {
+                return try JSONDecoder().decode(type, from: data)
+            } catch {
+                record("\(region.rawValue): couldn't read \(name) — \(error.localizedDescription)")
+                return nil
+            }
+        }
+        let regionSpecies = byRegion[region] ?? []
+        numbers[region] = Dictionary(regionSpecies.enumerated().map { ($1.ebirdCode, $0 + 1) }, uniquingKeysWith: { first, _ in first })
+        if let file = load("rarity", as: RarityFile.self) {
+            for (code, tier) in file.tiers ?? [:] { rarity[code] = Rarity(rawValue: tier) }
+            common += (file.common ?? []).compactMap { byCode[$0] }
+            for (i, code) in (file.order ?? []).enumerated() where rank[code] == nil { rank[code] = i }
+        }
+        facts.merge((load("facts", as: [String: Failable<SpeciesFacts>].self) ?? [:]).compactMapValues(\.value)) { first, _ in first }
+        descriptions.merge((load("descriptions", as: [String: Failable<SpeciesDescription>].self) ?? [:]).compactMapValues(\.value)) { first, _ in first }
+        taxonToCode.merge(load("inat", as: [String: String].self) ?? [:]) { first, _ in first }
+    }
+
+    /// "No. 012": a species' place in the region's field guide.
+    func number(of species: Species, in region: Region) -> String? {
+        numbers[region]?[species.ebirdCode].map { String(format: "No. %03d", $0) }
+    }
+
+    func rarity(of species: Species) -> Rarity? { rarity[species.ebirdCode] }
+
+    func sorted(_ species: [Species], by order: BirdOrder) -> [Species] {
+        switch order {
+        case .guide:
+            return species
+        case .name:
+            return species.sorted { $0.commonName.localizedStandardCompare($1.commonName) == .orderedAscending }
+        case .common:
+            // Birds with no rank keep field guide order, after the rest.
+            return species.enumerated()
+                .sorted { (rank[$0.element.ebirdCode] ?? .max, $0.offset) < (rank[$1.element.ebirdCode] ?? .max, $1.offset) }
+                .map(\.element)
+        }
+    }
+
+    /// A group's cover picture: its most often seen bird, the most familiar photo.
+    func cover(of group: SpeciesGroup) -> Species? {
+        let pictured = group.species.filter { picture(for: $0) != nil }
+        return pictured.min { (rank[$0.ebirdCode] ?? .max) < (rank[$1.ebirdCode] ?? .max) }
+    }
+
+    /// The day's bird to look for: the same all day, and one you don't have yet.
+    func birdOfTheDay(in region: Region, isCollected: (Species) -> Bool) -> Species? {
+        Rewards.birdOfTheDay(species(in: region), isCollected: isCollected, rarity: rarity, day: Rewards.dayNumber())
     }
 
     /// Paintings live in the `Art` folder: `art_<REGION>.json` plus `<REGION>/<code>.jpg`.
@@ -120,14 +197,5 @@ final class SpeciesCatalog: ObservableObject {
     private func record(_ issue: String) {
         loadIssues.append(issue)
         Self.log.error("\(issue, privacy: .public)")
-    }
-}
-
-/// Decodes `T` if it can, otherwise stores nil instead of throwing.
-private struct Failable<T: Decodable>: Decodable {
-    let value: T?
-
-    init(from decoder: Decoder) throws {
-        value = try? T(from: decoder)
     }
 }

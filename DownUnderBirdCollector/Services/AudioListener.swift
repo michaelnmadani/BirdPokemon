@@ -22,6 +22,10 @@ final class AudioListener {
     private var pending: [Float] = []
     private var elapsed = 0.0
     private var busy = false
+    /// Loudness of the sound coming in, 0…1, on the main thread. Quiet rooms
+    /// read near 0; a bird close by, over a half. `silent`: the microphone is
+    /// giving nothing at all, as when another app has hold of it.
+    var onLevel: (@MainActor (_ level: Double, _ silent: Bool) -> Void)?
 
     /// `onWindow(samples, startSeconds)` runs off the main thread.
     func start(onWindow: @escaping ([Float], Double) async -> Void) async throws {
@@ -61,6 +65,13 @@ final class AudioListener {
     private func append(_ samples: [Float], needed: Int, hop: Int, rate: Double,
                         onWindow: @escaping ([Float], Double) async -> Void) {
         pending.append(contentsOf: samples)
+        if let onLevel, !samples.isEmpty {
+            let power = samples.reduce(Float(0)) { $0 + $1 * $1 } / Float(samples.count)
+            // -60 dB…-10 dB across the meter
+            let level = min(max((10 * log10(Double(power) + 1e-12) + 60) / 50, 0), 1)
+            let silent = power < 1e-11 // even a quiet room has some noise
+            Task { @MainActor in onLevel(level, silent) }
+        }
         guard pending.count >= needed else { return }
         let chunk = Array(pending.prefix(needed))
         pending.removeFirst(hop)

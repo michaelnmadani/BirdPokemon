@@ -56,6 +56,7 @@ struct FilterSheetView: View {
                     }
                 }
             }
+            .themedList()
             .navigationTitle("Filters")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
