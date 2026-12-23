@@ -24,12 +24,6 @@ Secrets.xcconfig
 !.env.example
 AuthKey_*.p8
 
-# Firebase (optional cloud sync)
-GoogleService-Info.plist
-.firebaserc
-firebase-debug*.log
-.firebase/
-
 # ML training artifacts
 scripts/train-model/data/
 scripts/train-model/output/

@@ -77,6 +77,7 @@ final class AppState: ObservableObject {
     func deleteAccountData() async throws {
         guard let user = account.session?.userId else { return }
         sync.stop()
+        await sync.finish() // so nothing is uploaded again after the deletion
         do {
             try await account.rpc("bird_delete_my_data")
         } catch {

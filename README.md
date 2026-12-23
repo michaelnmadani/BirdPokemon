@@ -122,10 +122,11 @@ testing on a phone.
   of the 500 Australian species. The web app runs it with LiteRT.js (WASM)
   and downloads the 67 MB of models on first use; iOS runs it with TensorFlow
   Lite and bundles it.
-- **Optional cloud sync**: drop a Firebase `GoogleService-Info.plist` into
-  `DownUnderBirdCollector/Supporting/` and the app switches to sign-in
-  (Apple or email) with sightings synced through Firestore and Storage.
-  Rules are in `firestore.rules` / `storage.rules`.
+- **Accounts and sync**: signing in keeps sightings in step between devices
+  through Supabase, without photos. It's optional on iPhone and needed on the
+  web. See [`supabase/README.md`](supabase/README.md).
+- **App Store**: what's ready, what's left and the licence questions are in
+  [`DEPLOYMENT.md`](DEPLOYMENT.md#before-submitting-to-the-app-store).
 
 ## Tests
 

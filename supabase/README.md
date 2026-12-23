@@ -1,18 +1,21 @@
 # Accounts and sync (Supabase)
 
-The web app signs people in against a Supabase project and keeps each
+The web app, and the iPhone app if someone chooses to, signs people in against a Supabase project and keeps each
 person's sightings there, so they follow them between devices. **Photos are
 not uploaded** — they stay on the device that took them (a row only records
 that a photo exists). The project is set in `web/src/js/config.js`; leave
 `url` empty there to run the app with no accounts at all.
 
-`migrations/` holds the database setup, already applied to the project:
+`migrations/` holds the database setup:
 
 - `bird_members` — who may use the app, and who is an admin.
 - `bird_sightings` — one row per sighting per person, protected by row-level
   security: members read and change only their own rows.
 - `bird_admin_*` functions — add, allow, remove and reset passwords. Each
   checks the caller is an admin.
+- `bird_delete_my_data` — the apps' *Delete my account data*: removes the
+  caller's own sightings and their access (the last admin keeps access). Their
+  account in the project is left alone, as other apps may use it.
 
 Having an account in the Supabase project is **not** enough to get in: the
 project is shared with other apps and allows public sign-ups, so a person must

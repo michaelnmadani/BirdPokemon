@@ -67,6 +67,9 @@ final class SyncService: ObservableObject {
         lastSyncedAt = nil
     }
 
+    /// Waits for a sync in progress to end.
+    func finish() async { await running?.value }
+
     func forget(user: String) {
         defaults.removeObject(forKey: cursorKey(user))
         defaults.removeObject(forKey: lastKey(user))
