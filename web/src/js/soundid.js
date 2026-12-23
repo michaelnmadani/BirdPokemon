@@ -1,14 +1,16 @@
 // BirdNET V2.4 sound identification in the browser, via LiteRT.js (WASM).
-// The model (~52 MB) downloads on first use and is kept in Cache Storage,
-// so after that it works offline. Model: CC BY-NC-SA 4.0, Cornell Lab of
+// The models (~67 MB) download on first use and are kept in Cache Storage,
+// so after that it works offline. Models: CC BY-NC-SA 4.0, Cornell Lab of
 // Ornithology & Chemnitz University of Technology.
 import { liteRt } from './litert-runtime.js';
-import { SAMPLE_RATE, WINDOW, amrFrom3gp, amrKind, mapLabels, mixToMono, parseLabels, resample } from './soundid-core.js';
+import { HOP, SAMPLE_RATE, WINDOW, amrFrom3gp, amrKind, fixBatchSize, mapLabels, mixToMono, parseLabels, resample } from './soundid-core.js';
 
 export const MODEL_URL = new URL('../models/birdnet/BirdNET_GLOBAL_6K_V2.4_Model_FP32.tflite', import.meta.url).href;
+// How likely each bird is at a latitude, longitude and week of the year.
+const PLACES_URL = new URL('../models/birdnet/BirdNET_GLOBAL_6K_V2.4_MData_Model_V2_FP16.tflite', import.meta.url).href;
 export const LABELS_URL = new URL('../models/birdnet/BirdNET_GLOBAL_6K_V2.4_Labels.txt', import.meta.url).href;
 export const CACHE_NAME = 'birdnet-v2.4';
-export const MODEL_MB = 52;
+export const MODEL_MB = 67;
 const MAX_FILE_SECONDS = 10 * 60;
 
 async function cache() {
@@ -72,25 +74,39 @@ export class SoundID {
     ]);
     const model = await loadAndCompile(modelBytes, { accelerator: 'wasm' });
     const labels = parseLabels(new TextDecoder().decode(labelBytes));
-    return new SoundID(model, Tensor, labels, mapLabels(labels, catalogSpecies));
+    // Optional: a copy that downloaded the sound model before this one existed may be offline now.
+    const places = await cachedBytes(PLACES_URL)
+      .then((bytes) => loadAndCompile(fixBatchSize(bytes), { accelerator: 'wasm' }))
+      .catch((err) => { console.warn('Place model not loaded:', err); return null; });
+    return new SoundID(model, places, Tensor, labels, mapLabels(labels, catalogSpecies));
   }
 
-  constructor(model, Tensor, labels, codes) {
+  constructor(model, places, Tensor, labels, codes) {
     this.model = model;
+    this.places = places;
     this.Tensor = Tensor;
     this.labels = labels;
     this.codes = codes;
   }
 
   /** One 3-second, 48 kHz mono window -> raw logits (Float32Array, one per class). */
-  async classify(samples) {
-    const input = new this.Tensor(samples, [1, WINDOW]);
+  classify(samples) {
+    return this.#run(this.model, samples, [1, WINDOW]);
+  }
+
+  /** Each class's chance (0–1) of being at a place in a week (1–48), or null without the place model. */
+  chances({ lat, lon }, week) {
+    return this.places ? this.#run(this.places, new Float32Array([lat, lon, week]), [1, 3]) : null;
+  }
+
+  async #run(model, values, shape) {
+    const input = new this.Tensor(values, shape);
     try {
-      const results = await this.model.run(input);
+      const results = await model.run(input);
       const output = await results[0].moveTo('wasm');
-      const logits = Float32Array.from(output.toTypedArray());
+      const numbers = Float32Array.from(output.toTypedArray());
       output.delete();
-      return logits;
+      return numbers;
     } finally {
       input.delete();
     }
@@ -135,8 +151,8 @@ function isIsoMedia(bytes) {
 }
 
 /**
- * Microphone listener: calls onWindow(samples48k, startSeconds) for every
- * 3 seconds of audio. Processing is skipped (not queued) while busy.
+ * Microphone listener: calls onWindow(samples48k, startSeconds) with the last
+ * 3 seconds of audio, every 1.5 s. Skipped (not queued) while busy.
  *
  * Phones are fussy about audio, so:
  * - `prepare()` must run straight from the tap that starts listening, before
@@ -168,7 +184,8 @@ export class Listener {
     if (this.ctx.state !== 'running') await this.ctx.resume().catch(() => {});
 
     const rate = this.ctx.sampleRate;
-    const needed = Math.round(3 * rate);
+    const needed = Math.round((WINDOW / SAMPLE_RATE) * rate);
+    const hop = Math.round((HOP / SAMPLE_RATE) * rate);
     let pending = [];
     let pendingLength = 0;
     let elapsed = 0;
@@ -196,10 +213,10 @@ export class Listener {
         offset += p.length;
       }
       const chunk = joined.slice(0, needed);
-      pending = [joined.slice(needed)];
+      pending = [joined.slice(hop)];
       pendingLength = pending[0].length;
       const startAt = elapsed;
-      elapsed += 3;
+      elapsed += HOP / SAMPLE_RATE;
       if (busy) return;
       busy = true;
       try {

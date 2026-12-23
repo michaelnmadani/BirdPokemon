@@ -51,7 +51,7 @@ Field Guide, Sightings) showing the collection exported from the app — see
 
 ```sh
 brew install xcodegen
-scripts/birdnet/fetch-model.sh        # BirdNET sound-ID model (52 MB, not in git)
+scripts/birdnet/fetch-model.sh        # BirdNET sound-ID models (67 MB, not in git)
 scripts/birdnet/fetch-tflite-ios.sh   # TensorFlow Lite runtime it runs on
 xcodegen generate
 open DownUnderBirdCollector.xcodeproj
@@ -120,7 +120,7 @@ testing on a phone.
   PyPI wheel, checked by SHA-256); CI does this automatically. BirdNET labels
   are matched to field-guide species by scientific, then common, name — 365
   of the 500 Australian species. The web app runs it with LiteRT.js (WASM)
-  and downloads the 52 MB model on first use; iOS runs it with TensorFlow
+  and downloads the 67 MB of models on first use; iOS runs it with TensorFlow
   Lite and bundles it.
 - **Optional cloud sync**: drop a Firebase `GoogleService-Info.plist` into
   `DownUnderBirdCollector/Supporting/` and the app switches to sign-in

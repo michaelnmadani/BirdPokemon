@@ -14,23 +14,57 @@ struct SoundDetection: Equatable {
     let confidence: Double
 }
 
-/// Everything heard of one class during a listening session.
-struct SoundTallyEntry: Equatable {
+/// One window's score for a class, not yet weighed by place.
+struct SoundHearing: Equatable {
+    let at: Double
+    let logit: Float
+}
+
+/// A bird in the results, best first.
+struct SoundResult: Equatable {
     let index: Int
-    var best: Double
-    var count: Int
-    var firstAt: Double
-    var lastAt: Double
+    let confidence: Double
+    /// Separate calls: overlapping windows that hear the same one count once.
+    let count: Int
+    let lastAt: Double
+    /// Rarely found at this place at this time of year.
+    let unusual: Bool
 }
 
 /// Pure helpers for BirdNET sound identification, so they can be unit tested
-/// without the model. Mirrors `web/src/js/soundid-core.js`.
+/// without the model. Mirrors `web/src/js/soundid-core.js`; how the numbers
+/// were chosen is in `scripts/birdnet/README.md`.
 enum SoundIDCore {
     static let sampleRate = 48_000.0
     /// BirdNET V2.4 listens to 3-second chunks.
     static let window = 144_000
+    /// A new window starts this often, so they overlap.
+    static let hop = 72_000
     /// BirdNET's own default threshold.
     static let minConfidence = 0.25
+    /// Below this chance of being here now, a bird is called unusual.
+    static let unusualChance: Float = 0.01
+
+    // An unlikely bird for this place and week is marked down (on BirdNET's
+    // logit scale); a likely one isn't marked up, which would mostly list more
+    // birds rather than the right ones.
+    private static let placeStrength = 0.5
+    private static let expectedChance = 0.03
+    private static let leastPlaceShift = -6.0
+    // A second window counts for a little more, a one-off for a little less.
+    private static let secondWeight = 0.25
+    private static let lift = 0.5
+    private static let missingSecond = -4.0
+    /// Lower logits can't matter, even as a second window.
+    private static let keepLogit: Float = -6
+    /// A window below this isn't counted as hearing the bird.
+    private static let countedConfidence = 0.1
+
+    /// Birds BirdNET lists under both a different scientific and common name.
+    private static let renamed = [
+        "streptopelia chinensis": "spilopelia chinensis", // Spotted Turtle-Dove
+        "synoicus chinensis": "excalfactoria chinensis",  // King Quail
+    ]
 
     static func parseLabels(_ text: String) -> [SoundLabel] {
         text.split(whereSeparator: \.isNewline).compactMap { line in
@@ -52,7 +86,8 @@ enum SoundIDCore {
         }
         return labels.map { label in
             guard label.isBird else { return nil }
-            return bySci[label.scientificName.lowercased()] ?? byCommon[label.commonName.lowercased()]
+            let sci = label.scientificName.lowercased()
+            return bySci[sci] ?? byCommon[label.commonName.lowercased()] ?? renamed[sci].flatMap { bySci[$0] }
         }
     }
 
@@ -97,26 +132,78 @@ enum SoundIDCore {
         return out
     }
 
-    /// 3-second windows with their start sample; a tail of at least 1 s is zero-padded.
-    static func windows(_ samples: [Float], size: Int = window) -> [(start: Int, samples: [Float])] {
-        stride(from: 0, to: samples.count, by: size).compactMap { start in
+    /// 3-second windows starting every 1.5 s, so a call cut in half by one is
+    /// whole in the next. A last bit no window has fully covered is zero-padded
+    /// if at least 1 s of it is new.
+    static func windows(_ samples: [Float], size: Int = window, hop: Int = SoundIDCore.hop) -> [(start: Int, samples: [Float])] {
+        stride(from: 0, to: samples.count, by: hop).compactMap { start in
             let end = min(start + size, samples.count)
             var chunk = Array(samples[start..<end])
             if chunk.count == size { return (start: start, samples: chunk) }
-            guard chunk.count >= Int(sampleRate) else { return nil }
+            let covered = start > 0 ? size - hop : 0 // already heard in the window before
+            guard chunk.count - covered >= Int(sampleRate) else { return nil }
             chunk.append(contentsOf: repeatElement(0, count: size - chunk.count))
             return (start: start, samples: chunk)
         }
     }
 
-    static func addToTally(_ tally: inout [Int: SoundTallyEntry], _ found: [SoundDetection], at seconds: Double) {
-        for d in found {
-            var entry = tally[d.index] ?? SoundTallyEntry(index: d.index, best: 0, count: 0, firstAt: seconds, lastAt: seconds)
-            entry.best = max(entry.best, d.confidence)
-            entry.count += 1
-            entry.lastAt = seconds
-            tally[d.index] = entry
+    // MARK: - Weighing what was heard
+
+    /// BirdNET counts the year as 48 weeks, four to a month.
+    static func week48(_ date: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> Int {
+        let parts = calendar.dateComponents([.month, .day], from: date)
+        return ((parts.month ?? 1) - 1) * 4 + min(4, ((parts.day ?? 1) - 1) / 7 + 1)
+    }
+
+    /// What to add to a bird's logit given its chance (0...1) of being here now: 0 or less.
+    static func placeShift(_ chance: Float?) -> Double {
+        guard let chance else { return 0 }
+        let shift = placeStrength * log(max(Double(chance), 1e-6) / expectedChance)
+        return max(leastPlaceShift, min(0, shift))
+    }
+
+    /// One logit for a bird from its logits in all the windows it was heard in.
+    static func combine(_ logits: [Float]) -> Double {
+        let sorted = logits.sorted(by: >).map(Double.init)
+        guard let best = sorted.first else { return -.infinity }
+        let second = max(sorted.dropFirst().first ?? -.infinity, best + missingSecond)
+        return (1 - secondWeight) * best + secondWeight * second + lift
+    }
+
+    /// Notes one window's logits in `heard`, unweighed, so results can be
+    /// re-ranked when the location turns up.
+    static func noteWindow(_ heard: inout [Int: [SoundHearing]], _ logits: [Float], at seconds: Double,
+                           allowed: (Int) -> Bool = { _ in true }) {
+        for (i, logit) in logits.enumerated() where logit >= keepLogit && allowed(i) {
+            heard[i, default: []].append(SoundHearing(at: seconds, logit: logit))
         }
+    }
+
+    /// What was heard, best first. `chances[index]` is each class's chance of
+    /// being here now (nil = don't weigh by place).
+    static func rank(_ heard: [Int: [SoundHearing]], chances: [Float]? = nil, min minimum: Double = minConfidence) -> [SoundResult] {
+        let windowSeconds = Double(window) / sampleRate
+        var out: [SoundResult] = []
+        for (index, hearings) in heard {
+            guard let first = hearings.first else { continue }
+            let chance: Float? = chances.map { $0[index] }
+            let shift = placeShift(chance)
+            let confidence = sigmoid(Float(combine(hearings.map(\.logit)) + shift))
+            guard confidence >= minimum else { continue }
+            var count = 0
+            var lastAt = first.at
+            var countedAt = -Double.infinity
+            for hearing in hearings where sigmoid(hearing.logit + Float(shift)) >= countedConfidence {
+                lastAt = hearing.at
+                if hearing.at - countedAt >= windowSeconds {
+                    count += 1
+                    countedAt = hearing.at
+                }
+            }
+            out.append(SoundResult(index: index, confidence: confidence, count: max(1, count), lastAt: lastAt,
+                                   unusual: chance.map { $0 < unusualChance } ?? false))
+        }
+        return out.sorted { ($0.confidence, $0.count, -$0.index) > ($1.confidence, $1.count, -$1.index) }
     }
 
     /// Voice-recorder formats (AMR, 8 or 16 kHz) keep only low frequencies,
@@ -136,9 +223,5 @@ enum SoundIDCore {
     static func durationText(_ seconds: Double) -> String {
         let t = Int(seconds.rounded())
         return t < 60 ? "\(t)s" : "\(t / 60) min" + (t % 60 == 0 ? "" : " \(t % 60)s")
-    }
-
-    static func rank(_ tally: [Int: SoundTallyEntry]) -> [SoundTallyEntry] {
-        tally.values.sorted { ($0.best, $0.count, -$0.index) > ($1.best, $1.count, -$1.index) }
     }
 }

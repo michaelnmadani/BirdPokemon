@@ -569,25 +569,45 @@ try {
       await page.getByRole('heading', { name: 'Identify by sound' }).waitFor();
       await page.getByLabel('Only birds in the field guide').uncheck();
       await page.locator('#sound-file').setInputFiles(soundscape);
-      await page.getByRole('heading', { name: 'Heard', exact: true }).waitFor({ timeout: 120_000 });
       await page.getByText('2 min of audio analysed from soundscape.wav.').waitFor({ timeout: 120_000 });
+      // A North American recording "heard" in Sydney: its birds are left out, and it says so.
+      await page.getByText(/^\d+ possible matches left out: rarely found here/).waitFor();
       const chickadee = page.locator('.species-row', { hasText: 'Black-capped Chickadee' });
+      assert.equal(await chickadee.count(), 0);
+      if (shots) await page.screenshot({ path: `${shots}/sound-id-placed.png`, fullPage: true });
+      await page.getByLabel('Favour birds found here at this time of year').uncheck();
+      await page.getByRole('heading', { name: 'Heard', exact: true }).waitFor();
+      assert.equal(await page.getByText(/rarely found here/i).count(), 0);
       await chickadee.getByText('Not in the field guide').waitFor();
       assert.equal(await chickadee.getByRole('button', { name: 'Log it' }).count(), 0);
       if (shots) await page.screenshot({ path: `${shots}/sound-id-results.png` });
       await page.getByLabel('Only birds in the field guide').check();
       assert.equal(await chickadee.count(), 0, 'field-guide filter hides North American birds');
-      await page.getByText(/untick “Only birds in the field guide”/).waitFor();
+      const listed = page.locator('ul.rows .species-row');
+      assert.ok(await listed.count() > 0 && await listed.count() === await page.getByRole('button', { name: 'Log it' }).count(), 'only birds that can be logged are left');
+      await page.getByLabel('Favour birds found here at this time of year').check();
+      // Kookaburras: at home in Sydney, not in Darwin.
+      const chance = (lat, lon) => page.evaluate(async ([la, lo]) => {
+        const { SoundID } = await import('./js/soundid.js');
+        window.testEngine ??= await SoundID.load(window.dubc.catalog.species('AU'));
+        const chances = await window.testEngine.chances({ lat: la, lon: lo }, 47);
+        return chances[window.testEngine.codes.indexOf('laukoo1')];
+      }, [lat, lon]);
+      assert.ok(await chance(-33.87, 151.2) > 0.5);
+      assert.ok(await chance(-12.4, 130.9) < 0.01);
     });
 
     await step('Listen through the microphone: sound level, and birds heard live', async () => {
       await context.grantPermissions(['microphone']);
       await page.getByLabel('Only birds in the field guide').uncheck();
+      await page.getByLabel('Favour birds found here at this time of year').uncheck();
       await page.getByRole('button', { name: /Start listening/ }).click();
       await page.getByText('Hearing sound').waitFor({ timeout: 30_000 });
       assert.ok(parseFloat(await page.locator('.level-bar').evaluate((e) => e.style.width)) > 10, 'the level meter moves');
       await page.locator('.species-row', { hasText: 'Black-capped Chickadee' }).waitFor({ timeout: 60_000 });
       assert.equal(await page.getByText('No sound is reaching the app').count(), 0);
+      await page.getByLabel('Favour birds found here at this time of year').check();
+      await page.getByText(/left out: rarely found here/).waitFor();
       await page.getByRole('button', { name: /Stop listening/ }).click();
       await page.getByLabel('Only birds in the field guide').check();
     });

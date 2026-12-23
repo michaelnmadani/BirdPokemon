@@ -46,6 +46,9 @@ targets:
       - path: models/birdnet/BirdNET_GLOBAL_6K_V2.4_Model_FP32.tflite
         optional: true
         buildPhase: resources
+      - path: models/birdnet/BirdNET_GLOBAL_6K_V2.4_MData_Model_V2_FP16.tflite
+        optional: true
+        buildPhase: resources
       - path: models/birdnet/BirdNET_GLOBAL_6K_V2.4_Labels.txt
         optional: true
         buildPhase: resources
@@ -69,7 +72,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSCameraUsageDescription: "Down Under Bird Collector uses the camera to photograph birds you spot."
         NSMicrophoneUsageDescription: "Down Under Bird Collector listens for bird calls only while you're identifying birds by sound. Audio stays on your iPhone and is never recorded."
-        NSLocationWhenInUseUsageDescription: "Your location is saved with each sighting, and used to show birds spotted near you."
+        NSLocationWhenInUseUsageDescription: "Your location is saved with each sighting, used to show birds spotted near you, and to tell which birds are likely when identifying by sound."
         EBirdAPIKey: $(EBIRD_API_KEY)
     entitlements:
       path: DownUnderBirdCollector/Supporting/DownUnderBirdCollector.entitlements

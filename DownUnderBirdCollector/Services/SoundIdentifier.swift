@@ -25,6 +25,8 @@ actor SoundIdentifier {
 
     static let modelName = "BirdNET_GLOBAL_6K_V2.4_Model_FP32"
     static let labelsName = "BirdNET_GLOBAL_6K_V2.4_Labels"
+    /// How likely each bird is at a latitude, longitude and week of the year.
+    static let placesName = "BirdNET_GLOBAL_6K_V2.4_MData_Model_V2_FP16"
     static let maxFileSeconds = 10.0 * 60
 
     static var isAvailable: Bool {
@@ -36,6 +38,7 @@ actor SoundIdentifier {
     /// Field-guide species code for each class (nil if not in the guide).
     nonisolated let codes: [String?]
     private let interpreter: TFLiteInterpreter
+    private let places: TFLiteInterpreter?
 
     /// Loads the model (about a second); call off the main thread.
     init(species: [Species], bundle: Bundle = .main) throws {
@@ -47,6 +50,15 @@ actor SoundIdentifier {
         self.labels = labels
         self.codes = SoundIDCore.mapLabels(labels, to: species)
         self.interpreter = try TFLiteInterpreter(modelPath: modelURL.path, outputCount: labels.count)
+        self.places = bundle.url(forResource: Self.placesName, withExtension: "tflite").flatMap {
+            try? TFLiteInterpreter(modelPath: $0.path, outputCount: labels.count)
+        }
+    }
+
+    /// Each class's chance (0...1) of being at a place in a week (1...48), or
+    /// nil if the place model isn't in this build.
+    func chances(latitude: Double, longitude: Double, week: Int) throws -> [Float]? {
+        try places?.run([Float(latitude), Float(longitude), Float(week)])
     }
 
     /// One 3-second, 48 kHz mono window → raw logits, one per class.
