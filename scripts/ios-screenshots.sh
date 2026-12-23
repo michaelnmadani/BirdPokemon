@@ -32,7 +32,6 @@ frames() { # name, launch arguments…: an animation, in slow motion
   done
 }
 
-frames splash
 for screen in birds sightings capture nearby badges species settings listen card; do
   shot "$screen" 7 -screen "$screen"
 done
@@ -42,3 +41,5 @@ shot birds-rarity 7 -screen birds -collection.groupBy rarity -collection.layout 
 xcrun simctl ui "$udid" appearance dark
 for screen in birds species card; do shot "$screen-dark" 7 -screen "$screen"; done
 xcrun simctl ui "$udid" appearance light
+# Last: a simulator that has just started is too slow to catch the opening.
+frames splash

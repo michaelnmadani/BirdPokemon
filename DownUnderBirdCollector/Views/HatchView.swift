@@ -251,13 +251,15 @@ struct BirdCard: View {
             .foregroundStyle(Color(hex: 0x251d33))
             .padding(12)
             .frame(maxWidth: .infinity)
-            .background(Color.white)
         }
+        // Behind the whole card and flattened, so the corners are cut once, not per layer.
+        .background(Color.white)
         .overlay {
             LinearGradient(colors: [.clear, .white.opacity(0.45), .clear], startPoint: .topLeading, endPoint: .bottomTrailing)
                 .offset(x: (touch?.x ?? -1.4) * size.width)
                 .allowsHitTesting(false)
         }
+        .compositingGroup()
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .padding(7)
         .background(frame.gradient, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
