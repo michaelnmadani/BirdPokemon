@@ -57,7 +57,7 @@ struct BadgesView: View {
                 .font(.caption).foregroundStyle(Theme.muted)
         }
         .padding(10)
-        .frame(maxWidth: .infinity, minHeight: 150, alignment: .top)
+        .frame(maxWidth: .infinity, minHeight: 168, alignment: .top)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
         .overlay {
             if isNext {

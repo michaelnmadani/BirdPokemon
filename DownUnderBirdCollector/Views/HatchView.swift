@@ -107,7 +107,7 @@ struct HatchView: View {
     }
 
     private func pause(_ seconds: Double) async {
-        try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+        try? await Task.sleep(nanoseconds: UInt64(seconds * RootView.slowMotion * 1_000_000_000))
     }
 
     private func reveal() {
@@ -142,42 +142,46 @@ struct HatchView: View {
     }
 
     private var result: some View {
-        ScrollView {
-            VStack(spacing: 14) {
-                BirdCard(species: species, picture: picture)
-                    .frame(maxWidth: 270)
-                    .padding(.top, 30)
-                VStack(spacing: 8) {
-                    Text(title).font(Theme.display(28)).accessibilityAddTraits(.isHeader).accessibilityFocused($isCardFocused)
-                    Text(message).font(.body)
-                    if moment.isNewSpecies, let rarity, rarity.rawValue >= 3 {
-                        Text("\(rarity.label) bird — \(rarity.note.lowercased()).").font(.subheadline.weight(.semibold)).foregroundStyle(rarity.glow)
-                    }
-                }
-                .multilineTextAlignment(.center)
-                if let badge = moment.badge {
-                    HStack(spacing: 10) {
-                        EggView(badge: badge).frame(width: 34)
-                        Text("Badge earned: \(badge.name)").font(.body.weight(.bold))
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                    .background(.white.opacity(0.15), in: Capsule())
-                }
-                HStack(spacing: 10) {
-                    Button("See its page", action: onSeePage)
-                        .buttonStyle(GhostButtonStyle())
-                    Button("Nice!", action: onClose)
-                        .buttonStyle(PrimaryButtonStyle())
-                }
-                .padding(.top, 6)
-            }
-            .foregroundStyle(.white)
-            .padding(24)
-            .frame(maxWidth: 420)
-            .frame(maxWidth: .infinity)
+        // Centred when it fits; scrolls when it doesn't (large text, small phones).
+        ViewThatFits(in: .vertical) {
+            resultContent
+            ScrollView { resultContent }.scrollBounceBehavior(.basedOnSize)
         }
-        .scrollBounceBehavior(.basedOnSize)
+    }
+
+    private var resultContent: some View {
+        VStack(spacing: 14) {
+            BirdCard(species: species, picture: picture)
+                .frame(maxWidth: 270)
+            VStack(spacing: 8) {
+                Text(title).font(Theme.display(28)).accessibilityAddTraits(.isHeader).accessibilityFocused($isCardFocused)
+                Text(message).font(.body)
+                if moment.isNewSpecies, let rarity, rarity.rawValue >= 3 {
+                    Text("\(rarity.label) bird — \(rarity.note.lowercased()).").font(.subheadline.weight(.semibold)).foregroundStyle(rarity.glow)
+                }
+            }
+            .multilineTextAlignment(.center)
+            if let badge = moment.badge {
+                HStack(spacing: 10) {
+                    EggView(badge: badge).frame(width: 34)
+                    Text("Badge earned: \(badge.name)").font(.body.weight(.bold))
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(.white.opacity(0.15), in: Capsule())
+            }
+            HStack(spacing: 10) {
+                Button("See its page", action: onSeePage)
+                    .buttonStyle(GhostButtonStyle())
+                Button("Nice!", action: onClose)
+                    .buttonStyle(PrimaryButtonStyle())
+            }
+            .padding(.top, 6)
+        }
+        .foregroundStyle(.white)
+        .padding(24)
+        .frame(maxWidth: 420)
+        .frame(maxWidth: .infinity)
     }
 }
 

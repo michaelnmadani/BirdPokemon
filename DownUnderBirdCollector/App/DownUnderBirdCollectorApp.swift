@@ -16,7 +16,6 @@ struct DownUnderBirdCollectorApp: App {
                 .environmentObject(appState.sync)
                 .environmentObject(catalog)
                 .environmentObject(location)
-                .foregroundStyle(Theme.text)
         }
     }
 }

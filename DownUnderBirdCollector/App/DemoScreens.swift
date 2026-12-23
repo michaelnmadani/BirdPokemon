@@ -38,7 +38,7 @@ struct DemoScreens: ViewModifier {
         }
         switch screen {
         case "species":
-            appState.openSpecies = catalog.species(code: "galah") ?? birds.first
+            appState.openSpecies = catalog.species(code: "galah1") ?? birds.first
         case "settings":
             showSettings = true
         case "listen":

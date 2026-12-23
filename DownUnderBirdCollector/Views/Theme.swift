@@ -70,8 +70,12 @@ struct PrimaryButtonStyle: ButtonStyle {
             .foregroundStyle(Theme.onAccent)
             .padding(.horizontal, 18)
             .frame(maxWidth: wide ? .infinity : nil, minHeight: 48)
-            .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-            .shadow(color: .black.opacity(configuration.isPressed ? 0 : 0.18), radius: 0, y: configuration.isPressed ? 0 : 3)
+            .background {
+                // The shadow is on the shape, not the whole button, or the words would cast one too.
+                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    .fill(Color.accentColor)
+                    .shadow(color: .black.opacity(configuration.isPressed ? 0 : 0.18), radius: 0, y: configuration.isPressed ? 0 : 3)
+            }
             .offset(y: configuration.isPressed ? 2 : 0)
             .opacity(isEnabled ? 1 : 0.5)
     }
@@ -86,6 +90,7 @@ struct SecondaryButtonStyle: ButtonStyle {
             .foregroundStyle(Theme.text)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 12)
+            .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: 48)
             .background(configuration.isPressed ? Theme.line : Theme.surface2, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
             .opacity(isEnabled ? 1 : 0.5)

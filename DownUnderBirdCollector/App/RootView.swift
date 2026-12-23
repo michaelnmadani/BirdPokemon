@@ -13,6 +13,16 @@ struct RootView: View {
         #endif
     }
 
+    /// Stretches the pauses in the opening and the hatching, to photograph them
+    /// (`scripts/ios-screenshots.sh`). Always 1 in the released app.
+    static let slowMotion: Double = {
+        #if DEBUG
+        return max(1, UserDefaults.standard.double(forKey: "slowMotion"))
+        #else
+        return 1
+        #endif
+    }()
+
     var body: some View {
         ZStack {
             tabs
@@ -33,6 +43,8 @@ struct RootView: View {
             }
         }
         .animation(.easeOut(duration: 0.25), value: appState.hatch?.id)
+        // Both are dark and fill the screen; the clock would be black on plum in light mode.
+        .statusBarHidden(showSplash || appState.hatch != nil)
         .sheet(item: $appState.openSpecies) { species in
             NavigationStack {
                 SpeciesDetailView(species: species)

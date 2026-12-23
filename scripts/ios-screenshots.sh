@@ -22,11 +22,22 @@ shot() { # name, seconds to wait, launch arguments…
   xcrun simctl io "$udid" screenshot "$out/$name.png" 2>/dev/null
 }
 
-shot splash 1.6
+frames() { # name, launch arguments…: an animation, in slow motion
+  local name=$1
+  shift
+  xcrun simctl launch --terminate-running-process "$udid" "$id" "$@" -slowMotion 6 >/dev/null
+  for i in 1 2 3 4 5 6 7 8; do
+    sleep 1.5
+    xcrun simctl io "$udid" screenshot "$out/$name-$i.png" 2>/dev/null
+  done
+}
+
+frames splash
 for screen in birds sightings capture nearby badges species settings listen card; do
   shot "$screen" 7 -screen "$screen"
 done
-shot hatch 3.2 -screen hatch
+shot hatch 8 -screen hatch
+frames hatching -screen hatch
 shot birds-rarity 7 -screen birds -collection.groupBy rarity -collection.layout list
 xcrun simctl ui "$udid" appearance dark
 for screen in birds species card; do shot "$screen-dark" 7 -screen "$screen"; done

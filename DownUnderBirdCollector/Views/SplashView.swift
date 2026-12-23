@@ -57,7 +57,7 @@ struct SplashView: View {
     }
 
     private func pause(_ seconds: Double) async {
-        try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+        try? await Task.sleep(nanoseconds: UInt64(seconds * RootView.slowMotion * 1_000_000_000))
     }
 
     private func leave() {
