@@ -88,9 +88,10 @@ What's left for you, roughly in order:
 
 1. **Settle the licences** (next section). This is the one item that could
    stop a release.
-2. **Apply `supabase/migrations/20261223000000_bird_delete_my_data.sql`** if it
-   hasn't been, and deploy the web app, which hosts the privacy policy at
-   <https://michaelnmadani.github.io/BirdPokemon/privacy.html>.
+2. *Done:* `supabase/migrations/20261223000000_bird_delete_my_data.sql` is
+   applied and the web app is deployed; it hosts the privacy policy at
+   <https://michaelnmadani.github.io/BirdPokemon/privacy.html>. (A new
+   Supabase project would need both again.)
 3. **Read [`PRIVACY.md`](PRIVACY.md)** and correct anything that isn't true
    for you. The contact is this repository's Issues page; change it if you
    would rather give an address. App Store Connect needs the page's link too.
