@@ -102,10 +102,10 @@ testing on a phone.
   un-collects it.
 - **Photo identification**: after you take or pick a photo, Google's MobileNet
   V2 iNaturalist bird model (Apache-2.0, 2.9 MB, in `Resources/ML/`) with its
-  last layer retrained for **493 of the 500 Australian species** suggests up to
-  three. On field-guide photos it had never seen, its first suggestion was
-  right 67% of the time and the right bird was among its suggestions 78% of
-  the time (the original model managed 7%). It says "not sure" below 50%, and
+  last layer retrained for **551 of the 554 Australian species** suggests up to
+  three. On 2,718 iNaturalist photos newer than its training data, its first
+  guess was right 58% of the time and the right bird was in its top three 74% of
+  the time. It says "not sure" below 50%, and
   you always confirm. [`scripts/photo-model/`](scripts/photo-model/README.md)
   retrains it on a laptop CPU. A region-specific Core ML model trained with
   [`scripts/train-model/`](scripts/train-model/README.md) takes over in the

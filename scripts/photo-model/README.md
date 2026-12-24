@@ -43,34 +43,44 @@ cp BirdPhotoClassifier.tflite BirdPhotoClassifier_labels.txt ../../DownUnderBird
 Both apps read the model from `DownUnderBirdCollector/Resources/ML/` (the web
 build copies it), and match labels to species by scientific name.
 
-## Results (November 2026 run)
+## Results (December 2026 run)
 
-99,957 photos of 493 species (up to 220 per species); 10% of each species held
-back for testing. Scores are for a single centre crop, as the app takes it.
+110,067 photos of 551 species (up to 220 per species, 27 November 2026 data);
+10% of each species held back for testing. Scores are for a single centre crop,
+as the app takes it.
 
 | Test photos | First guess right | Right bird in top 3 | Best guess ≥ 50% → right |
 | --- | --- | --- | --- |
-| 9,508 held-back iNaturalist photos | 61% | 76% | 89% |
-| 495 field-guide photos (never trained on) | 67% | 79% | 88% |
-| same, original 965-class model | 7% | 7% | — |
+| 10,727 held-back iNaturalist photos | 60% | 75% | 89% |
+| 551 field-guide photos (not trained on, but see below) | 91% | 99% | 97% |
 
-Some field-guide misses are unusual photos rather than model mistakes (a
-leucistic magpie, a cygnet, a myna beside a camel). A hidden layer and stronger
-label smoothing were tried and didn't beat the plain softmax layer.
+This replaced the November model, which knew 493 species. Both were run on 2,718
+photos of 518 species posted in Australia from 29 November 2026, which neither had
+seen (up to 6 per species, each from a different person):
+
+| | November model | This model |
+| --- | --- | --- |
+| All birds: first guess right / in top 3 | 52% / 67% | 58% / 74% |
+| Birds the November model knew (2,404 photos) | 59% / 75% | 58% / 75% |
+| Birds it didn't (314 photos) | 0% | 61% / 72% |
+
+The birds it already knew lost about one point on the first guess, as there are
+58 more birds to choose between. On 750 more such photos, 30 each of the 25 birds
+seen most, the two were level: 65.5% for November's and 65.6% for this one.
+
+A hidden layer and stronger label smoothing were tried in November and didn't
+beat the plain softmax layer.
 
 ## Notes
 
-- **Field-guide photos changed after this run**: about 120 odd guide photos
-  (a cygnet for Black Swan, a leucistic magpie, birds in the hand) were later
-  replaced with the training photo this model scores highest for the species.
-  A later review by eye of all 497 replaced 291 more (distant, dark, cropped,
-  watermarked or wrong birds), again from the training photos.
-  Those are no longer "never seen" photos, so re-running step 5 on today's guide
-  will score higher than the table above; the table is the fair figure.
+- **Field-guide photos are easy ones**: they were picked by eye as clear
+  pictures, and about 120 of them by how well the November model scored them. So
+  that row flatters the model; go by the other figures.
 
-- **Fair test**: the field guide's photos are left out of training, so step 5's
-  "field-guide photos" score is on pictures the model has never seen. It also
-  holds back 10% of each species' iNaturalist photos.
+- **Fair test**: the field guide's photos are left out of training, as are 10% of
+  each species' iNaturalist photos. To compare a new model with the one in the
+  app, use photos posted after both were trained: this model has seen some of the
+  November one's test photos, and the other way round.
 - **Licences**: training uses CC0, CC BY, CC BY-SA, CC BY-NC and CC BY-NC-SA
   photos ("no derivatives" ones are skipped). The photos themselves aren't
   shipped, only the trained weights.

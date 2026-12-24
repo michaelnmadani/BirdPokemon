@@ -29,7 +29,7 @@ final class SpeciesGroupingTests: XCTestCase {
                        ["Emu", "Southern Cassowary", "Little Penguin"])
         let parrots = Set(try group("parrots").species.map(\.commonName))
         XCTAssertTrue(parrots.isSuperset(of: ["Galah", "Rainbow Lorikeet", "Sulphur-crested Cockatoo"]))
-        XCTAssertEqual(try group("introduced").species.count, 6)
+        XCTAssertEqual(try group("introduced").species.count, 12)
         XCTAssertFalse(try group("shorebirds").species.contains { $0.commonName == "Silver Gull" })
     }
 

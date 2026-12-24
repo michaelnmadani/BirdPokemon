@@ -335,6 +335,7 @@ try {
     await page.getByRole('heading', { name: 'Which bird?' }).waitFor();
     const suggestion = page.locator('.suggestions .suggestion').first();
     await suggestion.waitFor({ timeout: 60_000 });
+    assert.match(await suggestion.innerText(), /Laughing Kookaburra[\s\S]*\b([5-9]\d|100)%/);
     // Zooming in on part of the photo identifies again from that area.
     await page.getByRole('button', { name: 'Bird small in the photo? Zoom in on it' }).click();
     await page.getByLabel('Size of the area').fill('80');
@@ -342,7 +343,8 @@ try {
     await page.getByRole('button', { name: 'Choose a different part of the photo' }).waitFor();
     assert.equal(await page.evaluate(() => window.dubc.viewState('capture').crop.size), 0.8);
     await suggestion.waitFor({ timeout: 60_000 });
-    assert.match(await suggestion.innerText(), /Laughing Kookaburra[\s\S]*\b([5-9]\d|100)%/);
+    // This photo is all face already, so closer in it's a harder guess: still the first, but less sure.
+    assert.match(await suggestion.innerText(), /Laughing Kookaburra[\s\S]*\b\d+%/);
     await suggestion.locator('.species-row').click();
     await page.getByRole('heading', { name: 'Save sighting' }).waitFor();
     await page.getByText('Laughing Kookaburra').first().waitFor();

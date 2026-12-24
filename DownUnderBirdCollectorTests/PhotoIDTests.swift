@@ -11,7 +11,7 @@ final class PhotoIDTests: XCTestCase {
     }
 
     func testLabelsParse() throws {
-        XCTAssertEqual(try labels().count, 493)
+        XCTAssertEqual(try labels().count, 551)
         XCTAssertEqual(PhotoIDCore.parseLabels("Dacelo novaeguineae (Laughing Kookaburra)\nbackground\n"), [
             PhotoLabel(scientificName: "Dacelo novaeguineae", commonName: "Laughing Kookaburra"),
             PhotoLabel(scientificName: "background", commonName: ""),
@@ -21,12 +21,12 @@ final class PhotoIDTests: XCTestCase {
     func testEveryModelClassIsADifferentFieldGuideSpecies() throws {
         let labels = try labels()
         let codes = PhotoIDCore.mapLabels(labels, to: catalog.species(in: .australia))
-        XCTAssertEqual(Set(codes.compactMap { $0 }).count, 493)
+        XCTAssertEqual(Set(codes.compactMap { $0 }).count, 551)
         XCTAssertFalse(codes.contains(nil))
         func code(_ sci: String) -> String? { labels.firstIndex { $0.scientificName == sci }.flatMap { codes[$0] } }
         XCTAssertEqual(code("Dacelo novaeguineae"), "laukoo1")
-        XCTAssertEqual(code("Sericornis frontalis"), "wbrsw1", "the plain entry, not \"White-browed Scrubwren (AU)\"")
-        XCTAssertEqual(code("Amytornis dorotheae"), "cargra1", "not \"Carpentarian Grasswren (alt)\"")
+        XCTAssertEqual(code("Sericornis frontalis"), "wbrsw1")
+        XCTAssertEqual(code("Amytornis dorotheae"), "cargra1")
     }
 
     func testLabelsMatchRenamedSpeciesAndLatinGenderEndings() {
@@ -50,7 +50,7 @@ final class PhotoIDTests: XCTestCase {
         XCTAssertEqual(PhotoIDCore.dequantize([0, 128]), [0, 0.5])
     }
 
-    /// The real model on a kookaburra photo (the Python LiteRT reference gives 0.98).
+    /// The real model on a kookaburra photo (the Python LiteRT reference gives 0.90).
     func testIdentifiesAKookaburraPhoto() async throws {
         try XCTSkipUnless(PhotoIdentifier.isAvailable, "photo model not bundled")
         let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "kookaburra", withExtension: "jpg"))

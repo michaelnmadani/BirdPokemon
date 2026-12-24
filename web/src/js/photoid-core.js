@@ -3,7 +3,7 @@
 //
 // The model is Google's MobileNet V2 iNaturalist bird model (Apache-2.0) with
 // its last layer retrained for the field guide (scripts/photo-model/): one
-// class per Australian species that has iNaturalist photos (493 of 500). It
+// class per Australian species that has iNaturalist photos (551 of 554). It
 // only suggests; the user always confirms.
 
 export const INPUT_SIZE = 224;
