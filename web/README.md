@@ -81,5 +81,5 @@ SCREENSHOTS=1 npm run e2e   # also saves screenshots to web/test-results/
 | `src/js/views/` | One file per screen |
 | `src/js/soundid.js`, `soundid-core.js`, `mic-worklet.js` | BirdNET sound ID: model loading, microphone, scoring |
 | `src/sw.js` | Service worker: precaches the app, caches species photos and (on first use) the sound model |
-| `src/js/update.js` | Moves installed copies to a new version: at once when just opened or in the background, otherwise via an “Update now” bar |
+| `src/js/update.js` | Moves installed copies to a new version: behind the start-up splash, before the first tap or in the background; otherwise via an “Update now” bar |
 | `scripts/build.mjs` | Copies species data + Leaflet, stamps the service worker |

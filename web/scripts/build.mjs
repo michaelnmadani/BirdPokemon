@@ -90,6 +90,11 @@ for (const region of existsSync(artRoot) ? readdirSync(artRoot) : []) {
   cpSync(join(artRoot, region), join(dist, 'art', region), { recursive: true });
   paintings += Object.keys(JSON.parse(readFileSync(manifest, 'utf8')).species ?? {}).length;
 }
+// Always there, even if empty: the app would otherwise ask the site for it, and wait, every time it opens.
+for (const region of regions) {
+  const manifest = join(dist, 'data', `art_${region}.json`);
+  if (!existsSync(manifest)) writeFileSync(manifest, '{"species":{}}\n');
+}
 
 // The privacy policy page both apps link to, from PRIVACY.md (headings, lists,
 // paragraphs, bold, italics and links are all it uses).

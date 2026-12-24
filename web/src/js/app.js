@@ -6,10 +6,10 @@ import { ACCOUNTS_ON, account } from './account.js';
 import { sync } from './sync.js';
 import { leaveNotice, signInFirst } from './views/login.js';
 import { peopleView } from './views/people.js';
-import { clearSplash } from './splash.js';
+import { clearSplash, holdSplash } from './splash.js';
 import { motionOK } from './motion.js';
 import { h, toast } from './ui.js';
-import { keepUpdated } from './update.js';
+import { justUpdated, keepUpdated } from './update.js';
 import { collectionView } from './views/collection.js';
 import { speciesView } from './views/species.js';
 import { groupView, groupsView } from './views/groups.js';
@@ -185,6 +185,10 @@ class App {
 
 async function boot() {
   const status = document.getElementById('boot-status');
+  // The showcase is a plain web page: no install, no offline cache, no updates.
+  if (!READ_ONLY && 'serviceWorker' in navigator) {
+    holdSplash(keepUpdated(() => window.dubc ?? null));
+  }
   try {
     const catalog = await new Catalog().load();
     // With accounts on, nothing opens until someone has signed in (once per device: the session is kept).
@@ -229,14 +233,8 @@ async function boot() {
     if (status) status.textContent = `Couldn't start: ${err.message}`;
   }
 
-  if (READ_ONLY) return; // the showcase is a plain web page: no install, no offline cache
-
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js').then((registration) => {
-      keepUpdated(registration, () => window.dubc ?? null);
-    }).catch((err) => console.warn('Service worker not registered:', err));
-  }
-
+  if (READ_ONLY) return;
+  if (justUpdated()) toast('Updated to the latest version.');
   window.addEventListener('offline', () => toast('You’re offline — everything still works.'));
 }
 

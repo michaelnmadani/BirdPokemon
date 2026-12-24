@@ -915,7 +915,7 @@ try {
     publish('v1', {
       'sw.js': (text) => text.replace(/const VERSION = '[^']*'/, "const VERSION = 'v1'")
         .replace("const LIVE = 'app-live-'", "const LIVE = 'app-'").replace(/if \(await replacingOldCopy.*/, ''),
-      'js/update.js': () => 'export const keepUpdated = () => {};',
+      'js/update.js': () => 'export const keepUpdated = async () => { navigator.serviceWorker.register("sw.js"); }; export const justUpdated = () => false;',
     });
     const updatePort = port + 1000;
     const updateBase = `http://127.0.0.1:${updatePort}/`;
@@ -929,9 +929,9 @@ try {
       await supabase.attach(phone);
       let app = await phone.newPage();
       const onBuild = (build) => app.waitForFunction((b) => document.documentElement.dataset.build === b && window.dubc, build, { timeout: 15000 });
-      const reopen = async () => {
+      const reopen = async (context = phone) => {
         await app.close();
-        app = await phone.newPage();
+        app = await context.newPage();
         await app.goto(updateBase);
       };
       await app.goto(updateBase);
@@ -955,22 +955,85 @@ try {
       assert.deepEqual(await app.evaluate(async () => (await (await caches.open('birdnet-v2.4')).keys()).map((r) => new URL(r.url).pathname.slice(1))),
         models.slice(1), 'only the old sound model is dropped');
 
-      // From then on: straight after opening…
+      // From then on: behind the splash, before the first screen shows, and it says so…
       publish('v3');
-      await reopen();
+      await app.close();
+      app = await phone.newPage();
+      const seen = [];
+      await app.exposeFunction('noteSeen', (what) => seen.push(what));
+      await app.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+        const { build } = document.documentElement.dataset;
+        const splash = document.getElementById('splash');
+        if (!splash) { window.noteSeen(`${build} open`); return; }
+        new MutationObserver(() => {
+          if (document.querySelector('.splash-note')) window.noteSeen(`${build} updating`);
+          if (!document.getElementById('splash') || document.querySelector('.splash-half')) window.noteSeen(`${build} open`);
+        }).observe(document.body, { childList: true, subtree: true });
+      }));
+      await app.goto(updateBase);
       await onBuild('v3');
+      await app.getByText('Updated to the latest version').waitFor();
+      assert.ok(seen.includes('v2 updating'), 'the splash says it is updating');
+      assert.ok(!seen.includes('v2 open'), `the old version never opens (${seen})`);
+
+      // …it opens as it is when there's nothing new, no signal, or a site that doesn't answer.
+      const opensAsIs = async (why) => {
+        await reopen();
+        await app.locator('#splash').waitFor({ state: 'detached', timeout: 9000 });
+        await onBuild('v3');
+        assert.equal(await app.getByText('Updated to the latest version').count(), 0, why);
+      };
+      await opensAsIs('nothing new');
+      await phone.setOffline(true);
+      await opensAsIs('no signal');
+      await phone.setOffline(false);
+      publish('v4');
+      updateServer.kill('SIGSTOP');
+      try {
+        await opensAsIs('no answer');
+      } finally {
+        updateServer.kill('SIGCONT');
+      }
+      await reopen();
+      await onBuild('v4');
+
+      // …also when it comes back after a while in the background.
+      publish('v5');
+      await app.evaluate(() => {
+        const now = Date.now;
+        Date.now = () => now() + 10 * 60 * 1000;
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await onBuild('v5');
 
       // …but never in the middle of a capture, where it asks instead.
       await app.locator('#splash').waitFor({ state: 'detached' });
       await app.locator('#tabbar').getByText('Capture').click();
-      publish('v4');
+      publish('v6');
       await app.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
       await app.getByText('A new version is ready').waitFor();
-      assert.equal(await app.evaluate(() => document.documentElement.dataset.build), 'v3');
+      assert.equal(await app.evaluate(() => document.documentElement.dataset.build), 'v5');
       if (shots) await app.screenshot({ path: `${shots}/update-ready.png` });
       await app.getByRole('button', { name: 'Update now' }).click();
-      await onBuild('v4');
+      await onBuild('v6');
       assert.equal(await app.evaluate(() => !!window.dubc.store), true);
+
+      // Signed out, it updates before the sign-in screen shows.
+      await app.close();
+      const signedOut = await browser.newContext(device);
+      try {
+        await supabase.attach(signedOut);
+        app = await signedOut.newPage();
+        await app.goto(updateBase);
+        await app.waitForFunction(() => navigator.serviceWorker.ready.then(() => !!navigator.serviceWorker.controller));
+        publish('v7');
+        await reopen(signedOut);
+        await app.waitForFunction(() => document.documentElement.dataset.build === 'v7', null, { timeout: 15000 });
+        await app.getByRole('button', { name: 'Sign in' }).waitFor();
+        assert.equal(await app.locator('#update-bar').count(), 0);
+      } finally {
+        await signedOut.close();
+      }
     } finally {
       await phone.close();
       updateServer.kill();
