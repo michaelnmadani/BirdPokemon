@@ -42,7 +42,7 @@ g.tensors[WEIGHTS].name = b'Logits/weights_au'; g.tensors[BIAS].name = b'Logits/
 old = [md for md in m.metadata if md.name == b'TFLITE_METADATA']
 m.metadata = [md for md in m.metadata if md.name != b'TFLITE_METADATA']
 for md in old: m.buffers[md.buffer].data = None
-m.description = b'MobileNet V2 iNat birds (Google, Apache-2.0) with an Australian 500-species head.'
+m.description = b'MobileNet V2 iNat birds (Google, Apache-2.0) with an Australian field-guide head.'
 
 bld = flatbuffers.Builder(len(Wq.tobytes()) + 4_000_000)
 bld.Finish(m.Pack(bld), file_identifier=b'TFL3')

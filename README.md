@@ -2,14 +2,14 @@
 
 An iPhone app that turns birdwatching into a collection game. Photograph a
 bird, identify it, and it joins your collection with the date and place you
-saw it. Fill the album one species at a time — 500 Australian birds to find.
+saw it. Fill the album one species at a time — 554 Australian birds to find.
 
 - **Collection** — every species as a card; the ones you haven't found yet
   show in greyscale until you photograph them. Field guide pictures can be the
   photo or a watercolour painted from it (see
   [`scripts/artwork/`](scripts/artwork/README.md)). Choose small, medium or large
   pictures, and group the album by bird group, family, size or colour.
-- **Field Guide** — search and filter all 500 species by size, colour and
+- **Field Guide** — search and filter all 554 species by size, colour and
   family, or browse by group (flightless birds, parrots & cockatoos, birds of
   prey, …) and by genus (rosellas, kookaburras, fairywrens, …). Photos are
   credited to their iNaturalist photographers. **Hear its call** plays a
@@ -118,8 +118,8 @@ testing on a phone.
 - **Sound ID**: BirdNET+ V3.0 (3-second windows at 32 kHz), cut down to the
   1,130 birds found in Australia. `scripts/birdnet/fetch-model.sh` makes it from
   the BirdNET team's own releases, checked by SHA-256; CI does this automatically. BirdNET labels
-  are matched to field-guide species by common, then scientific, name — 481
-  of the 500 Australian species. How well it does is in
+  are matched to field-guide species by common, then scientific, name — 539
+  of the 554 Australian species. How well it does is in
   [`scripts/birdnet/README.md`](scripts/birdnet/README.md). The web app runs it with
   LiteRT.js (WASM) and downloads the 61 MB of models on first use; iOS runs it with TensorFlow
   Lite and bundles it.

@@ -171,6 +171,10 @@
   "text": "The bell miner or bellbird (Manorina melanophrys) is a colonial honeyeater, endemic to southeastern Australia. The common name refers to their bell-like call. \"Miner\" is an old alternative spelling of \"myna\", and is shared with other members of the genus Manorina.",
   "url": "https://en.wikipedia.org/wiki/Bell_miner"
  },
+ "bkbplo": {
+  "text": "The grey plover (Pluvialis squatarola), known as the black-bellied plover in North America, is a medium-sized plover breeding in Arctic regions. It is a long-distance migrant, with a nearly worldwide coastal distribution when not breeding.",
+  "url": "https://en.wikipedia.org/wiki/Pluvialis_squatarola"
+ },
  "blabit1": {
   "text": "The black bittern (Botaurus flavicollis) is a bittern of Old World origin, breeding in tropical Asia from Pakistan, India, Bangladesh and Sri Lanka east to China, Indonesia, and Australia. It is mainly resident, but some northern birds migrate short distances. This species was formerly placed in the genus Ixobrychus.",
   "url": "https://en.wikipedia.org/wiki/Black_bittern"
@@ -215,6 +219,14 @@
   "text": "The black-eared cuckoo (Chalcites osculans) is a species of cuckoo in the family Cuculidae. Found across Australia, it migrates to eastern Indonesia and southern New Guinea.",
   "url": "https://en.wikipedia.org/wiki/Black-eared_cuckoo"
  },
+ "blfcor1": {
+  "text": "The black-faced cormorant (Phalacrocorax fuscescens), also known as the black-faced shag, is a medium-sized member of the cormorant family. Upperparts, including facial skin and bill, are black, with white underparts. It is endemic to coastal regions of southern Australia.",
+  "url": "https://en.wikipedia.org/wiki/Phalacrocorax_fuscescens"
+ },
+ "blfdo1": {
+  "text": "The black-fronted dotterel (Charadrius melanops) is a small plover in the family Charadriidae that is found throughout much of Australia and New Zealand.",
+  "url": "https://en.wikipedia.org/wiki/Black-fronted_dotterel"
+ },
  "blfmon1": {
   "text": "The black-faced monarch (Monarcha melanopsis) is a passerine songbird in the family Monarchidae found along the eastern seaboard of Australia, and also New Guinea (where most birds migrate to during the austral winter; May to August).",
   "url": "https://en.wikipedia.org/wiki/Black-faced_monarch"
@@ -222,6 +234,10 @@
  "blfpar1": {
   "text": "The blue-faced parrotfinch (Erythrura trichroa) is a locally common species of estrildid finch found in north-eastern Australia, eastern Indonesia, Papua New Guinea, the Solomon Islands, Vanuatu and New Caledonia, with disjunct populations in Micronesia and Palau.",
   "url": "https://en.wikipedia.org/wiki/Blue-faced_parrotfinch"
+ },
+ "blfwoo1": {
+  "text": "The black-faced woodswallow (Artamus cinereus) is a woodswallow. It is 18–19 cm (7.1–7.5 in) long. It is the most widespread species in the family Artamidae, living in Australia, New Guinea and the Sunda Islands, including Timor.",
+  "url": "https://en.wikipedia.org/wiki/Artamus_cinereus"
  },
  "blhhon1": {
   "text": "The black-headed honeyeater (Melithreptus affinis) is a species of bird in the family Meliphagidae. It is one of two members of the genus Melithreptus endemic to Tasmania. Its natural habitats are temperate forest and Mediterranean-type shrubby vegetation.",
@@ -274,6 +290,10 @@
  "blubd1": {
   "text": "The blue-billed duck (Oxyura australis) is a small Australian stiff-tailed duck, with both the male and female growing to a length of 40 cm (16 in). The male has a slate-blue bill which changes to bright-blue during the breeding season, hence the duck's common name.",
   "url": "https://en.wikipedia.org/wiki/Blue-billed_duck"
+ },
+ "bluebo1": {
+  "text": "The eastern bluebonnet (Northiella haematogaster), also known as the greater bluebonnet, is an Australian parrot, one of two species in the genus Northiella.",
+  "url": "https://en.wikipedia.org/wiki/Northiella_haematogaster"
  },
  "blufhe1": {
   "text": "The blue-faced honeyeater (Entomyzon cyanotis), also colloquially known as the bananabird, is a passerine bird of the honeyeater family, Meliphagidae. It is the only member of its genus, and it is most closely related to honeyeaters of the genus Melithreptus. Three subspecies are recognised.",
@@ -331,6 +351,10 @@
   "text": "The brown falcon (Falco berigora) is a relatively large falcon native to Australia and New Guinea. A number of plumage morphs occur, with the primary distinction being between the pale morph and the dark morph. Both morphs usually have dark brown upper parts and wing coverts.",
   "url": "https://en.wikipedia.org/wiki/Brown_falcon"
  },
+ "broger1": {
+  "text": "The brown gerygone (Gerygone mouki), previously known as the brown warbler, is a small passerine bird native to eastern coastal Australia. The upper parts of the brown gerygone are a deep olive-grey or olive-brown, while its face and underparts are a much paler grey, cream, or washed-out brown.",
+  "url": "https://en.wikipedia.org/wiki/Gerygone_mouki"
+ },
  "brogos1": {
   "text": "The brown goshawk (Tachyspiza fasciata) is a medium-sized bird of prey in the family Accipitridae found in Australia and surrounding islands. This species was formerly placed in the genus Accipiter.",
   "url": "https://en.wikipedia.org/wiki/Brown_goshawk"
@@ -367,6 +391,10 @@
   "text": "The brush bronzewing (Phaps elegans) is a species of bird in the pigeon family, Columbidae. It is endemic to Australia, with two biogeographically distinct subspecies.",
   "url": "https://en.wikipedia.org/wiki/Brush_bronzewing"
  },
+ "brucuc3": {
+  "text": "The brush cuckoo (Cacomantis variolosus) is a member of the cuckoo family.",
+  "url": "https://en.wikipedia.org/wiki/Brush_cuckoo"
+ },
  "budge1": {
   "text": "The budgerigar, also known as the common parakeet, shell parakeet or budgie, is a small, long-tailed, seed-eating parrot native to Australia. Naturally, the species is green and yellow with black, scalloped markings on the nape, back, and wings.",
   "url": "https://en.wikipedia.org/wiki/Budgerigar"
@@ -383,15 +411,19 @@
   "text": "The buff-sided robin (Poecilodryas cerviniventris) is a small, diurnal, insectivorous, perching (passerine) bird in the family Petroicidae, a group commonly known as the Australo-Papuan or Australasian robins. It is also known as the buff-sided fly-robin, buff-sided shrike-robin, and Isabellflankenschnäpper (German).",
   "url": "https://en.wikipedia.org/wiki/Buff-sided_robin"
  },
+ "burtho1": {
+  "text": "The buff-rumped thornbill (Acanthiza reguloides) is a species of thornbill found in open forest land in east Australia, specifically around Sydney, south of Chinchilla and east of Cobar in an area of 1,000,000–10,000,000 km².",
+  "url": "https://en.wikipedia.org/wiki/Acanthiza_reguloides"
+ },
  "bushsc1": {
   "text": "The bush stone-curlew or bush thick-knee (Burhinus grallarius, obsolete name Burhinus magnirostris) is a large, ground-dwelling bird endemic to Australia. Its favoured habitat is open plains and woodlands, where it stalks slowly at night in search of invertebrates such as insects.",
   "url": "https://en.wikipedia.org/wiki/Bush_stone-curlew"
  },
- "cargra1": {
-  "text": "The Carpentarian grasswren (Amytornis dorotheae) is a species of bird in the family Maluridae. It is endemic to Australia. Its natural habitat is subtropical or tropical dry shrubland. It is threatened by habitat loss. The habitat of this species is almost exclusively the rocky ranges north of Mount Isa.",
-  "url": "https://en.wikipedia.org/wiki/Carpentarian_grasswren"
+ "cabgoo1": {
+  "text": "The Cape Barren goose (Cereopsis novaehollandiae) is a large goose resident in southern Australia. The species is named for Cape Barren Island, where specimens were first sighted by European explorers.",
+  "url": "https://en.wikipedia.org/wiki/Cereopsis_novaehollandiae"
  },
- "cargra2": {
+ "cargra1": {
   "text": "The Carpentarian grasswren (Amytornis dorotheae) is a species of bird in the family Maluridae. It is endemic to Australia. Its natural habitat is subtropical or tropical dry shrubland. It is threatened by habitat loss. The habitat of this species is almost exclusively the rocky ranges north of Mount Isa.",
   "url": "https://en.wikipedia.org/wiki/Carpentarian_grasswren"
  },
@@ -499,9 +531,21 @@
   "text": "The common starling (Sturnus vulgaris), also known simply as the starling in Great Britain and Ireland, and as the European starling in North America, is a medium-sized passerine bird in the starling family, Sturnidae.",
   "url": "https://en.wikipedia.org/wiki/Common_starling"
  },
+ "comter": {
+  "text": "The common tern (Sterna hirundo) is a seabird in the family Laridae. This bird has a circumpolar distribution, its four subspecies breeding in temperate and subarctic regions of Europe, Asia and North America. It is strongly migratory, wintering in coastal tropical and subtropical regions.",
+  "url": "https://en.wikipedia.org/wiki/Sterna_hirundo"
+ },
+ "copgoo1": {
+  "text": "The cotton pygmy goose or cotton teal (Nettapus coromandelianus) is a small perching duck which breeds in Pakistan, India, Bangladesh, Southeast Asia and south to Queensland.",
+  "url": "https://en.wikipedia.org/wiki/Nettapus_coromandelianus"
+ },
  "crebel1": {
   "text": "The crested bellbird (Oreoica gutturalis) is a medium-sized passerine bird in the family Oreoicidae. It is native to drier parts of Australia where its typical habitats are acacia scrublands, eucalypt woodlands, spinifex and saltbush plains, and dunes.",
   "url": "https://en.wikipedia.org/wiki/Crested_bellbird"
+ },
+ "crehon2": {
+  "text": "The crescent honeyeater (Phylidonyris pyrrhopterus) is a passerine bird of the honeyeater family, Meliphagidae, native to southeastern Australia. A member of the genus Phylidonyris, it is most closely related to the common New Holland honeyeater (P. novaehollandiae) and the white-cheeked honeyeater (P. niger).",
+  "url": "https://en.wikipedia.org/wiki/Phylidonyris_pyrrhopterus"
  },
  "crepi1": {
   "text": "The crested pigeon (Ocyphaps lophotes) is a bird found widely throughout mainland Australia except for the far northern tropical areas. Only two Australian pigeon species possess an erect crest, the crested pigeon and the spinifex pigeon. The crested pigeon is the larger of the two species.",
@@ -615,6 +659,10 @@
   "text": "The elegant parrot (Neophema elegans) is a species of parrot in the family Psittaculidae. It is endemic to Australia.",
   "url": "https://en.wikipedia.org/wiki/Elegant_parrot"
  },
+ "emedov3": {
+  "text": "The Pacific emerald dove or brown-capped emerald dove (Chalcophaps longirostris) is a pigeon which is a widespread resident breeding bird in the tropical and sub-tropical parts of Indonesia to northern and eastern Australia. It was formerly conspecific with the common emerald dove.",
+  "url": "https://en.wikipedia.org/wiki/Chalcophaps_longirostris"
+ },
  "emu1": {
   "text": "The emu is a species of flightless bird endemic to Australia, where it is the tallest native bird. It is the only extant member of the genus Dromaius and the third-tallest living bird after its African ratite relatives, the common ostrich and Somali ostrich.",
   "url": "https://en.wikipedia.org/wiki/Emu"
@@ -622,6 +670,14 @@
  "eurco1": {
   "text": "The Eurasian coot (Fulica atra), also known as the common coot or Australian coot, is a member of the rail and crake bird family, the Rallidae. It is found in Europe, Asia, Australia, New Zealand and parts of North Africa. It has a slaty-black body, a glossy black head and a white bill with a white frontal shield.",
   "url": "https://en.wikipedia.org/wiki/Eurasian_coot"
+ },
+ "eurgol": {
+  "text": "The European goldfinch or goldfinch (Carduelis carduelis), is a small passerine bird in the finch family that is native to Europe, North Africa and western Asia. It has been introduced to other areas including Australia, New Zealand and Uruguay.",
+  "url": "https://en.wikipedia.org/wiki/Carduelis_carduelis"
+ },
+ "eurgre1": {
+  "text": "The European greenfinch, or just greenfinch (Chloris chloris), is a small passerine bird in the finch family Fringillidae.",
+  "url": "https://en.wikipedia.org/wiki/Chloris_chloris"
  },
  "fabbwd1": {
   "text": "The fawn-breasted bowerbird (Chlamydera cerviniventris) is a medium-sized, up to 32 cm (13 in) long, bowerbird with a greyish brown spotted white plumage, a black bill, dark brown iris, yellow mouth and an orange buff below. Both sexes are similar. The female is slightly smaller than the male.",
@@ -679,6 +735,10 @@
   "text": "The freckled duck (Stictonetta naevosa) is a waterfowl species endemic to Australia. The freckled duck has also been referred to as the monkey duck or oatmeal duck. These birds are usually present in mainland Australia, but disperse to coastal and subcoastal wetlands in the dry period.",
   "url": "https://en.wikipedia.org/wiki/Freckled_duck"
  },
+ "fushon1": {
+  "text": "The fuscous honeyeater (Ptilotula fusca) is a species of bird in the family Meliphagidae. It is endemic to eastern Australia. The honeyeater mostly appears in different shades of grey, green and yellow.",
+  "url": "https://en.wikipedia.org/wiki/Ptilotula_fusca"
+ },
  "gagco1": {
   "text": "The gang-gang cockatoo (Callocephalon fimbriatum) is a parrot found in the cooler and wetter forests and woodlands of Australia, particularly alpine bushland. It is the only species placed in the genus Callocephalon.",
   "url": "https://en.wikipedia.org/wiki/Gang-gang_cockatoo"
@@ -727,6 +787,10 @@
   "text": "The great-billed heron (Ardea sumatrana) is a wading bird of the heron family, resident from southeast Asia to Papua New Guinea and Australia.",
   "url": "https://en.wikipedia.org/wiki/Great-billed_heron"
  },
+ "grcgre1": {
+  "text": "The great crested grebe (Podiceps cristatus) is a member of the grebe family of water birds noted for its elaborate mating display.",
+  "url": "https://en.wikipedia.org/wiki/Podiceps_cristatus"
+ },
  "grchon1": {
   "text": "The graceful honeyeater (Meliphaga gracilis) is a species of bird in the family Meliphagidae. It is found in the Aru Islands, southern New Guinea, and Cape York Peninsula. Its natural habitats are subtropical or tropical moist lowland forest and subtropical or tropical mangrove forest.",
   "url": "https://en.wikipedia.org/wiki/Graceful_honeyeater"
@@ -739,6 +803,10 @@
   "text": "The great cormorant (Phalacrocorax carbo), also known as just cormorant in Britain, as black shag or kawau in New Zealand, formerly also known as the great black cormorant across the Northern Hemisphere, the black cormorant in Australia, and the large cormorant in India, is a widespread member of the cormorant family of seabirds.",
   "url": "https://en.wikipedia.org/wiki/Great_cormorant"
  },
+ "grecat1": {
+  "text": "The green catbird (Ailuroedus crassirostris) is a species of bowerbird found in subtropical forests along the east coast of Australia, from southeastern Queensland to southern New South Wales. It is named for its distinctive call which sounds like a cat meowing, although it has also been mistaken for a crying child.",
+  "url": "https://en.wikipedia.org/wiki/Ailuroedus_crassirostris"
+ },
  "greeg1": {
   "text": "The great egret (Ardea alba), also known as the common egret, large egret, great white egret, or great white heron, is a large, widely distributed egret. The four subspecies occur in Asia, Africa, the Americas, and southern Europe. Recently, it has also been spreading to more northern areas of Europe.",
   "url": "https://en.wikipedia.org/wiki/Great_egret"
@@ -746,6 +814,10 @@
  "gregos1": {
   "text": "The grey goshawk (Tachyspiza novaehollandiae) is a strongly built, medium-sized bird of prey in the family Accipitridae that is found in eastern and northern Australia. The white morph of this species is known as the white goshawk. This species was formerly placed in the genus Accipiter.",
   "url": "https://en.wikipedia.org/wiki/Grey_goshawk"
+ },
+ "greori1": {
+  "text": "The green oriole or Australasian yellow oriole (Oriolus flavocinctus) is an inconspicuous inhabitant of lush tropical vegetation throughout Australia and New Guinea.",
+  "url": "https://en.wikipedia.org/wiki/Oriolus_flavocinctus"
  },
  "grerosa1": {
   "text": "The green rosella or Tasmanian rosella (Platycercus caledonicus) is a species of parrot native to Tasmania and Bass Strait islands. It was described by the German naturalist Johann Friedrich Gmelin in 1788, and named on the mistaken assumption it came from New Caledonia.",
@@ -771,6 +843,10 @@
   "text": "The ground parrot (Pezoporus wallicus) is a parrot endemic to Australia.",
   "url": "https://en.wikipedia.org/wiki/Ground_parrot"
  },
+ "grnpyg1": {
+  "text": "The green pygmy goose (Nettapus pulchellus) is a small perching duck which breeds in southern New Guinea and northern Australia.",
+  "url": "https://en.wikipedia.org/wiki/Nettapus_pulchellus"
+ },
  "grtkno1": {
   "text": "The great knot (Calidris tenuirostris) is a medium-sized wader. It is one of the largest species in the genus Calidris. It is a migratory bird which breeds in eastern Siberia, Russia, and flies to southern Asia and Australia in the northern winter.",
   "url": "https://en.wikipedia.org/wiki/Great_knot"
@@ -787,6 +863,10 @@
   "text": "The grey grasswren (Amytornis barbatus) is a passerine bird in the Australasian wren family, Maluridae. It is found on arid inland floodplains of Australia where it is endemic. The grey grasswren is a rarely seen elusive bird that was first sighted in 1921 but not taxonomically described until 1968.",
   "url": "https://en.wikipedia.org/wiki/Grey_grasswren"
  },
+ "grysht1": {
+  "text": "The grey shrikethrush or grey shrike-thrush (Colluricincla harmonica), formerly commonly known as grey thrush, is one of the best-loved and most distinctive songbirds of Australasia. It is moderately common to common in most parts of Australia, but absent from the driest of the inland deserts.",
+  "url": "https://en.wikipedia.org/wiki/Grey_shrikethrush"
+ },
  "grytea2": {
   "text": "The grey teal is a dabbling duck found in open wetlands in Australia and New Zealand.",
   "url": "https://en.wikipedia.org/wiki/Grey_teal"
@@ -794,6 +874,22 @@
  "grywhi1": {
   "text": "The grey whistler (Pachycephala simplex) or brown whistler, is a species of bird in the family Pachycephalidae. It is found in northern Australia and New Guinea. Its natural habitats are subtropical or tropical moist lowland forest and subtropical or tropical mangrove forest.",
   "url": "https://en.wikipedia.org/wiki/Grey_whistler"
+ },
+ "gubter3": {
+  "text": "The Australian tern or Australian gull-billed tern (Gelochelidon macrotarsa) is a tern in the family Laridae. It was previously considered conspecific with the gull-billed tern.",
+  "url": "https://en.wikipedia.org/wiki/Gelochelidon_macrotarsa"
+ },
+ "gybrob1": {
+  "text": "The western yellow robin (Eopsaltria griseogularis), also known as the grey-breasted robin, is a species of bird in the family Petroicidae. It is endemic to Australia. In southwest Western Australia, it was known as bamborn by the local indigenous people.",
+  "url": "https://en.wikipedia.org/wiki/Eopsaltria_griseogularis"
+ },
+ "gyhhon1": {
+  "text": "The grey-headed honeyeater (Ptilotula keartlandi) is a species of bird in the family Meliphagidae. It is endemic to Australia.",
+  "url": "https://en.wikipedia.org/wiki/Ptilotula_keartlandi"
+ },
+ "gyhrob2": {
+  "text": "The grey-headed robin (Heteromyias cinereifrons) is a species of bird in the family Petroicidae. It is found in northeastern Cape York Peninsula.",
+  "url": "https://en.wikipedia.org/wiki/Grey-headed_robin"
  },
  "gyttat1": {
   "text": "The grey-tailed tattler (Tringa brevipes), also known as the Siberian tattler or Polynesian tattler, is a small shorebird in the genus Tringa. The English name for the tattlers refers to their noisy call.",
@@ -859,6 +955,14 @@
   "text": "The Kalkadoon grasswren (Amytornis ballarae), also called the Ballara grasswren, is a species of passerine bird in the family Maluridae. It is endemic to Australia.",
   "url": "https://en.wikipedia.org/wiki/Kalkadoon_grasswren"
  },
+ "kelgul": {
+  "text": "The kelp gull (Larus dominicanus), also known as the Dominican gull, is a gull which breeds on coasts and islands through much of the Southern Hemisphere.",
+  "url": "https://en.wikipedia.org/wiki/Larus_dominicanus"
+ },
+ "kinqua1": {
+  "text": "The king quail (Excalfactoria chinensis), also known as the blue-breasted quail, Asian blue quail, Chinese painted quail, or Chung-Chi, is a species of Old World quail in the family Phasianidae.",
+  "url": "https://en.wikipedia.org/wiki/Synoicus_chinensis"
+ },
  "latnij1": {
   "text": "The large-tailed nightjar (Caprimulgus macrurus) is a species of nightjar known for its distinctive long, broad tail and cryptic plumage that allows it to blend into its surroundings.",
   "url": "https://en.wikipedia.org/wiki/Large-tailed_nightjar"
@@ -866,6 +970,10 @@
  "latsni1": {
   "text": "Latham's snipe (Gallinago hardwickii), also Japanese snipe is a medium-sized, long-billed, migratory snipe of the East Asian–Australasian Flyway. The origin of the bird's common name is not clear.",
   "url": "https://en.wikipedia.org/wiki/Latham's_snipe"
+ },
+ "laudov1": {
+  "text": "The laughing dove (Spilopelia senegalensis) is a small pigeon that is a resident breeder in Africa, the Middle East, South Asia, and Western Australia where it has established itself in the wild after being released from Perth Zoo in 1898.",
+  "url": "https://en.wikipedia.org/wiki/Spilopelia_senegalensis"
  },
  "laukoo1": {
   "text": "The laughing kookaburra (Dacelo novaeguineae) is a bird in the kingfisher subfamily Halcyoninae. It is a large kingfisher with a whitish head and a brown eye-stripe. The upperparts are mostly dark brown but there is a mottled light-blue patch on the wing coverts.",
@@ -959,6 +1067,10 @@
   "text": "The little grassbird (Poodytes gramineus) is a species of Old World warbler in the family Locustellidae. It is found in Australia and in West Papua, Indonesia. These sexually monomorphic birds are found in reed beds, rushes, lignum swamps and salt marshes of Southeastern Australia.",
   "url": "https://en.wikipedia.org/wiki/Little_grassbird"
  },
+ "litkin1": {
+  "text": "The little kingfisher (Ceyx pusillus) is a species of kingfisher in the subfamily Alcedininae. It is found in open forest, woodland, swamps and mangroves in Australia (northern Queensland and north Northern Territory), Indonesia, Papua New Guinea and the Solomon Islands.",
+  "url": "https://en.wikipedia.org/wiki/Ceyx_pusillus"
+ },
  "litlor1": {
   "text": "The little lorikeet (Psitteuteles pusillus) is a species of parrot in the family Psittaculidae. It is endemic to Australia. It is a small parrot, predominantly green in plumage with a red face.",
   "url": "https://en.wikipedia.org/wiki/Little_lorikeet"
@@ -971,10 +1083,6 @@
   "text": "The little raven (Corvus mellori) is a species of the family Corvidae that is native to southeastern Australia.",
   "url": "https://en.wikipedia.org/wiki/Little_raven"
  },
- "litshr1": {
-  "text": "The little tern (Sternula albifrons) is a small seabird of the family Laridae. It is widely distributed breeding on the coasts and inland waterways of Europe, Asia, north and west Africa, and eastern Australia. It winters in the subtropical and tropical oceans as far south as South Africa and Australia.",
-  "url": "https://en.wikipedia.org/wiki/Little_tern"
- },
  "litstr1": {
   "text": "The little shrikethrush or little shrike-thrush (Colluricincla megarhyncha) is a species of passerine bird in the family Pachycephalidae that is found in New Guinea as well as in north and east Australia.",
   "url": "https://en.wikipedia.org/wiki/Little_shrikethrush"
@@ -986,6 +1094,10 @@
  "litwat1": {
   "text": "The little wattlebird (Anthochaera chrysoptera), also known as the brush wattlebird, is a passerine bird in the honeyeater family Meliphagidae. It is found in coastal and sub-coastal south-eastern Australia.",
   "url": "https://en.wikipedia.org/wiki/Little_wattlebird"
+ },
+ "litwoo4": {
+  "text": "The little woodswallow (Artamus minor) is a bird patchily distributed over much of mainland Australia, avoiding only the driest deserts and the area within about 300 kilometres of the southern coastline, and showing a preference for rugged terrain around inland ranges.",
+  "url": "https://en.wikipedia.org/wiki/Artamus_minor"
  },
  "lotfin1": {
   "text": "The long-tailed finch (Poephila acuticauda) is a common species of estrildid finch found in northern Australia, from the Kimberley region to the Gulf of Carpentaria. It is a predominantly fawn-coloured bird with a pale grey head and prominent black bib and eyes.",
@@ -1007,9 +1119,21 @@
   "text": "The magnificent riflebird (Ptiloris magnificus) is a species of passerine bird in the birds-of-paradise family Paradisaeidae. Magnificent riflebirds are widely distributed throughout lowland rainforests of western New Guinea and the northern Cape York Peninsula of Australia.",
   "url": "https://en.wikipedia.org/wiki/Magnificent_riflebird"
  },
+ "majco1": {
+  "text": "The Major Mitchell's cockatoo (Lophochroa leadbeateri) also known as Leadbeater's cockatoo or pink cockatoo, is a medium-sized cockatoo restricted to arid and semi-arid inland areas of Australia.",
+  "url": "https://en.wikipedia.org/wiki/Cacatua_leadbeateri"
+ },
  "malemu1": {
   "text": "The mallee emu-wren (Stipiturus mallee) is a species of bird in the Australasian wren family, Maluridae. It is endemic to Australia. Its natural habitat is temperate grassland. It is threatened because of habitat loss.",
   "url": "https://en.wikipedia.org/wiki/Mallee_emu-wren"
+ },
+ "mallar3": {
+  "text": "The mallard (Anas platyrhynchos) is a dabbling duck that breeds throughout the temperate and subtropical Americas, Eurasia, and North Africa and has been introduced to New Zealand, Australia, Peru, Brazil, Uruguay, Argentina, Chile, the Falkland Islands, and South Africa.",
+  "url": "https://en.wikipedia.org/wiki/Anas_platyrhynchos"
+ },
+ "mallee1": {
+  "text": "The malleefowl (Leipoa ocellata) is a stocky ground-dwelling Australian bird about the size of a domestic chicken (to which it is distantly related). They are notable for the large nesting mounds constructed by the males and lack of parental care after the chicks hatch.",
+  "url": "https://en.wikipedia.org/wiki/Leipoa_ocellata"
  },
  "mangery1": {
   "text": "The mangrove gerygone (Gerygone levigaster) is a species of bird in the Australian warbler family Acanthizidae. The species is also known as the mangrove warbler. The species is thought to form a superspecies with the closely related fan-tailed gerygone of Melanesia and the Australian western gerygone.",
@@ -1099,6 +1223,10 @@
   "text": "The noisy miner (Manorina melanocephala) is a bird in the honeyeater family, Meliphagidae, and is endemic to eastern and southeastern Australia. This miner is a grey bird, with a black head, orange-yellow beak and feet, a distinctive yellow patch behind the eye, and white tips on the tail feathers.",
   "url": "https://en.wikipedia.org/wiki/Noisy_miner"
  },
+ "noipit1": {
+  "text": "The noisy pitta (Pitta versicolor) is a species of bird in the family Pittidae. The noisy pitta is found in eastern Australia and southern New Guinea. It eats earthworms, insects and snails.",
+  "url": "https://en.wikipedia.org/wiki/Pitta_versicolor"
+ },
  "norfan1": {
   "text": "The northern fantail (Rhipidura rufiventris) is a species of bird in the family Rhipiduridae. It is found in New Guinea, Timor, and northern Australia (from Broome in Western Australia to the Shire of Burdekin in Queensland).",
   "url": "https://en.wikipedia.org/wiki/Northern_fantail"
@@ -1130,6 +1258,10 @@
  "olivwhi1": {
   "text": "The olive whistler (Pachycephala olivacea) or olivaceous whistler, is a species of bird in the family Pachycephalidae, the whistlers, that is native to southeastern Australia.",
   "url": "https://en.wikipedia.org/wiki/Olive_whistler"
+ },
+ "oltthr1": {
+  "text": "The Bassian thrush (Zoothera lunulata), also known as the olive-tailed thrush, is a medium-sized mostly insectivorous thrush found predominantly in southeastern Australia and Tasmania. The thrushes range from 27 to 29 cm (10.5 to 11.5 in) in length and average 100 g (3.5 oz).",
+  "url": "https://en.wikipedia.org/wiki/Zoothera_lunulata"
  },
  "orbpar1": {
   "text": "The orange-bellied parrot (Neophema chrysogaster) is a small parrot endemic to southern Australia, and one of only three species of parrot that migrate. It was described by John Latham in 1790. A small parrot around 20 cm (8 in) long, it exhibits sexual dimorphism.",
@@ -1202,6 +1334,10 @@
  "papflc1": {
   "text": "The paperbark flycatcher (Myiagra nana), also known as the little restless flycatcher, is a passerine bird in the family Monarchidae. It occurs in tropical woodland and riverine habitats of northern Australia and southern New Guinea.",
   "url": "https://en.wikipedia.org/wiki/Paperbark_flycatcher"
+ },
+ "papfro1": {
+  "text": "The Papuan frogmouth (Podargus papuensis) is a species of bird in the family Podargidae.",
+  "url": "https://en.wikipedia.org/wiki/Podargus_papuensis"
  },
  "parif1": {
   "text": "The paradise riflebird (Ptiloris paradiseus) is a passerine bird of the family Paradisaeidae. It is one of four riflebird species in the genus Ptiloris. It is found in subtropical, temperate rainforests in eastern Australia.",
@@ -1327,6 +1463,10 @@
   "text": "The red-collared lorikeet (Trichoglossus rubritorquis) is a species of parrot found in wooded habitats in northern Australia (north-eastern Western Australia, northern Northern Territory and far north-western Queensland).",
   "url": "https://en.wikipedia.org/wiki/Red-collared_lorikeet"
  },
+ "recpar1": {
+  "text": "The red-capped parrot (Purpureicephalus spurius), also called the pileated parakeet (leading to easy confusion with the South American Pionopsitta pileata), and king parrot locally in Western Australia, is an Australian species of broad-tailed parrot related to the rosellas.",
+  "url": "https://en.wikipedia.org/wiki/Purpureicephalus_spurius"
+ },
  "recro1": {
   "text": "The red-capped robin (Petroica goodenovii) is a small passerine bird native to Australia. Found in drier regions across much of the continent, it inhabits scrub and open woodland. Like many brightly coloured robins of the family Petroicidae, it is sexually dimorphic.",
   "url": "https://en.wikipedia.org/wiki/Red-capped_robin"
@@ -1378,6 +1518,10 @@
  "resfl1": {
   "text": "The restless flycatcher (Myiagra inquieta) or restless myiagra is a passerine bird in the family Monarchidae; it is also known as the razor grinder or scissors grinder because of its distinctive call. It is a native of eastern and southern Australia.",
   "url": "https://en.wikipedia.org/wiki/Restless_flycatcher"
+ },
+ "rewbul": {
+  "text": "The red-whiskered bulbul (Pycnonotus jocosus), or crested bulbul, is a passerine bird found in Asia. It is a member of the bulbul family. It is a resident frugivore found mainly in tropical Asia. It has been introduced in many tropical areas of the world where populations have established themselves.",
+  "url": "https://en.wikipedia.org/wiki/Pycnonotus_jocosus"
  },
  "rewfwr1": {
   "text": "The red-winged fairywren (Malurus elegans) is a species of passerine bird in the Australasian wren family, Maluridae. It is non-migratory and endemic to the southwestern corner of Western Australia.",
@@ -1431,6 +1575,10 @@
   "text": "The ruddy turnstone (Arenaria interpres) is a small cosmopolitan wading bird, one of two species of turnstone in the genus Arenaria. It is now classified in the sandpiper family Scolopacidae but was formerly sometimes placed in the plover family Charadriidae.",
   "url": "https://en.wikipedia.org/wiki/Ruddy_turnstone"
  },
+ "rufbri1": {
+  "text": "The rufous bristlebird (Dasyornis broadbenti) is one of three extant species of bristlebirds. It is endemic to Australia where three subspecies have been described from coastal southwestern Western Australia, southeastern South Australia and southwestern Victoria.",
+  "url": "https://en.wikipedia.org/wiki/Dasyornis_broadbenti"
+ },
  "rufemw1": {
   "text": "The rufous-crowned emu-wren (Stipiturus ruficeps) is a species of bird in the Australasian wren family, Maluridae. It is endemic to Australia.",
   "url": "https://en.wikipedia.org/wiki/Rufous-crowned_emu-wren"
@@ -1459,9 +1607,17 @@
   "text": "The rufous whistler (Pachycephala rufiventris) is a species of whistler found in New Caledonia and Australia. Predominantly a reddish-brown and grey bird, it makes up for its subdued plumage with its song-making ability. Like many other members of the Pachycephalidae, it has a variety of musical calls.",
   "url": "https://en.wikipedia.org/wiki/Rufous_whistler"
  },
+ "rutthr1": {
+  "text": "The russet-tailed thrush (Zoothera heinei) is a species of bird in the family Turdidae, closely related to the more widespread Bassian thrush (Zoothera lunulata). It is found in eastern Australia and Papua New Guinea.",
+  "url": "https://en.wikipedia.org/wiki/Russet-tailed_thrush"
+ },
  "sackin1": {
   "text": "The sacred kingfisher (Todiramphus sanctus) is a medium-sized woodland kingfisher that inhabits mangroves, woodlands, forests and river valleys in Australia, New Zealand and other parts of the western Pacific.",
   "url": "https://en.wikipedia.org/wiki/Sacred_kingfisher"
+ },
+ "sander": {
+  "text": "The sanderling (Calidris alba) is a small wading bird.",
+  "url": "https://en.wikipedia.org/wiki/Calidris_alba"
  },
  "sanstr1": {
   "text": "The sandstone shrikethrush (Colluricincla woodwardi) is a species of bird in the family Pachycephalidae. It is endemic to Australia. Alternate names for the sandstone shrikethrush include the brown-breasted shrike-thrush and sandstone thrush.",
@@ -1503,6 +1659,10 @@
   "text": "The short-tailed shearwater or slender-billed shearwater (Ardenna tenuirostris), also called yula or moonbird, and commonly known as the muttonbird both in early Australia and in New Zealand, is the most abundant seabird species in Australian waters, and is one of the few Australian native birds in which the chicks are commercially harvested.",
   "url": "https://en.wikipedia.org/wiki/Short-tailed_shearwater"
  },
+ "sicfri1": {
+  "text": "The silver-crowned friarbird (Philemon argenticeps) is a species of bird in the family Meliphagidae. It is endemic to northern Australia.",
+  "url": "https://en.wikipedia.org/wiki/Philemon_argenticeps"
+ },
  "silgu1": {
   "text": "The silver gull (Chroicocephalus novaehollandiae) is a gull in Oceania. It is the most common gull of Australia. It has been found throughout the continent, but particularly at or near coastal areas. It is smaller than the Pacific gull (Larus pacificus), which also lives in Australia.",
   "url": "https://en.wikipedia.org/wiki/Silver_gull"
@@ -1514,6 +1674,10 @@
  "sinhon1": {
   "text": "The singing honeyeater (Gavicalis virescens) is a small bird found in Australia, and is part of the honeyeater family Meliphagidae. The bird lives in a wide range of shrubland, woodland, and coastal habitat.",
   "url": "https://en.wikipedia.org/wiki/Singing_honeyeater"
+ },
+ "skylar": {
+  "text": "The Eurasian skylark (Alauda arvensis) is a small passerine bird species. It is a wide-spread species found across Europe and Asia with introduced populations in many other parts of the world.",
+  "url": "https://en.wikipedia.org/wiki/Alauda_arvensis"
  },
  "slbtho1": {
   "text": "The slender-billed thornbill (Acanthiza iredalei) is a small bird native to Australia. It includes three sub-species: A. i. hedleyi A. i. iredalei A. i. rosinae This thornbill can be found in shrublands and salt marshes, typically those around salt lakes or low heath on sand plains.",
@@ -1567,6 +1731,10 @@
   "text": "The spotted harrier (Circus assimilis) also known as the smoke hawk, is a large Australasian bird of prey belonging to the family Accipitridae.",
   "url": "https://en.wikipedia.org/wiki/Spotted_harrier"
  },
+ "spchon1": {
+  "text": "The spiny-cheeked honeyeater (Acanthagenys rufogularis) is the only species in the genus Acanthagenys. It is large, for a honeyeater, ranging from 22 to 27 centimeters and weighing around 52 grams. The birds are sociable, aggressive, and often observed foraging in large flocks.",
+  "url": "https://en.wikipedia.org/wiki/Acanthagenys_rufogularis"
+ },
  "specmo1": {
   "text": "The spectacled monarch (Symposiachrus trivirgatus) is a species of bird in the family Monarchidae. It is found in Australia, Indonesia, and Papua New Guinea.",
   "url": "https://en.wikipedia.org/wiki/Spectacled_monarch"
@@ -1575,10 +1743,6 @@
   "text": "The speckled warbler (Pyrrholaemus sagittatus) is a species of bird in the family Acanthizidae. It is endemic to eastern Australia. Its natural habitat is temperate forests.",
   "url": "https://en.wikipedia.org/wiki/Speckled_warbler"
  },
- "spigra1": {
-  "text": "The dusky grasswren is a species of small passerine bird in the family Maluridae. The species is endemic to Australia but is limited to inland areas of the Northern Territory, Western Australia and South Australia.",
-  "url": "https://en.wikipedia.org/wiki/Dusky_grasswren"
- },
  "spipi1": {
   "text": "The Spinifex pigeon (Geophaps plumifera), also known as the plumed-pigeon, desert dove or gannaway pigeon, is one of three endemic Australian bird species within the genus Geophaps. It occurs within a broader group known as bronzewing pigeons.",
   "url": "https://en.wikipedia.org/wiki/Spinifex_pigeon"
@@ -1586,6 +1750,10 @@
  "splfwr1": {
   "text": "The splendid fairywren (Malurus splendens) is a passerine bird in the Australasian wren family, Maluridae. It is also known simply as the splendid wren or more colloquially in Western Australia as the blue wren.",
   "url": "https://en.wikipedia.org/wiki/Splendid_fairywren"
+ },
+ "spocat2": {
+  "text": "The spotted catbird (Ailuroedus maculosus) is a species of bowerbird (Ptilonorhynchidae) which can be found in north Queensland, the eastern Moluccas and New Guinea. Although it is a member of the bowerbird family it does not build a bower.",
+  "url": "https://en.wikipedia.org/wiki/Ailuroedus_maculosus"
  },
  "spotbw1": {
   "text": "The spotted bowerbird (Chlamydera maculata) is a sedentary, mid-sized passerine found across broad parts of the drier habitats of eastern Australia.",
@@ -1634,6 +1802,10 @@
  "straib1": {
   "text": "The straw-necked ibis is a bird of the ibis and spoonbill family Threskiornithidae. It can be found throughout Australia, New Guinea, and parts of Indonesia. Adults have distinctive straw-like feathers on their necks.",
   "url": "https://en.wikipedia.org/wiki/Straw-necked_ibis"
+ },
+ "strfie1": {
+  "text": "The striated fieldwren or calamanthus (Calamanthus fuliginosus) is a species of bird in the family Acanthizidae, endemic to Australia.",
+  "url": "https://en.wikipedia.org/wiki/Calamanthus_fuliginosus"
  },
  "strgra1": {
   "text": "The striated grasswren (Amytornis striatus) is a small, cryptically coloured ground-dwelling species of wren-like bird in the family Maluridae, endemic to Australia.",
@@ -1687,6 +1859,18 @@
   "text": "The tawny-crowned honeyeater (Gliciphila melanops) is a passerine bird native to southern Australia.",
   "url": "https://en.wikipedia.org/wiki/Tawny-crowned_honeyeater"
  },
+ "tanhen1": {
+  "text": "The Tasmanian nativehen (also Tasmanian native-hen or Tasmanian native hen) (Tribonyx mortierii) is a flightless rail and one of twelve species of birds endemic to the Australian island of Tasmania.",
+  "url": "https://en.wikipedia.org/wiki/Tribonyx_mortierii"
+ },
+ "tasscr1": {
+  "text": "The Tasmanian scrubwren or brown scrubwren (Sericornis humilis) is a bird species endemic to the temperate forests of Tasmania and nearby King Island. It lives in the understory of rainforest, woodland, dry forest, swamps and coastal scrublands.",
+  "url": "https://en.wikipedia.org/wiki/Sericornis_humilis"
+ },
+ "tastho1": {
+  "text": "The Tasmanian thornbill (Acanthiza ewingii) is a small brown bird only found in Tasmania and the islands in the Bass Strait. It is a common bird in these regions, often found in rainforests, wet forests, and scrublands. It occurs exclusively in cold and wet areas.",
+  "url": "https://en.wikipedia.org/wiki/Acanthiza_ewingii"
+ },
  "tawbhon1": {
   "text": "The tawny-breasted honeyeater (Xanthotis flaviventer) is a species of bird in the family Meliphagidae. It is found in Australia, Indonesia, and Papua New Guinea.",
   "url": "https://en.wikipedia.org/wiki/Tawny-breasted_honeyeater"
@@ -1702,6 +1886,10 @@
  "tawpip1": {
   "text": "The tawny pipit (Anthus campestris) is a medium-large passerine bird which breeds in much of the central Palearctic from northwest Africa and Portugal to Central Siberia and on to Inner Mongolia. It is a migrant moving in winter to tropical Africa and the Indian subcontinent.",
   "url": "https://en.wikipedia.org/wiki/Tawny_pipit"
+ },
+ "tersan": {
+  "text": "The Terek sandpiper (Xenus cinereus) is a small migratory Palearctic wader species and is the only member of the genus Xenus. It is named after the Terek River which flows into the west of the Caspian Sea, as it was first observed around this area.",
+  "url": "https://en.wikipedia.org/wiki/Xenus_cinereus"
  },
  "thbgra1": {
   "text": "The western grasswren (Amytornis textilis), formerly known as the textile wren, is a species of bird in the family Maluridae. It is endemic to Australia. It was formerly lumped as the nominate subspecies of the thick-billed grasswren.",
@@ -1734,6 +1922,10 @@
  "truman1": {
   "text": "The trumpet manucode (Phonygammus keraudrenii) is a species of bird in the family Paradisaeidae. The trumpet manucode is named after its powerful and loud trumpeting calls. The specific name, keraudrenii, commemorates French Navy physician Pierre François Keraudren (1769–1858).",
   "url": "https://en.wikipedia.org/wiki/Trumpet_manucode"
+ },
+ "turpar1": {
+  "text": "The turquoise parrot (Neophema pulchella) is a species of parrot in the genus Neophema native to Eastern Australia, from southeastern Queensland, through New South Wales and into North-Eastern Victoria.",
+  "url": "https://en.wikipedia.org/wiki/Neophema_pulchella"
  },
  "varfwr1": {
   "text": "The variegated fairywren (Malurus lamberti) is a fairywren that lives in eastern Australia.",
@@ -1831,6 +2023,10 @@
   "text": "The western thornbill (Acanthiza inornata) is a species of bird in the family Acanthizidae. They are classified as monotypic, with no recognized subspecies. It is endemic to Southwestern Australia.",
   "url": "https://en.wikipedia.org/wiki/Western_thornbill"
  },
+ "weswat1": {
+  "text": "The western wattlebird (Anthochaera lunulata) is a honeyeater, a passerine bird in the family Meliphagidae. It was formerly lumped with the little wattlebird which it closely resembles. It is restricted to south-western Australia.",
+  "url": "https://en.wikipedia.org/wiki/Anthochaera_lunulata"
+ },
  "weswhi1": {
   "text": "The western whipbird (Psophodes nigrogularis) is a passerine bird found in several scattered populations in Southwest Australia. It is predominantly olive green in colour. The western whipbird has sometimes been split into two species: the black-throated whipbird and the white-bellied whipbird.",
   "url": "https://en.wikipedia.org/wiki/Western_whipbird"
@@ -1838,6 +2034,18 @@
  "whbbab1": {
   "text": "The white-browed babbler (Pomatostomus superciliosus) is a small, gregarious species of bird in the family Pomatostomidae. They are endemic to the open woodlands and shrubby areas of central and southern Australia.",
   "url": "https://en.wikipedia.org/wiki/White-browed_babbler"
+ },
+ "whbrob1": {
+  "text": "The white-breasted robin (Eopsaltria georgiana) is a species of bird in the family Petroicidae. It is endemic to southwestern Australia. Unlike many other Australian robins, it lacks bright colours in its plumage, being a predominantly greyish bird with white underparts.",
+  "url": "https://en.wikipedia.org/wiki/Eopsaltria_georgiana"
+ },
+ "whbscr3": {
+  "text": "The spotted scrubwren (Sericornis maculatus) is a bird species native to coastal southern Australia, from Adelaide westwards to Shark Bay in Western Australia.",
+  "url": "https://en.wikipedia.org/wiki/Sericornis_maculatus"
+ },
+ "whcalb1": {
+  "text": "The shy albatross, also known as shy mollymawk, (Thalassarche cauta, formerly Diomedea cauta), is a medium-sized albatross that breeds on three remote islands off the coast of Tasmania, Australia, in the southern Indian Ocean.",
+  "url": "https://en.wikipedia.org/wiki/Thalassarche_cauta"
  },
  "whchn1": {
   "text": "The white-cheeked honeyeater (Phylidonyris niger) is a species of honeyeater that inhabits the east coast and the south-west corner of Australia. It has a large white patch on its cheek, brown eyes, and a yellow panel on its wing.",
@@ -1851,13 +2059,17 @@
   "text": "The white-faced heron also known as the white-fronted heron, and incorrectly as the grey heron, or blue crane, is a common bird throughout most of Australasia, including New Guinea, the islands of Torres Strait, Indonesia, New Zealand, and all but the driest areas of Australia.",
   "url": "https://en.wikipedia.org/wiki/White-faced_heron"
  },
+ "whfhon1": {
+  "text": "The white-fronted honeyeater (Purnella albifrons) is a species of bird in the family Meliphagidae. Formerly in the genus Phylidonyris, it was subsequently placed in the monotypic Purnella. It is endemic to Australia where its natural habitat is Mediterranean-type shrubby vegetation.",
+  "url": "https://en.wikipedia.org/wiki/Purnella_albifrons"
+ },
  "whfro1": {
   "text": "The white-faced robin (Eopsaltria leucops) is a species of bird in the Australasian robin family Petroicidae. It is found in New Guinea and eastern Cape York Peninsula of Queensland, Australia. Its natural habitats are subtropical or tropical moist lowland forest and subtropical or tropical moist montane forest.",
   "url": "https://en.wikipedia.org/wiki/White-faced_robin"
  },
- "whibros1": {
-  "text": "The white-browed scrubwren (Sericornis frontalis) is a passerine bird found on the New England Tablelands and coastal areas of Australia.",
-  "url": "https://en.wikipedia.org/wiki/White-browed_scrubwren"
+ "whghon1": {
+  "text": "The white-gaped honeyeater (Stomiopera unicolor) is a species of bird in the family Meliphagidae. It is endemic to Australia.",
+  "url": "https://en.wikipedia.org/wiki/Stomiopera_unicolor"
  },
  "whiki1": {
   "text": "The whistling kite (Haliastur sphenurus) is a medium-sized diurnal raptor found throughout Australia (including coastal islands), New Caledonia and much of New Guinea (excluding the central mountains and the northwest).",
@@ -1874,6 +2086,10 @@
  "whnee1": {
   "text": "The white-throated needletail (Hirundapus caudacutus), also known as the needle-tailed swift or spine-tailed swift, is a large swift in the genus Hirundapus.",
   "url": "https://en.wikipedia.org/wiki/White-throated_needletail"
+ },
+ "whnhon3": {
+  "text": "Gilbert's honeyeater (Melithreptus chloropsis), also known as the Swan River honeyeater or western white-naped honeyeater, is a passerine bird of the honeyeater family Meliphagidae native to south-western Australia.",
+  "url": "https://en.wikipedia.org/wiki/Melithreptus_chloropsis"
  },
  "whphe1": {
   "text": "The white-plumed honeyeater (Ptilotula penicillata, formerly Lichenostomus penicillatus) is a medium-sized passerine of the family Meliphagidae (honeyeaters) endemic to mainland Australia.",
@@ -1898,6 +2114,10 @@
  "wnhon1": {
   "text": "The white-naped honeyeater (Melithreptus lunatus) is a passerine bird of the honeyeater family Meliphagidae native to eastern Australia.",
   "url": "https://en.wikipedia.org/wiki/White-naped_honeyeater"
+ },
+ "wombfd1": {
+  "text": "The wompoo fruit dove (Ptilinopus magnificus), also known as wompoo pigeon and \"magnificent fruit dove\" among others, is one of the larger fruit doves native to New Guinea and eastern Australia.",
+  "url": "https://en.wikipedia.org/wiki/Wompoo_fruit_dove"
  },
  "wonpi1": {
   "text": "The wonga pigeon or wonga wonga (Leucosarcia melanoleuca) is a pigeon that inhabits areas in eastern Australia with its range being from Central Queensland to Gippsland, eastern Victoria, Australia.",
@@ -1943,6 +2163,10 @@
   "text": "The yellow honeyeater (Stomiopera flava) is a species of bird in the family Meliphagidae. It is endemic to Australia.",
   "url": "https://en.wikipedia.org/wiki/Yellow_honeyeater"
  },
+ "yeltho1": {
+  "text": "The yellow thornbill (Acanthiza nana) is a passerine bird usually found in Australia.",
+  "url": "https://en.wikipedia.org/wiki/Acanthiza_nana"
+ },
  "yeplhon1": {
   "text": "The yellow-plumed honeyeater (Ptilotula ornata), also known as the graceful honeyeater or mallee honeyeater, is a species of bird in the family Meliphagidae. It is endemic to Australia, where it inhabits temperate forests and Mediterranean-type shrubby vegetation.",
   "url": "https://en.wikipedia.org/wiki/Yellow-plumed_honeyeater"
@@ -1954,6 +2178,14 @@
  "yeshon1": {
   "text": "The yellow-spotted honeyeater (Meliphaga notata) is a species of bird in the family Meliphagidae. It is also known as the lesser lewin. The bird is endemic to northern Queensland. The bird's common name refers to the yellow patch that members of the species have behind their eyes.",
   "url": "https://en.wikipedia.org/wiki/Yellow-spotted_honeyeater"
+ },
+ "yethon1": {
+  "text": "The yellow-throated honeyeater (Nesoptilotis flavicollis) is a species of passerine bird in the honeyeater family Meliphagidae. It is similar in behaviour and appearance to the white-eared honeyeater and is endemic to Australia's island state of Tasmania.",
+  "url": "https://en.wikipedia.org/wiki/Nesoptilotis_flavicollis"
+ },
+ "yethon3": {
+  "text": "The yellow-tufted honeyeater (Lichenostomus melanops) is a passerine bird found in the south-east ranges of Australia from south-east Queensland through eastern New South Wales and across Victoria into the tip of Southeastern South Australia.",
+  "url": "https://en.wikipedia.org/wiki/Lichenostomus_melanops"
  },
  "yetihon1": {
   "text": "The yellow-tinted honeyeater (Ptilotula flavescens) is a species of bird in the family Meliphagidae. It is found in northern Australia (Western Australia, Northern Territory, and Queensland) and Papua New Guinea.",

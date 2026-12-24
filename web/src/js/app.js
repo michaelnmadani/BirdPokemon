@@ -198,8 +198,8 @@ async function boot() {
       await signedIn;
     }
     const store = await (READ_ONLY
-      ? new ShowcaseStore()
-      : new SightingStore(account.databaseName(DB_NAME), { keepTombstones: ACCOUNTS_ON })).open();
+      ? new ShowcaseStore(undefined, { merged: catalog.merged })
+      : new SightingStore(account.databaseName(DB_NAME), { keepTombstones: ACCOUNTS_ON, merged: catalog.merged })).open();
     const app = new App(catalog, store);
     window.addEventListener('hashchange', () => app.go());
     store.addEventListener('change', () => {

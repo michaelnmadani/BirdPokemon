@@ -17,8 +17,8 @@ npm run fetch-images -- --region AU --perSpecies 150
 
 This saves CC-licensed, research-grade iNaturalist photos to
 `scripts/seed-ebird/data/training/AU/<ebirdCode>/` with a `manifest.jsonl` of
-photographer credits. 500 species × 150 photos is about 75,000 images
-(~6 GB) and takes several hours because the script respects iNaturalist's
+photographer credits. 554 species × 150 photos is about 83,000 images
+(~6.5 GB) and takes several hours because the script respects iNaturalist's
 rate limit. It is resumable — stop and re-run any time. Use `--limit 20` for
 a quick trial run on the first 20 species.
 
@@ -50,5 +50,5 @@ isn't sure (top guess under 85% or close to the runner-up).
 
 - Training photos are **not** committed: they're large and many are
   CC BY-NC. Each contributor regenerates them locally (`data/` is gitignored).
-- A 500-class model trained with Create ML's scene-print feature extractor is
+- A 554-class model trained with Create ML's scene-print feature extractor is
   small (a few MB), which keeps the app download light.

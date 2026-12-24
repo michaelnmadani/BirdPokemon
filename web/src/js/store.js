@@ -1,6 +1,7 @@
 // Sightings and their photos, kept in IndexedDB so everything works offline.
 // Record shape matches the iOS `Sighting` model.
 
+import { moveMerged } from './merged.js';
 import { stamp } from './sync-core.js';
 
 export const DB_NAME = 'down-under-bird-collector';
@@ -25,11 +26,13 @@ export class SightingStore extends EventTarget {
   /**
    * `dbName`: one database per signed-in person (see account.databaseName).
    * `keepTombstones`: remember deletions until they have been synced.
+   * `merged`: field-guide entries that were removed, and the ones that replaced them (see merged.js).
    */
-  constructor(dbName = DB_NAME, { keepTombstones = false } = {}) {
+  constructor(dbName = DB_NAME, { keepTombstones = false, merged = new Map() } = {}) {
     super();
     this.dbName = dbName;
     this.keepTombstones = keepTombstones;
+    this.merged = merged;
     this.tombstones = [];          // [{ id, deletedAt, sighting }]
     this.db = null;
     this.sightings = [];
@@ -49,10 +52,26 @@ export class SightingStore extends EventTarget {
     this.db = await request(open);
     const tx = this.db.transaction(['sightings', 'tombstones']);
     this.tombstones = await request(tx.objectStore('tombstones').getAll());
-    this.#set(await request(tx.objectStore('sightings').getAll()));
+    this.#set(await this.#moveSaved(await request(tx.objectStore('sightings').getAll())));
     // Ask the browser not to evict our data under storage pressure.
     navigator.storage?.persist?.().catch(() => {});
     return this;
+  }
+
+  /** Saved sightings of birds since merged into another entry move there. */
+  async #moveSaved(saved) {
+    const list = saved.map((s) => moveMerged(s, this.merged));
+    const moved = list.filter((s, i) => s !== saved[i]);
+    if (moved.length) {
+      try {
+        const tx = this.db.transaction('sightings', 'readwrite');
+        for (const s of moved) tx.objectStore('sightings').put(s);
+        await done(tx);
+      } catch (err) {
+        console.warn('Couldn’t save the moved sightings; trying again next time.', err);
+      }
+    }
+    return list;
   }
 
   #set(list) {
@@ -161,8 +180,12 @@ export class SightingStore extends EventTarget {
 
   // ── Sync (see sync.js): changes that came from, or went to, the account ──
 
-  /** Applies changes made on other devices. Photos here are untouched; nothing is queued for upload. */
-  async applyRemote({ upserts = [], deletes = [] }) {
+  /**
+   * Applies changes made on other devices. Photos here are untouched. Nothing is queued for upload,
+   * except a sighting that arrives under a removed field-guide entry: it goes back under the kept one.
+   */
+  async applyRemote({ upserts: arrived = [], deletes = [] }) {
+    const upserts = arrived.map((s) => moveMerged(s, this.merged));
     const tx = this.db.transaction(['sightings', 'photos'], 'readwrite');
     for (const s of upserts) tx.objectStore('sightings').put(s);
     for (const id of deletes) {
@@ -283,7 +306,7 @@ export class SightingStore extends EventTarget {
       photos.set(s.id, { id: s.id, full: await dataURLToBlob(s.photo.full), thumb: s.photo.thumb ? await dataURLToBlob(s.photo.thumb) : undefined });
     }
     // A restored sighting must be uploaded again, whatever account the backup came from.
-    const records = fresh.map(({ photo, pushedAt, photoElsewhere, ...sighting }) => ({ ...sighting, hasPhoto: photos.has(sighting.id) }));
+    const records = fresh.map(({ photo, pushedAt, photoElsewhere, ...sighting }) => moveMerged({ ...sighting, hasPhoto: photos.has(sighting.id) }, this.merged));
     const tx = this.db.transaction(['sightings', 'photos'], 'readwrite');
     for (const r of records) tx.objectStore('sightings').put(r);
     for (const p of photos.values()) tx.objectStore('photos').put(p);
@@ -319,9 +342,10 @@ function blobToDataURL(blob) {
 
 /** Read-only store for the showcase: sightings come from an exported showcase.json. */
 export class ShowcaseStore extends EventTarget {
-  constructor(url = 'data/showcase.json') {
+  constructor(url = 'data/showcase.json', { merged = new Map() } = {}) {
     super();
     this.url = url;
+    this.merged = merged;
     this.sightings = [];
     this.collected = new Set();
     this.latest = new Map();
@@ -334,7 +358,7 @@ export class ShowcaseStore extends EventTarget {
       this.exportedAt = data.exportedAt ?? null;
       this.sightings = (data.sightings ?? [])
         .filter((s) => s?.id && s.speciesCode && s.capturedAt)
-        .map((s) => ({ ...s, latitude: null, longitude: null, notes: null, hasPhoto: Boolean(s.thumb) }))
+        .map((s) => moveMerged({ ...s, latitude: null, longitude: null, notes: null, hasPhoto: Boolean(s.thumb) }, this.merged))
         .sort((a, b) => (a.capturedAt < b.capturedAt ? 1 : -1));
     } catch {
       this.sightings = []; // no export published yet

@@ -137,7 +137,7 @@ final class BirdNETModelTests: XCTestCase {
         let catalog = SpeciesCatalog(bundle: Bundle(for: SpeciesCatalog.self))
         let identifier = try SoundIdentifier(species: catalog.species(in: .australia))
         XCTAssertEqual(identifier.labels.count, 1130)
-        XCTAssertEqual(Set(identifier.codes.compactMap { $0 }).count, 481)
+        XCTAssertEqual(Set(identifier.codes.compactMap { $0 }).count, 539)
 
         let (samples, sourceRate) = try SoundIdentifier.decode(url: recording)
         XCTAssertEqual(samples.count, 12 * 32_000)

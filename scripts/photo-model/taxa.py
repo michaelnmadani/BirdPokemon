@@ -18,7 +18,7 @@ RENAMES = {  # field-guide name -> iNaturalist name(s); the first that exists wi
     'Artamus leucoryn': ['Artamus leucorynchus', 'Artamus leucoryn'],
     'Ixobrychus flavicollis': ['Botaurus flavicollis', 'Dupetor flavicollis'],
     'Sugomel niger': ['Sugomel nigrum', 'Sugomel niger'], 'Charadrius bicinctus': ['Anarhynchus bicinctus'],
-    'Amytornis vittatus': ['Amytornis purnelli'], 'Charadrius leschenaultii': ['Anarhynchus leschenaultii'],
+    'Charadrius leschenaultii': ['Anarhynchus leschenaultii'],
     'Excalfactoria chinensis': ['Synoicus chinensis'],
     'Parvipsitta pusilla': ['Psitteuteles pusillus', 'Glossopsitta pusilla'],
     'Peneonanthe pulverulenta': ['Melanodryas pulverulenta', 'Peneothello pulverulenta'],

@@ -49,7 +49,7 @@ NEGATIVE = ("photo, photograph, photorealistic, 3d render, harsh lines, text, wa
 
 # Long side of the generated image per model family (multiples of 64).
 LONG_SIDE = {"sd15": 768, "sd2": 768, "sdxl": 1024, "flux": 1024}
-SAVE_LONG_SIDE = 640  # what the apps ship: small enough to bundle 500 of them
+SAVE_LONG_SIDE = 640  # what the apps ship: small enough to bundle 550 of them
 JPEG_QUALITY = 82
 
 

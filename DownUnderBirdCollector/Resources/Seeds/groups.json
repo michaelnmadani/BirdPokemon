@@ -19,6 +19,6 @@
   { "id": "robins", "name": "Robins, whistlers & fantails", "emoji": "🎵", "families": ["Petroicidae", "Pachycephalidae", "Rhipiduridae", "Monarchidae", "Oreoicidae", "Falcunculidae"] },
   { "id": "magpies", "name": "Magpies, butcherbirds & crows", "emoji": "🐦‍⬛", "families": ["Artamidae", "Corvidae", "Corcoracidae", "Campephagidae", "Dicruridae", "Oriolidae"] },
   { "id": "bowerbirds", "name": "Bowerbirds, lyrebirds & birds-of-paradise", "emoji": "💙", "families": ["Ptilonorhynchidae", "Menuridae", "Paradisaeidae", "Atrichornithidae"] },
-  { "id": "finches", "name": "Finches & mannikins", "emoji": "🌱", "families": ["Estrildidae", "Passeridae"] },
-  { "id": "introduced", "name": "Introduced species", "emoji": "🧳", "species": ["rocdo1", "spotd1", "commyn1", "comst1", "housp1", "combla1"] }
+  { "id": "finches", "name": "Finches & mannikins", "emoji": "🌱", "families": ["Estrildidae", "Passeridae", "Fringillidae"] },
+  { "id": "introduced", "name": "Introduced species", "emoji": "🧳", "species": ["rocdo1", "spotd1", "commyn1", "comst1", "housp1", "combla1", "mallar3", "eurgol", "laudov1", "rewbul", "eurgre1", "skylar"] }
 ]

@@ -8,7 +8,7 @@ final class SpeciesCatalogTests: XCTestCase {
     func testBundledAustralianTaxonomyLoadsCompletely() throws {
         let catalog = SpeciesCatalog(bundle: Bundle(for: SpeciesCatalog.self))
         XCTAssertEqual(catalog.loadIssues, [])
-        XCTAssertGreaterThanOrEqual(catalog.species(in: .australia).count, 500)
+        XCTAssertGreaterThanOrEqual(catalog.species(in: .australia).count, 554)
         XCTAssertEqual(catalog.species(code: "emu1")?.commonName, "Emu")
         XCTAssertTrue(catalog.availableRegions.contains(.australia))
     }
