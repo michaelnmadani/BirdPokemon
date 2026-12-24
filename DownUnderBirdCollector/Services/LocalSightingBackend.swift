@@ -10,6 +10,7 @@ final class LocalSightingBackend {
     static let localUserId = "local"
 
     let directory: URL
+    private let merged: MergedSpecies
     private var photosDirectory: URL { directory.appendingPathComponent("Photos", isDirectory: true) }
     private var indexURL: URL { directory.appendingPathComponent("sightings.json") }
     private var tombstonesURL: URL { directory.appendingPathComponent("tombstones.json") }
@@ -20,8 +21,9 @@ final class LocalSightingBackend {
     private let fileManager = FileManager.default
     private static let log = Logger(subsystem: "DownUnderBirdCollector", category: "LocalSightingBackend")
 
-    init(directory: URL) {
+    init(directory: URL, merged: MergedSpecies = .bundled) {
         self.directory = directory
+        self.merged = merged
     }
 
     /// `account`: nil for this phone's own collection, else the id of a second
@@ -38,7 +40,11 @@ final class LocalSightingBackend {
         do {
             try fileManager.createDirectory(at: photosDirectory, withIntermediateDirectories: true)
             tombstones = (try? ISOTime.decoder().decode([Tombstone].self, from: Data(contentsOf: tombstonesURL))) ?? []
-            sightings = try loadIndex()
+            let saved = try loadIndex()
+            // Birds since merged into another field-guide entry move there. If
+            // that can't be saved now, it is done again next time.
+            sightings = saved.map(merged.moved)
+            if sightings != saved { try? saveIndex(sightings) }
             onUpdate(.success(sightings))
         } catch {
             onUpdate(.failure(error))
@@ -121,9 +127,11 @@ final class LocalSightingBackend {
 
     // MARK: - Sync (see SyncService)
 
-    /// Applies changes made on other devices. Nothing is queued for upload.
+    /// Applies changes made on other devices. Nothing is queued for upload,
+    /// except a sighting that arrives under a removed field-guide entry: it
+    /// goes back under the kept one.
     func applyRemote(upserts: [Sighting], deletes: [String]) throws {
-        let changed = Dictionary(upserts.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+        let changed = Dictionary(upserts.map { ($0.id, merged.moved($0)) }, uniquingKeysWith: { _, last in last })
         let kept = sightings.filter { changed[$0.id] == nil }
         let list = kept + changed.values
         try saveIndex(list)
@@ -175,7 +183,7 @@ final class LocalSightingBackend {
         var have = Set(sightings.map(\.id))
         var fresh: [Sighting] = []
         for entry in entries where !have.contains(entry.sighting.id) {
-            var sighting = entry.sighting
+            var sighting = merged.moved(entry.sighting)
             guard UUID(uuidString: sighting.id) != nil else { continue } // also used as a file name
             have.insert(sighting.id)
             // Must be uploaded again, whatever account the backup came from.

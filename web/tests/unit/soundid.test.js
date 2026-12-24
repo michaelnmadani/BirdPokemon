@@ -31,7 +31,7 @@ test('labels map to field-guide species by common or scientific name', () => {
 test('the real BirdNET label list covers nearly all Australian species', () => {
   const labels = parseLabels(readFileSync(labelsPath, 'utf8'));
   assert.equal(labels.length, 1130);
-  assert.equal(new Set(mapLabels(labels, species).filter(Boolean)).size, 481);
+  assert.equal(new Set(mapLabels(labels, species).filter(Boolean)).size, 539);
 });
 
 test('two classes of the same bird become one', () => {

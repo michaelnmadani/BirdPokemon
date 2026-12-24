@@ -48,7 +48,7 @@ Settings → **Photo, painting & sound credits** lists every credit.
    %PY% scripts\artwork\watercolour.py --checkpoint dreamshaper --controlnet canny --redo laukoo1,galah1 --seed 7
    ```
 
-6. Commit and push the `Art` folder (about 30 MB for all 496 birds):
+6. Commit and push the `Art` folder (about 30 MB for all 552 birds with a photo):
 
    ```bat
    git add DownUnderBirdCollector/Resources/Art

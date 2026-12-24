@@ -45,7 +45,8 @@ test('shorebirds exclude gulls/terns and buttonquails', () => {
 
 test('introduced species group uses real codes', () => {
   assert.deepEqual(names(group('introduced')).sort(),
-    ['Common Blackbird', 'Common Myna', 'Common Starling', 'House Sparrow', 'Rock Dove', 'Spotted Turtle-Dove']);
+    ['Common Blackbird', 'Common Myna', 'Common Starling', 'Eurasian Skylark', 'European Goldfinch', 'European Greenfinch',
+      'House Sparrow', 'Laughing Dove', 'Mallard', 'Red-whiskered Bulbul', 'Rock Dove', 'Spotted Turtle-Dove']);
 });
 
 test('every species is in at least one bird group', () => {

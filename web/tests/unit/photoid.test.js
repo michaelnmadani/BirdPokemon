@@ -9,7 +9,7 @@ const species = JSON.parse(readFileSync(new URL('Seeds/taxonomy_AU.json', resour
 const labels = parseLabels(readFileSync(new URL('ML/BirdPhotoClassifier_labels.txt', resources), 'utf8'));
 
 test('labels parse into scientific and common names', () => {
-  assert.equal(labels.length, 493);
+  assert.equal(labels.length, 551);
   assert.deepEqual(parseLabels('Dacelo novaeguineae (Laughing Kookaburra)\nbackground\n'), [
     { sci: 'Dacelo novaeguineae', common: 'Laughing Kookaburra' },
     { sci: 'background', common: '' },
@@ -22,12 +22,12 @@ test('Latin gender endings are ignored when matching', () => {
 
 test('every model class is a different field-guide species', () => {
   const codes = mapLabels(labels, species);
-  assert.equal(new Set(codes.filter(Boolean)).size, 493);
+  assert.equal(new Set(codes.filter(Boolean)).size, 551);
   assert.ok(codes.every(Boolean));
   const codeOf = (sci) => codes[labels.findIndex((l) => l.sci === sci)];
   assert.equal(codeOf('Dacelo novaeguineae'), 'laukoo1');
-  assert.equal(codeOf('Sericornis frontalis'), 'wbrsw1', 'the plain entry, not "White-browed Scrubwren (AU)"');
-  assert.equal(codeOf('Amytornis dorotheae'), 'cargra1', 'not "Carpentarian Grasswren (alt)"');
+  assert.equal(codeOf('Sericornis frontalis'), 'wbrsw1');
+  assert.equal(codeOf('Amytornis dorotheae'), 'cargra1');
 });
 
 test('labels match renamed species and Latin gender endings', () => {

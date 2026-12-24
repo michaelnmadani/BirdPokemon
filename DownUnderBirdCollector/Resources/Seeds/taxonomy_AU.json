@@ -5930,6 +5930,34 @@
     "ebirdURL": "https://ebird.org/species/ausspc1"
   },
   {
+    "ebirdCode": "gubter3",
+    "commonName": "Australian Tern",
+    "scientificName": "Gelochelidon macrotarsa",
+    "order": "Charadriiformes",
+    "family": "Laridae",
+    "familyCommonName": "Gulls, Terns, and Skimmers",
+    "category": "species",
+    "sizeCategory": "medium",
+    "primaryColors": [
+      "white",
+      "gray",
+      "black"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/366354282/medium.jpeg",
+    "thumbnailAttribution": "© pimelea",
+    "thumbnailLicense": "cc-by",
+    "callURL": null,
+    "callAttribution": null,
+    "callLicense": null,
+    "callSource": null,
+    "callPageURL": null,
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/gubter3"
+  },
+  {
     "ebirdCode": "baicra1",
     "commonName": "Baillon's Crake",
     "scientificName": "Zapornia pusilla",
@@ -6122,6 +6150,34 @@
     "callPageURL": "https://www.inaturalist.org/observations/97885896",
     "wikipediaURL": null,
     "ebirdURL": "https://ebird.org/species/barcsh1"
+  },
+  {
+    "ebirdCode": "oltthr1",
+    "commonName": "Bassian Thrush",
+    "scientificName": "Zoothera lunulata",
+    "order": "Passeriformes",
+    "family": "Turdidae",
+    "familyCommonName": "Thrushes and Allies",
+    "category": "species",
+    "sizeCategory": "medium",
+    "primaryColors": [
+      "brown",
+      "white",
+      "black"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/404004667/medium.jpeg",
+    "thumbnailAttribution": "© michaelp28",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/134353.m4a?1599223323",
+    "callAttribution": "© James Peake",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/58498124",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/oltthr1"
   },
   {
     "ebirdCode": "beathk1",
@@ -6509,6 +6565,33 @@
     "ebirdURL": "https://ebird.org/species/bleacu1"
   },
   {
+    "ebirdCode": "blfcor1",
+    "commonName": "Black-faced Cormorant",
+    "scientificName": "Phalacrocorax fuscescens",
+    "order": "Suliformes",
+    "family": "Phalacrocoracidae",
+    "familyCommonName": "Cormorants and Shags",
+    "category": "species",
+    "sizeCategory": "large",
+    "primaryColors": [
+      "black",
+      "white"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/60524104/medium.jpg",
+    "thumbnailAttribution": "© Paul Fenwick",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": null,
+    "callAttribution": null,
+    "callLicense": null,
+    "callSource": null,
+    "callPageURL": null,
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/blfcor1"
+  },
+  {
     "ebirdCode": "blfmon1",
     "commonName": "Black-faced Monarch",
     "scientificName": "Monarcha melanopsis",
@@ -6535,6 +6618,33 @@
     "callPageURL": "https://www.inaturalist.org/observations/191327215",
     "wikipediaURL": null,
     "ebirdURL": "https://ebird.org/species/blfmon1"
+  },
+  {
+    "ebirdCode": "blfwoo1",
+    "commonName": "Black-faced Woodswallow",
+    "scientificName": "Artamus cinereus",
+    "order": "Passeriformes",
+    "family": "Artamidae",
+    "familyCommonName": "Woodswallows, Bellmagpies, and Allies",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "gray",
+      "black"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/615791354/medium.jpg",
+    "thumbnailAttribution": "© Dale Parker",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/2091950.wav?1785222120",
+    "callAttribution": "© Sarah Sun",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/385885781",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/blfwoo1"
   },
   {
     "ebirdCode": "blhhon1",
@@ -6956,32 +7066,32 @@
     "ebirdURL": "https://ebird.org/species/brocdo1"
   },
   {
-    "ebirdCode": "brngra1",
-    "commonName": "Brown Grasswren",
-    "scientificName": "Amytornis modestus",
+    "ebirdCode": "broger1",
+    "commonName": "Brown Gerygone",
+    "scientificName": "Gerygone mouki",
     "order": "Passeriformes",
-    "family": "Maluridae",
-    "familyCommonName": "Fairywrens",
+    "family": "Acanthizidae",
+    "familyCommonName": "Thornbills and Allies",
     "category": "species",
     "sizeCategory": "small",
     "primaryColors": [
       "brown",
-      "white",
-      "black"
+      "gray",
+      "white"
     ],
     "regionCodes": [
       "AU"
     ],
-    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/560838465/medium.jpg",
-    "thumbnailAttribution": "© Alan Bell",
-    "thumbnailLicense": "cc-by",
-    "callURL": "https://static.inaturalist.org/sounds/1588101.wav?1753961194",
-    "callAttribution": "© gregorsmith",
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/235437641/medium.jpeg",
+    "thumbnailAttribution": "© Dave and Jackie Newman",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/294583.m4a?1629522922",
+    "callAttribution": "© jen_w1",
     "callLicense": "cc-by-nc",
     "callSource": "inaturalist",
-    "callPageURL": "https://www.inaturalist.org/observations/302579798",
+    "callPageURL": "https://www.inaturalist.org/observations/91930454",
     "wikipediaURL": null,
-    "ebirdURL": "https://ebird.org/species/brngra1"
+    "ebirdURL": "https://ebird.org/species/broger1"
   },
   {
     "ebirdCode": "brohon1",
@@ -7146,6 +7256,34 @@
     "ebirdURL": "https://ebird.org/species/brubrz1"
   },
   {
+    "ebirdCode": "brucuc3",
+    "commonName": "Brush Cuckoo",
+    "scientificName": "Cacomantis variolosus",
+    "order": "Cuculiformes",
+    "family": "Cuculidae",
+    "familyCommonName": "Cuckoos",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "gray",
+      "brown",
+      "orange"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/617475041/medium.jpg",
+    "thumbnailAttribution": "© Fadzrun",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/2261585.mp3?1797283229",
+    "callAttribution": "© Ashton Curtis",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/420232116",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/brucuc3"
+  },
+  {
     "ebirdCode": "bufbbq1",
     "commonName": "Buff-breasted Buttonquail",
     "scientificName": "Turnix olivii",
@@ -7201,6 +7339,33 @@
     "ebirdURL": "https://ebird.org/species/bufpki1"
   },
   {
+    "ebirdCode": "burtho1",
+    "commonName": "Buff-rumped Thornbill",
+    "scientificName": "Acanthiza reguloides",
+    "order": "Passeriformes",
+    "family": "Acanthizidae",
+    "familyCommonName": "Thornbills and Allies",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "brown",
+      "yellow"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/127957793/medium.jpg",
+    "thumbnailAttribution": "© Third Silence",
+    "thumbnailLicense": "cc-by-sa",
+    "callURL": "https://static.inaturalist.org/sounds/2127835.m4a?1787288517",
+    "callAttribution": "© Calvin Arbon",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/393118307",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/burtho1"
+  },
+  {
     "ebirdCode": "bufsrob1",
     "commonName": "Buff-sided Robin",
     "scientificName": "Poecilodryas cerviniventris",
@@ -7226,6 +7391,34 @@
     "callPageURL": null,
     "wikipediaURL": null,
     "ebirdURL": "https://ebird.org/species/bufsrob1"
+  },
+  {
+    "ebirdCode": "cabgoo1",
+    "commonName": "Cape Barren Goose",
+    "scientificName": "Cereopsis novaehollandiae",
+    "order": "Anseriformes",
+    "family": "Anatidae",
+    "familyCommonName": "Ducks, Geese, and Waterfowl",
+    "category": "species",
+    "sizeCategory": "large",
+    "primaryColors": [
+      "gray",
+      "yellow",
+      "black"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/276790899/medium.jpg",
+    "thumbnailAttribution": "© Tony Palliser",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/878773.mp3?1705549648",
+    "callAttribution": "© Anthony Wilson",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/196977149",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/cabgoo1"
   },
   {
     "ebirdCode": "carnbl1",
@@ -7274,34 +7467,6 @@
     ],
     "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/525908192/medium.jpg",
     "thumbnailAttribution": "© Kris Bernard",
-    "thumbnailLicense": "cc-by-nc",
-    "callURL": null,
-    "callAttribution": null,
-    "callLicense": null,
-    "callSource": null,
-    "callPageURL": null,
-    "wikipediaURL": null,
-    "ebirdURL": "https://ebird.org/species/cargra1"
-  },
-  {
-    "ebirdCode": "cargra2",
-    "commonName": "Carpentarian Grasswren (alt)",
-    "scientificName": "Amytornis dorotheae",
-    "order": "Passeriformes",
-    "family": "Maluridae",
-    "familyCommonName": "Fairywrens",
-    "category": "species",
-    "sizeCategory": "small",
-    "primaryColors": [
-      "brown",
-      "white",
-      "black"
-    ],
-    "regionCodes": [
-      "AU"
-    ],
-    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/595972788/medium.jpg",
-    "thumbnailAttribution": "© Jordan Aquilina",
     "thumbnailLicense": "cc-by-nc",
     "callURL": null,
     "callAttribution": null,
@@ -7671,6 +7836,91 @@
     "ebirdURL": "https://ebird.org/species/comsan1"
   },
   {
+    "ebirdCode": "comter",
+    "commonName": "Common Tern",
+    "scientificName": "Sterna hirundo",
+    "order": "Charadriiformes",
+    "family": "Laridae",
+    "familyCommonName": "Gulls, Terns, and Skimmers",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "gray",
+      "white",
+      "black"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/346795433/medium.jpg",
+    "thumbnailAttribution": "© kingbrown87",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/25252.mp3?1534854603",
+    "callAttribution": "© kens18",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/15751297",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/comter"
+  },
+  {
+    "ebirdCode": "copgoo1",
+    "commonName": "Cotton Pygmy-Goose",
+    "scientificName": "Nettapus coromandelianus",
+    "order": "Anseriformes",
+    "family": "Anatidae",
+    "familyCommonName": "Ducks, Geese, and Waterfowl",
+    "category": "species",
+    "sizeCategory": "medium",
+    "primaryColors": [
+      "white",
+      "green",
+      "black"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/485417961/medium.jpg",
+    "thumbnailAttribution": "© annotate",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/467629.wav?1654919409",
+    "callAttribution": "© Wich'yanan L",
+    "callLicense": "cc-by",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/121187264",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/copgoo1"
+  },
+  {
+    "ebirdCode": "crehon2",
+    "commonName": "Crescent Honeyeater",
+    "scientificName": "Phylidonyris pyrrhopterus",
+    "order": "Passeriformes",
+    "family": "Meliphagidae",
+    "familyCommonName": "Honeyeaters",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "gray",
+      "yellow",
+      "black",
+      "white"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/507560698/medium.jpg",
+    "thumbnailAttribution": "© ladyrobyn",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/779630.mp3?1690502655",
+    "callAttribution": "© Reiner Richter",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/175292037",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/crehon2"
+  },
+  {
     "ebirdCode": "crebel1",
     "commonName": "Crested Bellbird",
     "scientificName": "Oreoica gutturalis",
@@ -7928,7 +8178,7 @@
   {
     "ebirdCode": "dusgrw1",
     "commonName": "Dusky Grasswren",
-    "scientificName": "Amytornis vittatus",
+    "scientificName": "Amytornis purnelli",
     "order": "Passeriformes",
     "family": "Maluridae",
     "familyCommonName": "Fairywrens",
@@ -7942,16 +8192,16 @@
     "regionCodes": [
       "AU"
     ],
-    "thumbnailURL": null,
-    "thumbnailAttribution": null,
-    "thumbnailLicense": null,
-    "callURL": null,
-    "callAttribution": null,
-    "callLicense": null,
-    "callSource": null,
-    "callPageURL": null,
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/636332608/medium.jpg",
+    "thumbnailAttribution": "© Tom Hunt",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/1610120.m4a?1755674893",
+    "callAttribution": "© Charley Rayner",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/307689652",
     "wikipediaURL": null,
-    "ebirdURL": "https://ebird.org/species/dusgrw1"
+    "ebirdURL": "https://ebird.org/species/dusgra1"
   },
   {
     "ebirdCode": "dushon1",
@@ -8146,6 +8396,89 @@
     "ebirdURL": "https://ebird.org/species/elepar1"
   },
   {
+    "ebirdCode": "skylar",
+    "commonName": "Eurasian Skylark",
+    "scientificName": "Alauda arvensis",
+    "order": "Passeriformes",
+    "family": "Alaudidae",
+    "familyCommonName": "Larks",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "brown",
+      "white"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/252633173/medium.jpeg",
+    "thumbnailAttribution": "© donnamareetomkinson",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/849988.wav?1700818283",
+    "callAttribution": "© Graham Possingham",
+    "callLicense": "cc-by-nc-sa",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/191927408",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/skylar"
+  },
+  {
+    "ebirdCode": "eurgol",
+    "commonName": "European Goldfinch",
+    "scientificName": "Carduelis carduelis",
+    "order": "Passeriformes",
+    "family": "Fringillidae",
+    "familyCommonName": "Finches, Euphonias, and Allies",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "brown",
+      "red",
+      "yellow",
+      "black"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/458400322/medium.jpeg",
+    "thumbnailAttribution": "© Peter Shanks",
+    "thumbnailLicense": "cc0",
+    "callURL": "https://static.inaturalist.org/sounds/1286996.m4a?1737065703",
+    "callAttribution": "© lamontrose",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/258687386",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/eurgol"
+  },
+  {
+    "ebirdCode": "eurgre1",
+    "commonName": "European Greenfinch",
+    "scientificName": "Chloris chloris",
+    "order": "Passeriformes",
+    "family": "Fringillidae",
+    "familyCommonName": "Finches, Euphonias, and Allies",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "green",
+      "yellow"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/352055403/medium.jpg",
+    "thumbnailAttribution": "© Elaine McDonald",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/2199129.wav?1792193276",
+    "callAttribution": "© Zoe G",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/408806451",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/eurgre1"
+  },
+  {
     "ebirdCode": "fairge1",
     "commonName": "Fairy Gerygone",
     "scientificName": "Gerygone palpebrosa",
@@ -8337,6 +8670,34 @@
     "ebirdURL": "https://ebird.org/species/forpar1"
   },
   {
+    "ebirdCode": "fushon1",
+    "commonName": "Fuscous Honeyeater",
+    "scientificName": "Ptilotula fusca",
+    "order": "Passeriformes",
+    "family": "Meliphagidae",
+    "familyCommonName": "Honeyeaters",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "brown",
+      "gray",
+      "yellow"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/549749178/medium.jpg",
+    "thumbnailAttribution": "© Vicki Archer",
+    "thumbnailLicense": "cc-by",
+    "callURL": "https://static.inaturalist.org/sounds/1698026.mp3?1763594745",
+    "callAttribution": "© deborod",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/327317078",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/fushon1"
+  },
+  {
     "ebirdCode": "gibb1",
     "commonName": "Gibberbird",
     "scientificName": "Ashbyia lovensis",
@@ -8363,6 +8724,34 @@
     "callPageURL": null,
     "wikipediaURL": null,
     "ebirdURL": "https://ebird.org/species/gibb1"
+  },
+  {
+    "ebirdCode": "whnhon3",
+    "commonName": "Gilbert's Honeyeater",
+    "scientificName": "Melithreptus chloropsis",
+    "order": "Passeriformes",
+    "family": "Meliphagidae",
+    "familyCommonName": "Honeyeaters",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "green",
+      "white",
+      "black"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/56745773/medium.jpg",
+    "thumbnailAttribution": "© Jenny Donald",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": null,
+    "callAttribution": null,
+    "callLicense": null,
+    "callSource": null,
+    "callPageURL": null,
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/whnhon3"
   },
   {
     "ebirdCode": "gilwhi1",
@@ -8531,6 +8920,35 @@
     "ebirdURL": "https://ebird.org/species/grchon1"
   },
   {
+    "ebirdCode": "grcgre1",
+    "commonName": "Great Crested Grebe",
+    "scientificName": "Podiceps cristatus",
+    "order": "Podicipediformes",
+    "family": "Podicipedidae",
+    "familyCommonName": "Grebes",
+    "category": "species",
+    "sizeCategory": "medium",
+    "primaryColors": [
+      "brown",
+      "white",
+      "orange",
+      "black"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/177887586/medium.jpeg",
+    "thumbnailAttribution": "© Kerry Vickers",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/1701109.wav?1763936241",
+    "callAttribution": "© cyndastorm",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/327941916",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/grcgre1"
+  },
+  {
     "ebirdCode": "grtkno1",
     "commonName": "Great Knot",
     "scientificName": "Calidris tenuirostris",
@@ -8586,6 +9004,35 @@
     "ebirdURL": "https://ebird.org/species/grbher1"
   },
   {
+    "ebirdCode": "bluebo1",
+    "commonName": "Greater Bluebonnet",
+    "scientificName": "Northiella haematogaster",
+    "order": "Psittaciformes",
+    "family": "Psittaculidae",
+    "familyCommonName": "Old World Parrots",
+    "category": "species",
+    "sizeCategory": "medium",
+    "primaryColors": [
+      "brown",
+      "blue",
+      "red",
+      "yellow"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/427282990/medium.jpg",
+    "thumbnailAttribution": "© mikew65",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/888717.m4a?1706923114",
+    "callAttribution": "© Vermilingua_pygmaeus",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/198244398",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/bluebo1"
+  },
+  {
     "ebirdCode": "grtspl1",
     "commonName": "Greater Sand Plover",
     "scientificName": "Charadrius leschenaultii",
@@ -8612,6 +9059,88 @@
     "callPageURL": "https://www.inaturalist.org/observations/145351617",
     "wikipediaURL": null,
     "ebirdURL": "https://ebird.org/species/grtspl1"
+  },
+  {
+    "ebirdCode": "grecat1",
+    "commonName": "Green Catbird",
+    "scientificName": "Ailuroedus crassirostris",
+    "order": "Passeriformes",
+    "family": "Ptilonorhynchidae",
+    "familyCommonName": "Bowerbirds",
+    "category": "species",
+    "sizeCategory": "medium",
+    "primaryColors": [
+      "green",
+      "white"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/255089555/medium.jpg",
+    "thumbnailAttribution": "© rangelife",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/2060283.m4a?1783380590",
+    "callAttribution": "© sydc",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/378917924",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/grecat1"
+  },
+  {
+    "ebirdCode": "greori1",
+    "commonName": "Green Oriole",
+    "scientificName": "Oriolus flavocinctus",
+    "order": "Passeriformes",
+    "family": "Oriolidae",
+    "familyCommonName": "Old World Orioles",
+    "category": "species",
+    "sizeCategory": "medium",
+    "primaryColors": [
+      "green",
+      "yellow"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/587676054/medium.jpg",
+    "thumbnailAttribution": "© Nicole Andrews",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/1664004.m4a?1760160058",
+    "callAttribution": "© rosewise",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/320100382",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/greori1"
+  },
+  {
+    "ebirdCode": "grnpyg1",
+    "commonName": "Green Pygmy-Goose",
+    "scientificName": "Nettapus pulchellus",
+    "order": "Anseriformes",
+    "family": "Anatidae",
+    "familyCommonName": "Ducks, Geese, and Waterfowl",
+    "category": "species",
+    "sizeCategory": "medium",
+    "primaryColors": [
+      "green",
+      "white",
+      "gray"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/582117488/medium.jpg",
+    "thumbnailAttribution": "© Georges Olioso",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": null,
+    "callAttribution": null,
+    "callLicense": null,
+    "callSource": null,
+    "callPageURL": null,
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/grnpyg1"
   },
   {
     "ebirdCode": "grerosa1",
@@ -8671,6 +9200,61 @@
     "ebirdURL": "https://ebird.org/species/grygra1"
   },
   {
+    "ebirdCode": "bkbplo",
+    "commonName": "Grey Plover",
+    "scientificName": "Pluvialis squatarola",
+    "order": "Charadriiformes",
+    "family": "Charadriidae",
+    "familyCommonName": "Plovers and Lapwings",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "gray",
+      "white",
+      "black"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/112834741/medium.jpeg",
+    "thumbnailAttribution": "© Jeff Melvaine",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/1733101.wav?1767591588",
+    "callAttribution": "© Sara Alcalá Jiménez",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/333547168",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/bkbplo"
+  },
+  {
+    "ebirdCode": "grysht1",
+    "commonName": "Grey Shrike-thrush",
+    "scientificName": "Colluricincla harmonica",
+    "order": "Passeriformes",
+    "family": "Pachycephalidae",
+    "familyCommonName": "Whistlers and Allies",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "gray",
+      "brown"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/328106563/medium.jpg",
+    "thumbnailAttribution": "© Mononymous",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/150270.mp3?1606056342",
+    "callAttribution": "© Tim",
+    "callLicense": "cc-by",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/65406483",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/grysht1"
+  },
+  {
     "ebirdCode": "grywhi1",
     "commonName": "Grey Whistler",
     "scientificName": "Pachycephala simplex",
@@ -8725,6 +9309,62 @@
     "callPageURL": "https://www.inaturalist.org/observations/322948297",
     "wikipediaURL": null,
     "ebirdURL": "https://ebird.org/species/grycbab1"
+  },
+  {
+    "ebirdCode": "gyhhon1",
+    "commonName": "Grey-headed Honeyeater",
+    "scientificName": "Ptilotula keartlandi",
+    "order": "Passeriformes",
+    "family": "Meliphagidae",
+    "familyCommonName": "Honeyeaters",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "gray",
+      "yellow",
+      "brown"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/55603575/medium.jpeg",
+    "thumbnailAttribution": "© Graham Winterflood",
+    "thumbnailLicense": "cc-by-sa",
+    "callURL": null,
+    "callAttribution": null,
+    "callLicense": null,
+    "callSource": null,
+    "callPageURL": null,
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/gyhhon1"
+  },
+  {
+    "ebirdCode": "gyhrob2",
+    "commonName": "Grey-headed Robin",
+    "scientificName": "Heteromyias cinereifrons",
+    "order": "Passeriformes",
+    "family": "Petroicidae",
+    "familyCommonName": "Australasian Robins",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "gray",
+      "brown",
+      "white"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/246622254/medium.jpg",
+    "thumbnailAttribution": "© Laura Keene",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/1520856.wav?1749774601",
+    "callAttribution": "© ejgejg",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/289150011",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/gyhrob2"
   },
   {
     "ebirdCode": "gyttat1",
@@ -9064,6 +9704,34 @@
     "ebirdURL": "https://ebird.org/species/kalgra1"
   },
   {
+    "ebirdCode": "kelgul",
+    "commonName": "Kelp Gull",
+    "scientificName": "Larus dominicanus",
+    "order": "Charadriiformes",
+    "family": "Laridae",
+    "familyCommonName": "Gulls, Terns, and Skimmers",
+    "category": "species",
+    "sizeCategory": "large",
+    "primaryColors": [
+      "white",
+      "black",
+      "yellow"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/175487559/medium.jpg",
+    "thumbnailAttribution": "© Jeannie",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/2051432.m4a?1782881008",
+    "callAttribution": "© Vicki Adams",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/377054412",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/kelgul"
+  },
+  {
     "ebirdCode": "kinqua1",
     "commonName": "King Quail",
     "scientificName": "Excalfactoria chinensis",
@@ -9200,6 +9868,34 @@
     "callPageURL": "https://www.inaturalist.org/observations/385954781",
     "wikipediaURL": null,
     "ebirdURL": "https://ebird.org/species/latsni1"
+  },
+  {
+    "ebirdCode": "laudov1",
+    "commonName": "Laughing Dove",
+    "scientificName": "Spilopelia senegalensis",
+    "order": "Columbiformes",
+    "family": "Columbidae",
+    "familyCommonName": "Pigeons and Doves",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "brown",
+      "pink",
+      "gray"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/667037750/medium.jpg",
+    "thumbnailAttribution": "© Rob Shepherd",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/51751.mp3?1575504892",
+    "callAttribution": "© Richard J. Buist",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/36382036",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/laudov1"
   },
   {
     "ebirdCode": "lebflc1",
@@ -9422,6 +10118,33 @@
     "ebirdURL": "https://ebird.org/species/litgra1"
   },
   {
+    "ebirdCode": "litkin1",
+    "commonName": "Little Kingfisher",
+    "scientificName": "Ceyx pusillus",
+    "order": "Coraciiformes",
+    "family": "Alcedinidae",
+    "familyCommonName": "Kingfishers",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "blue",
+      "white"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/401490222/medium.jpg",
+    "thumbnailAttribution": "© mscaus",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": null,
+    "callAttribution": null,
+    "callLicense": null,
+    "callSource": null,
+    "callPageURL": null,
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/litkin1"
+  },
+  {
     "ebirdCode": "litlor1",
     "commonName": "Little Lorikeet",
     "scientificName": "Parvipsitta pusilla",
@@ -9506,35 +10229,6 @@
     "ebirdURL": "https://ebird.org/species/littern1"
   },
   {
-    "ebirdCode": "litshr1",
-    "commonName": "Little Tern (AU)",
-    "scientificName": "Sternula albifrons sinensis",
-    "order": "Charadriiformes",
-    "family": "Laridae",
-    "familyCommonName": "Gulls, Terns, and Skimmers",
-    "category": "species",
-    "sizeCategory": "small",
-    "primaryColors": [
-      "white",
-      "gray",
-      "black",
-      "yellow"
-    ],
-    "regionCodes": [
-      "AU"
-    ],
-    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/293215155/medium.jpg",
-    "thumbnailAttribution": "© Ben Ackerley",
-    "thumbnailLicense": "cc-by-nc",
-    "callURL": "https://static.inaturalist.org/sounds/2025497.wav?1781627532",
-    "callAttribution": "© Wich’yanan (Jay) Limparungpatthanakij",
-    "callLicense": "cc-by",
-    "callSource": "inaturalist",
-    "callPageURL": "https://www.inaturalist.org/observations/372332282",
-    "wikipediaURL": null,
-    "ebirdURL": "https://ebird.org/species/littern1"
-  },
-  {
     "ebirdCode": "litwat1",
     "commonName": "Little Wattlebird",
     "scientificName": "Anthochaera chrysoptera",
@@ -9561,6 +10255,33 @@
     "callPageURL": "https://www.inaturalist.org/observations/205275822",
     "wikipediaURL": null,
     "ebirdURL": "https://ebird.org/species/litwat1"
+  },
+  {
+    "ebirdCode": "litwoo4",
+    "commonName": "Little Woodswallow",
+    "scientificName": "Artamus minor",
+    "order": "Passeriformes",
+    "family": "Artamidae",
+    "familyCommonName": "Woodswallows, Bellmagpies, and Allies",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "brown",
+      "gray"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/546197137/medium.jpg",
+    "thumbnailAttribution": "© Cemone Hedges",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": null,
+    "callAttribution": null,
+    "callLicense": null,
+    "callSource": null,
+    "callPageURL": null,
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/litwoo4"
   },
   {
     "ebirdCode": "lgblco1",
@@ -9731,6 +10452,34 @@
     "ebirdURL": "https://ebird.org/species/magrif1"
   },
   {
+    "ebirdCode": "mallar3",
+    "commonName": "Mallard",
+    "scientificName": "Anas platyrhynchos",
+    "order": "Anseriformes",
+    "family": "Anatidae",
+    "familyCommonName": "Ducks, Geese, and Waterfowl",
+    "category": "species",
+    "sizeCategory": "medium",
+    "primaryColors": [
+      "green",
+      "brown",
+      "gray"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/176829217/medium.jpg",
+    "thumbnailAttribution": "© Vyacheslav Luzanov",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/1151313.mp3?1722688453",
+    "callAttribution": "© stuart inchley",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/233467127",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/mallar3"
+  },
+  {
     "ebirdCode": "malemu1",
     "commonName": "Mallee Emu-wren",
     "scientificName": "Stipiturus mallee",
@@ -9757,6 +10506,35 @@
     "callPageURL": "https://www.inaturalist.org/observations/342682261",
     "wikipediaURL": null,
     "ebirdURL": "https://ebird.org/species/malemu1"
+  },
+  {
+    "ebirdCode": "mallee1",
+    "commonName": "Malleefowl",
+    "scientificName": "Leipoa ocellata",
+    "order": "Galliformes",
+    "family": "Megapodiidae",
+    "familyCommonName": "Megapodes",
+    "category": "species",
+    "sizeCategory": "large",
+    "primaryColors": [
+      "brown",
+      "gray",
+      "white",
+      "black"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/71922414/medium.jpeg",
+    "thumbnailAttribution": "© ceejay93",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/837903.m4a?1698445665",
+    "callAttribution": "© Vermilingua_pygmaeus",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/189164639",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/mallee1"
   },
   {
     "ebirdCode": "mangery1",
@@ -10097,6 +10875,35 @@
     "ebirdURL": "https://ebird.org/species/nitpar1"
   },
   {
+    "ebirdCode": "noipit1",
+    "commonName": "Noisy Pitta",
+    "scientificName": "Pitta versicolor",
+    "order": "Passeriformes",
+    "family": "Pittidae",
+    "familyCommonName": "Pittas",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "green",
+      "yellow",
+      "black",
+      "red"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/654591272/medium.jpg",
+    "thumbnailAttribution": "© David de Groot",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/2110781.wav?1786230944",
+    "callAttribution": "© jimchurches",
+    "callLicense": "cc-by-sa",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/389489695",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/noipit1"
+  },
+  {
     "ebirdCode": "norfan1",
     "commonName": "Northern Fantail",
     "scientificName": "Rhipidura rufiventris",
@@ -10408,6 +11215,34 @@
     "ebirdURL": "https://ebird.org/species/pacbaz1"
   },
   {
+    "ebirdCode": "emedov3",
+    "commonName": "Pacific Emerald Dove",
+    "scientificName": "Chalcophaps longirostris",
+    "order": "Columbiformes",
+    "family": "Columbidae",
+    "familyCommonName": "Pigeons and Doves",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "green",
+      "brown",
+      "gray"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/255119776/medium.jpg",
+    "thumbnailAttribution": "© Chris Clarke",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/1819110.m4a?1774232328",
+    "callAttribution": "© Marie Tarrant",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/344595239",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/emedov3"
+  },
+  {
     "ebirdCode": "pacgpl1",
     "commonName": "Pacific Golden Plover",
     "scientificName": "Pluvialis fulva",
@@ -10631,6 +11466,33 @@
     "callPageURL": "https://www.inaturalist.org/observations/181723977",
     "wikipediaURL": null,
     "ebirdURL": "https://ebird.org/species/papflc1"
+  },
+  {
+    "ebirdCode": "papfro1",
+    "commonName": "Papuan Frogmouth",
+    "scientificName": "Podargus papuensis",
+    "order": "Caprimulgiformes",
+    "family": "Podargidae",
+    "familyCommonName": "Frogmouths",
+    "category": "species",
+    "sizeCategory": "large",
+    "primaryColors": [
+      "brown",
+      "gray"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/243856490/medium.jpg",
+    "thumbnailAttribution": "© Tom Field",
+    "thumbnailLicense": "cc-by",
+    "callURL": "https://static.inaturalist.org/sounds/2222062.m4a?1794045343",
+    "callAttribution": "© Rachel Reese",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/413313182",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/papfro1"
   },
   {
     "ebirdCode": "parif1",
@@ -11056,6 +11918,35 @@
     "ebirdURL": "https://ebird.org/species/rebtre1"
   },
   {
+    "ebirdCode": "recpar1",
+    "commonName": "Red-capped Parrot",
+    "scientificName": "Purpureicephalus spurius",
+    "order": "Psittaciformes",
+    "family": "Psittaculidae",
+    "familyCommonName": "Old World Parrots",
+    "category": "species",
+    "sizeCategory": "medium",
+    "primaryColors": [
+      "red",
+      "purple",
+      "green",
+      "yellow"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/470206084/medium.jpg",
+    "thumbnailAttribution": "© Snow Dennis",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/157068.mp3?1609804290",
+    "callAttribution": "© kdunnart",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/67593866",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/recpar1"
+  },
+  {
     "ebirdCode": "reclor1",
     "commonName": "Red-collared Lorikeet",
     "scientificName": "Trichoglossus rubritorquis",
@@ -11252,6 +12143,35 @@
     "callPageURL": "https://www.inaturalist.org/observations/392272593",
     "wikipediaURL": null,
     "ebirdURL": "https://ebird.org/species/rtbco1"
+  },
+  {
+    "ebirdCode": "rewbul",
+    "commonName": "Red-whiskered Bulbul",
+    "scientificName": "Pycnonotus jocosus",
+    "order": "Passeriformes",
+    "family": "Pycnonotidae",
+    "familyCommonName": "Bulbuls",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "brown",
+      "white",
+      "black",
+      "red"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/659175614/medium.jpg",
+    "thumbnailAttribution": "© Andrew",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/319389.m4a?1634895451",
+    "callAttribution": "© Thomas Mesaglio",
+    "callLicense": "cc-by",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/98962050",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/rewbul"
   },
   {
     "ebirdCode": "rewfwr1",
@@ -11481,6 +12401,34 @@
     "ebirdURL": "https://ebird.org/species/rudtur1"
   },
   {
+    "ebirdCode": "rufbri1",
+    "commonName": "Rufous Bristlebird",
+    "scientificName": "Dasyornis broadbenti",
+    "order": "Passeriformes",
+    "family": "Dasyornithidae",
+    "familyCommonName": "Bristlebirds",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "brown",
+      "orange",
+      "gray"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/256214781/medium.jpg",
+    "thumbnailAttribution": "© Rob Shepherd",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/862323.m4a?1703027286",
+    "callAttribution": "© Dion Maple",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/194388009",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/rufbri1"
+  },
+  {
     "ebirdCode": "rufow1",
     "commonName": "Rufous Owl",
     "scientificName": "Ninox rufa",
@@ -11676,6 +12624,63 @@
     "ebirdURL": "https://ebird.org/species/rfthon1"
   },
   {
+    "ebirdCode": "rutthr1",
+    "commonName": "Russet-tailed Thrush",
+    "scientificName": "Zoothera heinei",
+    "order": "Passeriformes",
+    "family": "Turdidae",
+    "familyCommonName": "Thrushes and Allies",
+    "category": "species",
+    "sizeCategory": "medium",
+    "primaryColors": [
+      "brown",
+      "orange",
+      "white",
+      "black"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/470914694/medium.jpg",
+    "thumbnailAttribution": "© Adam Jackson",
+    "thumbnailLicense": "cc0",
+    "callURL": "https://static.inaturalist.org/sounds/1711237.m4a?1765185477",
+    "callAttribution": "© Cheryl Moody",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/329960825",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/rutthr1"
+  },
+  {
+    "ebirdCode": "sander",
+    "commonName": "Sanderling",
+    "scientificName": "Calidris alba",
+    "order": "Charadriiformes",
+    "family": "Scolopacidae",
+    "familyCommonName": "Sandpipers and Allies",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "gray",
+      "white",
+      "black"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/620075567/medium.jpg",
+    "thumbnailAttribution": "© Catherine Grenfell",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/2164838.wav?1789850075",
+    "callAttribution": "© Sam Hambly",
+    "callLicense": "cc-by",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/401651272",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/sander"
+  },
+  {
     "ebirdCode": "sanstr1",
     "commonName": "Sandstone Shrike-thrush",
     "scientificName": "Colluricincla woodwardi",
@@ -11815,6 +12820,62 @@
     "callPageURL": "https://www.inaturalist.org/observations/322303552",
     "wikipediaURL": null,
     "ebirdURL": "https://ebird.org/species/shiflc1"
+  },
+  {
+    "ebirdCode": "whcalb1",
+    "commonName": "Shy Albatross",
+    "scientificName": "Thalassarche cauta",
+    "order": "Procellariiformes",
+    "family": "Diomedeidae",
+    "familyCommonName": "Albatrosses",
+    "category": "species",
+    "sizeCategory": "huge",
+    "primaryColors": [
+      "white",
+      "black",
+      "gray"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/591229074/medium.jpg",
+    "thumbnailAttribution": "© EcoNeighbour_",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/1352334.m4a?1743196699",
+    "callAttribution": "© Richard Littauer",
+    "callLicense": "cc-by",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/267397509",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/whcalb1"
+  },
+  {
+    "ebirdCode": "sicfri1",
+    "commonName": "Silver-crowned Friarbird",
+    "scientificName": "Philemon argenticeps",
+    "order": "Passeriformes",
+    "family": "Meliphagidae",
+    "familyCommonName": "Honeyeaters",
+    "category": "species",
+    "sizeCategory": "medium",
+    "primaryColors": [
+      "brown",
+      "gray",
+      "black"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/234305933/medium.jpeg",
+    "thumbnailAttribution": "© Graham Winterflood",
+    "thumbnailLicense": "cc-by-sa",
+    "callURL": "https://static.inaturalist.org/sounds/1437068.m4a?1746278363",
+    "callAttribution": "© kiwipom",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/278031944",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/sicfri1"
   },
   {
     "ebirdCode": "silvey1",
@@ -12207,32 +13268,33 @@
     "ebirdURL": "https://ebird.org/species/specmo1"
   },
   {
-    "ebirdCode": "spigra1",
-    "commonName": "Spinifex Grasswren",
-    "scientificName": "Amytornis purnelli",
+    "ebirdCode": "spchon1",
+    "commonName": "Spiny-cheeked Honeyeater",
+    "scientificName": "Acanthagenys rufogularis",
     "order": "Passeriformes",
-    "family": "Maluridae",
-    "familyCommonName": "Fairywrens",
+    "family": "Meliphagidae",
+    "familyCommonName": "Honeyeaters",
     "category": "species",
     "sizeCategory": "small",
     "primaryColors": [
-      "brown",
+      "gray",
+      "orange",
       "white",
-      "black"
+      "pink"
     ],
     "regionCodes": [
       "AU"
     ],
-    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/636332608/medium.jpg",
-    "thumbnailAttribution": "© Tom Hunt",
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/235480454/medium.jpg",
+    "thumbnailAttribution": "© Rob Shepherd",
     "thumbnailLicense": "cc-by-nc",
-    "callURL": "https://static.inaturalist.org/sounds/1610120.m4a?1755674893",
-    "callAttribution": "© Charley Rayner",
+    "callURL": "https://static.inaturalist.org/sounds/519325.m4a?1660347524",
+    "callAttribution": "© Robert Lawrence",
     "callLicense": "cc-by-nc",
     "callSource": "inaturalist",
-    "callPageURL": "https://www.inaturalist.org/observations/307689652",
+    "callPageURL": "https://www.inaturalist.org/observations/130564582",
     "wikipediaURL": null,
-    "ebirdURL": "https://ebird.org/species/spigra1"
+    "ebirdURL": "https://ebird.org/species/spchon1"
   },
   {
     "ebirdCode": "sptcra1",
@@ -12289,6 +13351,34 @@
     "callPageURL": "https://www.inaturalist.org/observations/245695121",
     "wikipediaURL": null,
     "ebirdURL": "https://ebird.org/species/spotbw1"
+  },
+  {
+    "ebirdCode": "spocat2",
+    "commonName": "Spotted Catbird",
+    "scientificName": "Ailuroedus maculosus",
+    "order": "Passeriformes",
+    "family": "Ptilonorhynchidae",
+    "familyCommonName": "Bowerbirds",
+    "category": "species",
+    "sizeCategory": "medium",
+    "primaryColors": [
+      "green",
+      "white",
+      "black"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/587209010/medium.jpg",
+    "thumbnailAttribution": "© Rachel Bowater",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/906254.wav?1708776594",
+    "callAttribution": "© Donald Davesne",
+    "callLicense": "cc-by",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/200269179",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/spocat2"
   },
   {
     "ebirdCode": "spchar1",
@@ -12377,6 +13467,34 @@
     "ebirdURL": "https://ebird.org/species/spquth1"
   },
   {
+    "ebirdCode": "whbscr3",
+    "commonName": "Spotted Scrubwren",
+    "scientificName": "Sericornis maculatus",
+    "order": "Passeriformes",
+    "family": "Acanthizidae",
+    "familyCommonName": "Thornbills and Allies",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "brown",
+      "white",
+      "black"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/409676025/medium.jpeg",
+    "thumbnailAttribution": "© pimelea",
+    "thumbnailLicense": "cc-by",
+    "callURL": "https://static.inaturalist.org/sounds/2036044.m4a?1782099705",
+    "callAttribution": "© Kerry + Darren",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/374185674",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/whbscr3"
+  },
+  {
     "ebirdCode": "sqtki1",
     "commonName": "Square-tailed Kite",
     "scientificName": "Lophoictinia isura",
@@ -12461,6 +13579,34 @@
     "callPageURL": null,
     "wikipediaURL": null,
     "ebirdURL": "https://ebird.org/species/starfi1"
+  },
+  {
+    "ebirdCode": "strfie1",
+    "commonName": "Striated Fieldwren",
+    "scientificName": "Calamanthus fuliginosus",
+    "order": "Passeriformes",
+    "family": "Acanthizidae",
+    "familyCommonName": "Thornbills and Allies",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "brown",
+      "black",
+      "white"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/232808238/medium.jpg",
+    "thumbnailAttribution": "© russkaz",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/1478264.m4a?1747958325",
+    "callAttribution": "© Tom Hunt",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/283261859",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/strfie1"
   },
   {
     "ebirdCode": "strgra1",
@@ -12605,6 +13751,89 @@
     "ebirdURL": "https://ebird.org/species/swipar1"
   },
   {
+    "ebirdCode": "tanhen1",
+    "commonName": "Tasmanian Native-hen",
+    "scientificName": "Tribonyx mortierii",
+    "order": "Gruiformes",
+    "family": "Rallidae",
+    "familyCommonName": "Rails, Gallinules, and Coots",
+    "category": "species",
+    "sizeCategory": "medium",
+    "primaryColors": [
+      "brown",
+      "gray",
+      "white"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/515868928/medium.jpg",
+    "thumbnailAttribution": "© ladyrobyn",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/2084993.m4a?1784848556",
+    "callAttribution": "© Tom Hunt",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/384396443",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/tanhen1"
+  },
+  {
+    "ebirdCode": "tasscr1",
+    "commonName": "Tasmanian Scrubwren",
+    "scientificName": "Sericornis humilis",
+    "order": "Passeriformes",
+    "family": "Acanthizidae",
+    "familyCommonName": "Thornbills and Allies",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "brown",
+      "white"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/714381771/medium.jpg",
+    "thumbnailAttribution": "© Jack Berry",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/2200609.m4a?1792303857",
+    "callAttribution": "© shadygully",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/409114723",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/tasscr1"
+  },
+  {
+    "ebirdCode": "tastho1",
+    "commonName": "Tasmanian Thornbill",
+    "scientificName": "Acanthiza ewingii",
+    "order": "Passeriformes",
+    "family": "Acanthizidae",
+    "familyCommonName": "Thornbills and Allies",
+    "category": "species",
+    "sizeCategory": "tiny",
+    "primaryColors": [
+      "brown",
+      "white",
+      "gray"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/342335683/medium.png",
+    "thumbnailAttribution": "© annifiesta",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/2222551.m4a?1794082791",
+    "callAttribution": "© beanssprouting",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/413412889",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/tastho1"
+  },
+  {
     "ebirdCode": "tawgrb1",
     "commonName": "Tawny Grassbird",
     "scientificName": "Cincloramphus timoriensis",
@@ -12712,9 +13941,37 @@
     "ebirdURL": "https://ebird.org/species/tachon1"
   },
   {
-    "ebirdCode": "thbgra1",
+    "ebirdCode": "tersan",
+    "commonName": "Terek Sandpiper",
+    "scientificName": "Xenus cinereus",
+    "order": "Charadriiformes",
+    "family": "Scolopacidae",
+    "familyCommonName": "Sandpipers and Allies",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "gray",
+      "white",
+      "orange"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/169319448/medium.jpg",
+    "thumbnailAttribution": "© Leo",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/1223338.wav?1728212784",
+    "callAttribution": "© Luís Reino",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/245920864",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/tersan"
+  },
+  {
+    "ebirdCode": "brngra1",
     "commonName": "Thick-billed Grasswren",
-    "scientificName": "Amytornis textilis",
+    "scientificName": "Amytornis modestus",
     "order": "Passeriformes",
     "family": "Maluridae",
     "familyCommonName": "Fairywrens",
@@ -12728,16 +13985,16 @@
     "regionCodes": [
       "AU"
     ],
-    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/43977596/medium.jpg",
-    "thumbnailAttribution": "© Indra Bone",
-    "thumbnailLicense": "cc-by-nc",
-    "callURL": "https://static.inaturalist.org/sounds/2087008.wav?1784974803",
-    "callAttribution": "© Sam Gordon",
-    "callLicense": "cc-by-nc-sa",
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/560838465/medium.jpg",
+    "thumbnailAttribution": "© Alan Bell",
+    "thumbnailLicense": "cc-by",
+    "callURL": "https://static.inaturalist.org/sounds/1588101.wav?1753961194",
+    "callAttribution": "© gregorsmith",
+    "callLicense": "cc-by-nc",
     "callSource": "inaturalist",
-    "callPageURL": "https://www.inaturalist.org/observations/380280143",
+    "callPageURL": "https://www.inaturalist.org/observations/302579798",
     "wikipediaURL": null,
-    "ebirdURL": "https://ebird.org/species/thbgra1"
+    "ebirdURL": "https://ebird.org/species/thbgra4"
   },
   {
     "ebirdCode": "tobbd1",
@@ -12848,6 +14105,34 @@
     "callPageURL": null,
     "wikipediaURL": null,
     "ebirdURL": "https://ebird.org/species/truman1"
+  },
+  {
+    "ebirdCode": "turpar1",
+    "commonName": "Turquoise Parrot",
+    "scientificName": "Neophema pulchella",
+    "order": "Psittaciformes",
+    "family": "Psittaculidae",
+    "familyCommonName": "Old World Parrots",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "blue",
+      "green",
+      "yellow"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/150685472/medium.jpg",
+    "thumbnailAttribution": "© euky",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/1777701.wav?1771984847",
+    "callAttribution": "© Will Cornwell",
+    "callLicense": "cc-by",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/340105450",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/turpar1"
   },
   {
     "ebirdCode": "varhon1",
@@ -13047,6 +14332,34 @@
     "ebirdURL": "https://ebird.org/species/wesge1"
   },
   {
+    "ebirdCode": "thbgra1",
+    "commonName": "Western Grasswren",
+    "scientificName": "Amytornis textilis",
+    "order": "Passeriformes",
+    "family": "Maluridae",
+    "familyCommonName": "Fairywrens",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "brown",
+      "white",
+      "black"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/43977596/medium.jpg",
+    "thumbnailAttribution": "© Indra Bone",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/2087008.wav?1784974803",
+    "callAttribution": "© Sam Gordon",
+    "callLicense": "cc-by-nc-sa",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/380280143",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/thbgra1"
+  },
+  {
     "ebirdCode": "wesros1",
     "commonName": "Western Rosella",
     "scientificName": "Platycercus icterotis",
@@ -13133,6 +14446,34 @@
     "ebirdURL": "https://ebird.org/species/westho1"
   },
   {
+    "ebirdCode": "weswat1",
+    "commonName": "Western Wattlebird",
+    "scientificName": "Anthochaera lunulata",
+    "order": "Passeriformes",
+    "family": "Meliphagidae",
+    "familyCommonName": "Honeyeaters",
+    "category": "species",
+    "sizeCategory": "medium",
+    "primaryColors": [
+      "brown",
+      "gray",
+      "white"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/527970896/medium.jpg",
+    "thumbnailAttribution": "© Kerry + Darren",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/1586987.wav?1753870818",
+    "callAttribution": "© cyndastorm",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/302312383",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/litwat1"
+  },
+  {
     "ebirdCode": "weswhi1",
     "commonName": "Western Whipbird",
     "scientificName": "Psophodes nigrogularis",
@@ -13159,6 +14500,33 @@
     "callPageURL": "https://www.inaturalist.org/observations/144402999",
     "wikipediaURL": null,
     "ebirdURL": "https://ebird.org/species/weswhi1"
+  },
+  {
+    "ebirdCode": "gybrob1",
+    "commonName": "Western Yellow Robin",
+    "scientificName": "Eopsaltria griseogularis",
+    "order": "Passeriformes",
+    "family": "Petroicidae",
+    "familyCommonName": "Australasian Robins",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "yellow",
+      "gray"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/508203369/medium.jpg",
+    "thumbnailAttribution": "© thewyldbornes",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/2243652.wav?1795858229",
+    "callAttribution": "© cyndastorm",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/417394848",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/gybrob1"
   },
   {
     "ebirdCode": "whimbr1",
@@ -13217,6 +14585,33 @@
     "ebirdURL": "https://ebird.org/species/whiste1"
   },
   {
+    "ebirdCode": "whbrob1",
+    "commonName": "White-breasted Robin",
+    "scientificName": "Eopsaltria georgiana",
+    "order": "Passeriformes",
+    "family": "Petroicidae",
+    "familyCommonName": "Australasian Robins",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "gray",
+      "white"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/467794462/medium.jpeg",
+    "thumbnailAttribution": "© Kerry + Darren",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/2250706.m4a?1796457426",
+    "callAttribution": "© Kerry + Darren",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/418696375",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/whbrob1"
+  },
+  {
     "ebirdCode": "whbbab1",
     "commonName": "White-browed Babbler",
     "scientificName": "Pomatostomus superciliosus",
@@ -13269,34 +14664,6 @@
     "callPageURL": "https://www.inaturalist.org/observations/323801976",
     "wikipediaURL": null,
     "ebirdURL": "https://ebird.org/species/wbtrob1"
-  },
-  {
-    "ebirdCode": "whibros1",
-    "commonName": "White-browed Scrubwren (AU)",
-    "scientificName": "Sericornis frontalis",
-    "order": "Passeriformes",
-    "family": "Acanthizidae",
-    "familyCommonName": "Thornbills and Allies",
-    "category": "species",
-    "sizeCategory": "small",
-    "primaryColors": [
-      "brown",
-      "white",
-      "gray"
-    ],
-    "regionCodes": [
-      "AU"
-    ],
-    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/601437042/medium.jpg",
-    "thumbnailAttribution": "© David Cunningham",
-    "thumbnailLicense": "cc-by-nc",
-    "callURL": "https://static.inaturalist.org/sounds/1802734.m4a?1773306233",
-    "callAttribution": "© Mononymous",
-    "callLicense": "cc-by-nc",
-    "callSource": "inaturalist",
-    "callPageURL": "https://www.inaturalist.org/observations/342555396",
-    "wikipediaURL": null,
-    "ebirdURL": "https://ebird.org/species/whbscr1"
   },
   {
     "ebirdCode": "weahon1",
@@ -13381,6 +14748,62 @@
     "callPageURL": "https://www.inaturalist.org/observations/198174557",
     "wikipediaURL": null,
     "ebirdURL": "https://ebird.org/species/whfchat1"
+  },
+  {
+    "ebirdCode": "whfhon1",
+    "commonName": "White-fronted Honeyeater",
+    "scientificName": "Purnella albifrons",
+    "order": "Passeriformes",
+    "family": "Meliphagidae",
+    "familyCommonName": "Honeyeaters",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "brown",
+      "white",
+      "black"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/596361648/medium.jpg",
+    "thumbnailAttribution": "© Andrew Humpage",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/888673.m4a?1706918488",
+    "callAttribution": "© Vermilingua_pygmaeus",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/198249921",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/whfhon1"
+  },
+  {
+    "ebirdCode": "whghon1",
+    "commonName": "White-gaped Honeyeater",
+    "scientificName": "Stomiopera unicolor",
+    "order": "Passeriformes",
+    "family": "Meliphagidae",
+    "familyCommonName": "Honeyeaters",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "gray",
+      "green",
+      "white"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/551738072/medium.jpg",
+    "thumbnailAttribution": "© Jens Sommer-Knudsen",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/131837.m4a?1598094162",
+    "callAttribution": "© simono",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/57204885",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/whghon1"
   },
   {
     "ebirdCode": "whpigeo1",
@@ -13719,6 +15142,33 @@
     "ebirdURL": "https://ebird.org/species/yelhon1"
   },
   {
+    "ebirdCode": "yeltho1",
+    "commonName": "Yellow Thornbill",
+    "scientificName": "Acanthiza nana",
+    "order": "Passeriformes",
+    "family": "Acanthizidae",
+    "familyCommonName": "Thornbills and Allies",
+    "category": "species",
+    "sizeCategory": "tiny",
+    "primaryColors": [
+      "yellow",
+      "brown"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/394714685/medium.jpeg",
+    "thumbnailAttribution": "© Alan Braithwaite",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/2224338.wav?1794246204",
+    "callAttribution": "© Iridescence",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/413830283",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/yeltho1"
+  },
+  {
     "ebirdCode": "yewwat1",
     "commonName": "Yellow Wattlebird",
     "scientificName": "Anthochaera paradoxa",
@@ -13803,6 +15253,34 @@
     "ebirdURL": "https://ebird.org/species/yeshon1"
   },
   {
+    "ebirdCode": "yethon1",
+    "commonName": "Yellow-throated Honeyeater",
+    "scientificName": "Nesoptilotis flavicollis",
+    "order": "Passeriformes",
+    "family": "Meliphagidae",
+    "familyCommonName": "Honeyeaters",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "green",
+      "yellow",
+      "gray"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/129529242/medium.jpg",
+    "thumbnailAttribution": "© Keith Martin-Smith",
+    "thumbnailLicense": "cc-by-nc-sa",
+    "callURL": "https://static.inaturalist.org/sounds/2223853.m4a?1794186729",
+    "callAttribution": "© Vicki Adams",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/413692507",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/yethon1"
+  },
+  {
     "ebirdCode": "yetmin1",
     "commonName": "Yellow-throated Miner",
     "scientificName": "Manorina flavigula",
@@ -13885,6 +15363,34 @@
     "callPageURL": "https://www.inaturalist.org/observations/383914094",
     "wikipediaURL": null,
     "ebirdURL": "https://ebird.org/species/yetihon1"
+  },
+  {
+    "ebirdCode": "yethon3",
+    "commonName": "Yellow-tufted Honeyeater",
+    "scientificName": "Lichenostomus melanops",
+    "order": "Passeriformes",
+    "family": "Meliphagidae",
+    "familyCommonName": "Honeyeaters",
+    "category": "species",
+    "sizeCategory": "small",
+    "primaryColors": [
+      "yellow",
+      "black",
+      "green"
+    ],
+    "regionCodes": [
+      "AU"
+    ],
+    "thumbnailURL": "https://inaturalist-open-data.s3.amazonaws.com/photos/74051019/medium.jpg",
+    "thumbnailAttribution": "© Yolande Lebreux",
+    "thumbnailLicense": "cc-by-nc",
+    "callURL": "https://static.inaturalist.org/sounds/1799242.m4a?1773098097",
+    "callAttribution": "© Mononymous",
+    "callLicense": "cc-by-nc",
+    "callSource": "inaturalist",
+    "callPageURL": "https://www.inaturalist.org/observations/342159731",
+    "wikipediaURL": null,
+    "ebirdURL": "https://ebird.org/species/yethon3"
   },
   {
     "ebirdCode": "zitcis1",

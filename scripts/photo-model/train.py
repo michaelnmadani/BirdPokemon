@@ -7,8 +7,6 @@
 import sys, json, numpy as np
 from pathlib import Path
 SCALE = 0.02352848  # the pooled layer's uint8 scale
-# Catalog entries that are the same bird as another entry (for scoring only).
-SAME_BIRD = {'whibros1': 'wbrsw1', 'cargra2': 'cargra1', 'litshr1': 'littern1'}
 rng = np.random.default_rng(0)
 F = np.load(sys.argv[1]); E = np.load(sys.argv[2]); PHOTOS = sys.argv[3]; OUT = sys.argv[4]
 X, y, codes = F['X'], F['y'].astype(np.int64), list(F['codes'])
@@ -75,7 +73,7 @@ Xte = X[te, 0].astype(np.float32) * SCALE; yte = y[te]
 res = {'heldout': report('held-out iNat photos', probs(Xte, W, b), yte)}
 
 # Field-guide photos (never trained on). Species with no training photos count as misses.
-ecodes = [SAME_BIRD.get(c, c) for c in E['codes']]
+ecodes = [str(c) for c in E['codes']]
 ey = np.array([codes.index(ecodes[c]) if ecodes[c] in codes else -2 for c in E['y']])
 Pe = probs(E['X'][:, 0].astype(np.float32) * SCALE, W, b)
 r = report('field-guide photos', Pe, np.where(ey >= 0, ey, -1))

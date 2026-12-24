@@ -9,7 +9,7 @@
  * codes, and duplicate eBird codes. CI runs this so a bad edit can never ship
  * a file the iOS decoder rejects.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { SEEDS_DIR, bundleExists, hasFlag, normalizeSpecies, parseArg, readBundleRaw, writeBundle } from "./lib/bundle.ts";
 
@@ -62,6 +62,24 @@ for (const g of groups) {
   }
 }
 console.log(`groups.json: ${groups.length} groups checked.`);
+
+// merged_<REGION>.json: sightings of a removed entry move to one that exists, under its current names.
+for (const region of regions) {
+  const path = resolve(SEEDS_DIR, `merged_${region}.json`);
+  if (!existsSync(path)) continue;
+  const byCode = new Map(readBundleRaw(region).map((s) => [s.ebirdCode as string, s]));
+  const merged = JSON.parse(readFileSync(path, "utf-8")) as Record<string, { code: string; commonName: string; scientificName: string }>;
+  for (const [removed, kept] of Object.entries(merged)) {
+    const species = byCode.get(kept.code);
+    if (byCode.has(removed)) { console.log(`merged_${region}.json: ${removed} is still in the list`); problems++; }
+    if (!species) { console.log(`merged_${region}.json ${removed}: unknown species code ${kept.code}`); problems++; }
+    else if (species.commonName !== kept.commonName || species.scientificName !== kept.scientificName) {
+      console.log(`merged_${region}.json ${removed}: names differ from ${kept.code}'s`);
+      problems++;
+    }
+  }
+  console.log(`merged_${region}.json: ${Object.keys(merged).length} merged entries checked.`);
+}
 
 if (problems > 0) {
   console.error(fix ? "Some problems need a manual fix." : "Run with --fix to normalise.");

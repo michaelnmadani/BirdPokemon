@@ -10,7 +10,7 @@ struct PhotoLabel: Equatable {
 /// Mirrors `web/src/js/photoid-core.js`. The model is Google's MobileNet V2
 /// iNaturalist bird model (Apache-2.0) with its last layer retrained for the
 /// field guide (`scripts/photo-model/`): one class per Australian species that
-/// has iNaturalist photos (493 of 500). It only suggests; people confirm.
+/// has iNaturalist photos (551 of 554). It only suggests; people confirm.
 enum PhotoIDCore {
     static let inputSize = 224
     static let minConfidence = 0.05

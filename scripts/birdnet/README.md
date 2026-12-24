@@ -82,10 +82,9 @@ Tried and left out:
   helped, on clean recordings or with loud wind mixed in.
 - **Marking likely birds up**, with 2.4. It mostly listed more birds.
 
-481 of the 500 Australian field-guide species are in BirdNET (366 in 2.4). Of
-the 19 that aren't, five are second entries for birds listed under another name.
-The others can't be identified by sound: Australian Bustard, Australian
-Painted-snipe, Black Falcon, Black-breasted Buzzard, Black-necked Stork,
+539 of the 554 Australian field-guide species are in BirdNET 3.0. The other 15
+can't be identified by sound: Australian Bustard, Australian Painted-snipe,
+Black Falcon, Black-breasted Buzzard, Black-faced Cormorant, Black-necked Stork,
 Blue-billed Duck, Buff-breasted Buttonquail, Inland Dotterel, Lesser
 Frigatebird, Night Parrot, Partridge Pigeon, Spotted Harrier, White-throated
 Grasswren and Yellow-billed Spoonbill.

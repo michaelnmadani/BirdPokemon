@@ -4,7 +4,7 @@ iNaturalist bird photos — Google, from https://github.com/google-coral/test_da
 350fcd8cf1df1560060d464595dfed8b174b05792788052896004848d9ad04f9).
 
 Modified: the final layer (964 world species + background) was replaced with
-one retrained for 493 Australian species, using about 100,000 research-grade
+one retrained for 551 Australian species, using about 100,000 research-grade
 photos from the iNaturalist open dataset (each photo by its photographer under
 CC0, CC BY, CC BY-SA, CC BY-NC or CC BY-NC-SA; no photos are included here).
 How: scripts/photo-model/ in this repository. The labels file lists the new

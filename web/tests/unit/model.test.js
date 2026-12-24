@@ -11,7 +11,7 @@ const taxonomy = JSON.parse(readFileSync(new URL('../../../DownUnderBirdCollecto
 const species = taxonomy.map(normalizeSpecies);
 
 test('the bundled Australian list loads completely', () => {
-  assert.ok(species.length >= 500);
+  assert.ok(species.length >= 554);
   assert.ok(species.every(Boolean));
   assert.equal(species.find((s) => s.ebirdCode === 'emu1').commonName, 'Emu');
 });

@@ -4,14 +4,14 @@
 app bundles it, the web app copies it at build time, and
 `scripts/seed-ebird/seed.ts` can mirror it into Firestore.
 
-`taxonomy_AU.json` holds 500 Australian species with hand-tagged colours,
+`taxonomy_AU.json` holds 554 Australian species with hand-tagged colours,
 size categories and, for most, an iNaturalist photo.
 
 Each record:
 
 | Field | Notes |
 | --- | --- |
-| `ebirdCode` | eBird species code, e.g. `laukoo1`; also the ML model label |
+| `ebirdCode` | the bird's permanent id, e.g. `laukoo1`: sightings are saved under it, so never change or reuse one. New birds get their eBird species code; many older ones aren't real eBird codes |
 | `commonName`, `scientificName` | eBird English and scientific names |
 | `order`, `family`, `familyCommonName` | eBird taxonomy |
 | `sizeCategory` | `tiny` `small` `medium` `large` `huge` |
@@ -19,6 +19,21 @@ Each record:
 | `regionCodes` | e.g. `["AU"]` |
 | `thumbnailURL`, `thumbnailAttribution`, `thumbnailLicense` | iNaturalist photo, credit and CC licence |
 | `wikipediaURL`, `ebirdURL` | links |
+
+## Removing a bird
+
+If two entries turn out to be the same bird, remove one from
+`taxonomy_<REGION>.json` and add it to `merged_<REGION>.json`:
+
+```json
+{ "<removed code>": { "code": "<kept code>", "commonName": "…", "scientificName": "…" } }
+```
+
+Both apps then move sightings saved under the removed code to the kept bird:
+when they open, when they sync and when a backup is restored. Keep entries
+there for good, as an old backup or a phone that has been off for months may
+still use the old code. Move the sightings already in Supabase with a migration
+too, like `supabase/migrations/20261224000000_bird_merge_duplicate_species.sql`.
 
 ## Editing
 

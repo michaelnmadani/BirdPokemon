@@ -18,6 +18,7 @@ export class Catalog {
     this.facts = new Map();        // species code -> { similar, months, zones, n } (scripts/photo-model/facts.py)
     this.descriptions = new Map(); // species code -> { text, url } from Wikipedia
     this.inatTaxa = new Map();     // iNaturalist taxon id -> species code (scripts/photo-model/taxa.py)
+    this.merged = new Map();       // removed species code -> { code, commonName, scientificName } that replaced it (merged.js)
   }
 
   async load() {
@@ -42,6 +43,7 @@ export class Catalog {
       await this.loadOptional(`data/facts_${code}.json`, this.facts);
       await this.loadOptional(`data/descriptions_${code}.json`, this.descriptions);
       await this.loadOptional(`data/inat_${code}.json`, this.inatTaxa);
+      await this.loadOptional(`data/merged_${code}.json`, this.merged);
     }
     return this;
   }

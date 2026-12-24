@@ -139,6 +139,46 @@ final class SyncTests: XCTestCase {
         } catch { XCTAssertEqual(error.localizedDescription, "That file isn't a bird collection backup.") }
     }
 
+    /// Sightings of a field-guide entry that was a duplicate move to the bird
+    /// that was kept: from an older version of the app, the account or a backup.
+    func testSightingsOfRemovedDuplicatesMove() async throws {
+        let merged = MergedSpecies.bundled
+        XCTAssertEqual(merged.byCode["whibros1"]?.code, "wbrsw1")
+        var old = TestFixtures.sighting(code: "whibros1", at: Date(timeIntervalSince1970: 1_700_000_000))
+        old.updatedAt = "2026-01-01T00:00:00.000Z"
+        old.pushedAt = old.updatedAt
+        old.notes = "By the dam"
+
+        // Saved on this phone, and already on the account.
+        let folder = directory.appendingPathComponent("old", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try ISOTime.encoder().encode([old]).write(to: folder.appendingPathComponent("sightings.json"))
+        let opened = SightingStore(backend: LocalSightingBackend(directory: folder))
+        let moved = try XCTUnwrap(opened.sightings.first)
+        XCTAssertEqual(moved.speciesCode, "wbrsw1")
+        XCTAssertEqual(moved.speciesCommonName, "White-browed Scrubwren")
+        XCTAssertEqual(moved.notes, "By the dam")
+        XCTAssertEqual(moved.updatedAt, "2026-01-01T00:00:00.001Z")
+        XCTAssertEqual(SyncCore.pending(opened.sightings).count, 1)
+        let saved = try ISOTime.decoder().decode([Sighting].self, from: Data(contentsOf: folder.appendingPathComponent("sightings.json")))
+        XCTAssertEqual(saved.map(\.speciesCode), ["wbrsw1"])
+
+        // Uploaded by another device that has the old field guide.
+        server.put(SyncCore.row(for: old))
+        await sync.now()
+        XCTAssertEqual(store.sightings.map(\.speciesCode), ["wbrsw1"])
+        XCTAssertEqual(server.rows.map(\.species_code), ["wbrsw1"])
+        XCTAssertEqual(sync.waiting, 0)
+
+        // In a backup.
+        let other = SightingStore(backend: LocalSightingBackend(directory: directory.appendingPathComponent("restored", isDirectory: true)))
+        let file = directory.appendingPathComponent("backup.json")
+        try BackupFile.write([old], to: file) { _ in nil }
+        let result = try await other.restoreBackup(from: file)
+        XCTAssertEqual(result.added, 1)
+        XCTAssertEqual(other.sightings.map(\.speciesCode), ["wbrsw1"])
+    }
+
     func testReadsWhatTheWebAppWrites() throws {
         let json = """
         {"app":"down-under-bird-collector","kind":"backup","version":1,"exportedAt":"2026-12-01T00:00:00.000Z","sightings":[
