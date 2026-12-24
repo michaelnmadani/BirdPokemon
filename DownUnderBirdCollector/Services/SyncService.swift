@@ -106,8 +106,9 @@ final class SyncService: ObservableObject {
         guard let user = account.session?.userId else { return }
         state = .syncing
         do {
-            try await pull(user)
-            try await push(user)
+            let compared = Set(SyncCore.restored(store.sightings).map(\.id))
+            try await pull(user, everything: !compared.isEmpty)
+            try await push(user, compared: compared)
             guard account.session?.userId == user else { return state = .idle }
             let now = Date()
             lastSyncedAt = now
@@ -128,8 +129,9 @@ final class SyncService: ObservableObject {
         guard account.session?.userId == user else { throw CancellationError() }
     }
 
-    private func pull(_ user: String) async throws {
-        var cursor = defaults.string(forKey: cursorKey(user))
+    /// `everything`: not only what changed since the last sync.
+    private func pull(_ user: String, everything: Bool) async throws {
+        var cursor = everything ? nil : defaults.string(forKey: cursorKey(user))
         while true {
             var path = "/rest/v1/bird_sightings?select=*&order=updated_at.asc&limit=\(Self.page)"
             if let since = cursor.flatMap(ISOTime.date) {
@@ -160,7 +162,8 @@ final class SyncService: ObservableObject {
         if let cursor { defaults.set(cursor, forKey: cursorKey(user)) }
     }
 
-    private func push(_ user: String) async throws {
+    /// `compared`: the restored sightings that `pull` has checked against the account. Later ones wait for the next run.
+    private func push(_ user: String, compared: Set<String>) async throws {
         func upsert(_ rows: [SightingRow]) async throws {
             try check(user)
             try await account.api("/rest/v1/bird_sightings?on_conflict=id", method: "POST", body: try JSONEncoder().encode(rows),
@@ -171,7 +174,8 @@ final class SyncService: ObservableObject {
             try await upsert(batch.map { SyncCore.row(for: $0.sighting, deletedAt: $0.deletedAt) })
             try store.clearTombstones(Set(batch.map(\.id)))
         }
-        for batch in SyncCore.pending(store.sightings).chunked(Self.batch) {
+        let changed = SyncCore.pending(store.sightings).filter { $0.restoredAt == nil || compared.contains($0.id) }
+        for batch in changed.chunked(Self.batch) {
             try await upsert(batch.map { SyncCore.row(for: $0) })
             try store.markPushed(batch)
         }

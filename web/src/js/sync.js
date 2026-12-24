@@ -2,7 +2,7 @@
 // elsewhere, then uploads what changed here. Photos are never uploaded.
 // Everything works offline; changes wait and go up when there's a connection.
 import { account } from './account.js';
-import { mergeRemote, pending, toRow } from './sync-core.js';
+import { mergeRemote, pending, restored, toRow } from './sync-core.js';
 
 const PAGE = 500;
 const BATCH = 100;
@@ -111,8 +111,9 @@ class Sync extends EventTarget {
     if (!navigator.onLine) return this.#set('offline');
     this.#set('syncing');
     try {
-      await this.#pull();
-      await this.#push();
+      const compared = new Set(restored(this.store.sightings).map((s) => s.id));
+      await this.#pull({ everything: compared.size > 0 });
+      await this.#push(compared);
       this.lastSyncedAt = new Date().toISOString();
       write(`sync.lastAt.${account.user.id}`, this.lastSyncedAt);
       this.#set('idle');
@@ -123,9 +124,10 @@ class Sync extends EventTarget {
     }
   }
 
-  async #pull() {
+  /** `everything`: not only what changed since the last sync. */
+  async #pull({ everything = false } = {}) {
     const cursorKey = `sync.cursor.${account.user.id}`;
-    let cursor = read(cursorKey);
+    let cursor = everything ? null : read(cursorKey);
     for (;;) {
       const since = cursor ? `&updated_at=gt.${encodeURIComponent(new Date(new Date(cursor).getTime() - OVERLAP_MS).toISOString())}` : '';
       const rows = await account.api(`/rest/v1/bird_sightings?select=*${since}&order=updated_at.asc&limit=${PAGE}`);
@@ -148,7 +150,8 @@ class Sync extends EventTarget {
     if (cursor) write(cursorKey, cursor);
   }
 
-  async #push() {
+  /** `compared`: the restored sightings that #pull has checked against the account. Later ones wait for the next run. */
+  async #push(compared) {
     const upsert = (rows) => account.api('/rest/v1/bird_sightings?on_conflict=id', {
       method: 'POST', body: rows, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
     });
@@ -158,7 +161,7 @@ class Sync extends EventTarget {
       await upsert(batch.map((t) => toRow(t.sighting, t.deletedAt)));
       await this.store.clearTombstones(batch.map((t) => t.id));
     }
-    const changed = pending(this.store.sightings);
+    const changed = pending(this.store.sightings).filter((s) => !s.restoredAt || compared.has(s.id));
     for (let i = 0; i < changed.length; i += BATCH) {
       const batch = changed.slice(i, i + BATCH);
       await upsert(batch.map((s) => toRow(s)));

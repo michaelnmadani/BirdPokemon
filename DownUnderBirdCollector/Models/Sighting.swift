@@ -27,6 +27,8 @@ struct Sighting: Identifiable, Codable, Hashable {
     var updatedAt: String? = nil
     /// The `updatedAt` the account has a copy of; nil when it was never uploaded.
     var pushedAt: String? = nil
+    /// When it was restored from a backup, until the account has it (see `SyncCore.merge`).
+    var restoredAt: String? = nil
 
     var latitude: Double?
     var longitude: Double?
@@ -69,6 +71,7 @@ extension Sighting {
         createdAt = (try? c.decode(Date.self, forKey: .createdAt)) ?? capturedAt
         updatedAt = ISOTime.normalised(try? c.decode(String.self, forKey: .updatedAt))
         pushedAt = ISOTime.normalised(try? c.decode(String.self, forKey: .pushedAt))
+        restoredAt = ISOTime.normalised(try? c.decode(String.self, forKey: .restoredAt))
         latitude = try? c.decode(Double.self, forKey: .latitude)
         longitude = try? c.decode(Double.self, forKey: .longitude)
         locationAccuracy = try? c.decode(Double.self, forKey: .locationAccuracy)

@@ -208,7 +208,7 @@ export class SightingStore extends EventTarget {
     for (const was of uploaded) {
       const now = this.get(was.id);
       if (!now) continue; // deleted meanwhile
-      const next = { ...now, pushedAt: stamp(was) }; // edited meanwhile: still pending
+      const { restoredAt, ...next } = { ...now, pushedAt: stamp(was) }; // edited meanwhile: still pending
       tx.objectStore('sightings').put(next);
       marked.set(next.id, next);
     }
@@ -306,11 +306,16 @@ export class SightingStore extends EventTarget {
       photos.set(s.id, { id: s.id, full: await dataURLToBlob(s.photo.full), thumb: s.photo.thumb ? await dataURLToBlob(s.photo.thumb) : undefined });
     }
     // A restored sighting must be uploaded again, whatever account the backup came from.
-    const records = fresh.map(({ photo, pushedAt, photoElsewhere, ...sighting }) => moveMerged({ ...sighting, hasPhoto: photos.has(sighting.id) }, this.merged));
-    const tx = this.db.transaction(['sightings', 'photos'], 'readwrite');
+    // `restoredAt`: it was wanted back then, even if the account has it as deleted (see sync-core.js).
+    const restoredAt = new Date().toISOString();
+    const records = fresh.map(({ photo, pushedAt, photoElsewhere, ...sighting }) => moveMerged({ ...sighting, restoredAt, hasPhoto: photos.has(sighting.id) }, this.merged));
+    const ids = new Set(records.map((r) => r.id));
+    const tx = this.db.transaction(['sightings', 'photos', 'tombstones'], 'readwrite');
     for (const r of records) tx.objectStore('sightings').put(r);
     for (const p of photos.values()) tx.objectStore('photos').put(p);
+    for (const id of ids) tx.objectStore('tombstones').delete(id); // no longer to be deleted from the account
     await done(tx);
+    this.tombstones = this.tombstones.filter((t) => !ids.has(t.id));
     this.#set([...this.sightings, ...records]);
     return { added: records.length, skipped: data.sightings.length - records.length };
   }

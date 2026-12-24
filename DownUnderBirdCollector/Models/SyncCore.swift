@@ -72,6 +72,12 @@ enum SyncCore {
         sightings.filter { $0.pushedAt != stamp($0) }
     }
 
+    /// Restored from a backup and not on the account yet. The account may know
+    /// them as deleted, or have a newer edit, so its copy has to be read first.
+    static func restored(_ sightings: [Sighting]) -> [Sighting] {
+        sightings.filter { $0.restoredAt != nil }
+    }
+
     static func row(for s: Sighting, deletedAt: String? = nil) -> SightingRow {
         // A deleted sighting's place and notes are wiped from the account too.
         let gone = deletedAt != nil
@@ -141,7 +147,13 @@ enum SyncCore {
             guard let remoteAt = ISOTime.normalised(row.client_updated_at) else { continue }
             if let local, stamp(local) > remoteAt { continue } // this phone has the newer edit
             if row.deleted_at != nil {
-                if local != nil { deletes.append(id) }
+                if var local, let restoredAt = local.restoredAt, restoredAt > remoteAt, let deletedAt = ISOTime.date(remoteAt) {
+                    // Restored since it was deleted: it stays, and just newer than the deletion so the account takes it back.
+                    local.updatedAt = ISOTime.string(deletedAt.addingTimeInterval(0.001))
+                    upserts.append(local)
+                } else if local != nil {
+                    deletes.append(id)
+                }
                 continue
             }
             if let local, stamp(local) == remoteAt, local.pushedAt == remoteAt { continue } // already in step

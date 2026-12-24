@@ -52,6 +52,22 @@ test('the newest edit wins, in both directions', () => {
   assert.deepEqual(mergeRemote([mine], [{ ...toRow(mine), client_updated_at: '2026-12-01T01:00:05+00:00' }]), { upserts: [], deletes: [] }, 'already in step');
 });
 
+test('a sighting restored from a backup beats an earlier deletion, but not a newer edit or a later deletion', () => {
+  const back = local({ restoredAt: '2026-12-10T00:00:00.000Z' });
+  const deleted = toRow(local(), '2026-12-06T00:00:00.000Z');
+  const { upserts, deletes } = mergeRemote([back], [deleted]);
+  assert.deepEqual(deletes, []);
+  assert.deepEqual(upserts, [{ ...back, updatedAt: '2026-12-06T00:00:00.001Z' }]);
+  assert.equal(pending(upserts).length, 1, 'goes back up');
+
+  const edited = { ...toRow(local()), notes: 'Edited since', client_updated_at: '2026-12-05T00:00:00.000Z' };
+  const kept = mergeRemote([back], [edited]).upserts[0];
+  assert.deepEqual([kept.notes, kept.hasPhoto, kept.restoredAt], ['Edited since', true, undefined]);
+
+  const later = toRow(local(), '2026-12-11T00:00:00.000Z');
+  assert.deepEqual(mergeRemote([back], [later]), { upserts: [], deletes: ['a'] });
+});
+
 test('deletions and new sightings carry across', () => {
   const mine = local({ pushedAt: '2026-12-01T01:00:05.000Z' });
   const deleted = { ...toRow(mine, '2026-12-06T00:00:00.000Z') };

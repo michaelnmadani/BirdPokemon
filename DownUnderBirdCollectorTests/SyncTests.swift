@@ -139,6 +139,51 @@ final class SyncTests: XCTestCase {
         } catch { XCTAssertEqual(error.localizedDescription, "That file isn't a bird collection backup.") }
     }
 
+    /// The account remembers deletions. A sighting deleted and then restored
+    /// comes back there too, instead of being deleted again by the next sync.
+    func testRestoredSightingsStayAfterSyncing() async throws {
+        let synced = try await store.add(draft())
+        let waiting = try await store.add(draft("galah"))
+        await sync.now()
+        let file = directory.appendingPathComponent("backup.json")
+        try await store.exportBackup(to: file)
+        await store.delete(ids: [synced.id])
+        await sync.now()
+        XCTAssertNotNil(server.rows.first { $0.id == synced.id }?.deleted_at)
+        await store.delete(ids: [waiting.id]) // the account hasn't heard of this one yet
+
+        let result = try await store.restoreBackup(from: file)
+        XCTAssertEqual(result.added, 2)
+        for _ in 0..<3 { await sync.now() }
+        XCTAssertEqual(Set(store.sightings.map(\.id)), [synced.id, waiting.id])
+        XCTAssertEqual(server.rows.compactMap(\.deleted_at), [])
+        XCTAssertEqual(sync.waiting, 0)
+        XCTAssertTrue(SyncCore.restored(store.sightings).isEmpty)
+
+        // Deleting it again still works.
+        await store.delete(ids: [synced.id])
+        await sync.now()
+        XCTAssertEqual(store.sightings.map(\.id), [waiting.id])
+        XCTAssertNotNil(server.rows.first { $0.id == synced.id }?.deleted_at)
+    }
+
+    /// A backup is old: an edit made since, on any device, is kept.
+    func testRestoringNeverUndoesANewerEdit() async throws {
+        var old = TestFixtures.sighting(code: "galah", at: Date(timeIntervalSince1970: 1_700_000_000))
+        old.updatedAt = "2026-01-01T00:00:00.000Z"
+        old.notes = "Old"
+        var edited = old
+        edited.updatedAt = "2026-02-01T00:00:00.000Z"
+        edited.notes = "Edited on the tablet"
+        server.put(SyncCore.row(for: edited))
+        let file = directory.appendingPathComponent("backup.json")
+        try BackupFile.write([old], to: file) { _ in nil }
+        _ = try await store.restoreBackup(from: file)
+        await sync.now()
+        XCTAssertEqual(store.sightings.map(\.notes), ["Edited on the tablet"])
+        XCTAssertEqual(server.rows.map(\.notes), ["Edited on the tablet"])
+    }
+
     /// Sightings of a field-guide entry that was a duplicate move to the bird
     /// that was kept: from an older version of the app, the account or a backup.
     func testSightingsOfRemovedDuplicatesMove() async throws {

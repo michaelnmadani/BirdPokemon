@@ -147,6 +147,7 @@ final class LocalSightingBackend {
         for was in uploaded {
             if let i = list.firstIndex(where: { $0.id == was.id }) {
                 list[i].pushedAt = SyncCore.stamp(was) // edited meanwhile: still pending
+                list[i].restoredAt = nil
             } else if !tombstones.contains(where: { $0.id == was.id }) {
                 deletedMeanwhile.append(Tombstone(id: was.id, deletedAt: ISOTime.string(Date()), sighting: was))
             }
@@ -182,12 +183,15 @@ final class LocalSightingBackend {
         try fileManager.createDirectory(at: photosDirectory, withIntermediateDirectories: true)
         var have = Set(sightings.map(\.id))
         var fresh: [Sighting] = []
+        let restoredAt = ISOTime.string(Date())
         for entry in entries where !have.contains(entry.sighting.id) {
             var sighting = merged.moved(entry.sighting)
             guard UUID(uuidString: sighting.id) != nil else { continue } // also used as a file name
             have.insert(sighting.id)
             // Must be uploaded again, whatever account the backup came from.
             sighting.pushedAt = nil
+            // It was wanted back then, even if the account has it as deleted (see `SyncCore.merge`).
+            sighting.restoredAt = restoredAt
             sighting.photoElsewhere = nil
             sighting.localPhotoFile = nil
             sighting.localThumbnailFile = nil
@@ -205,6 +209,8 @@ final class LocalSightingBackend {
         }
         try saveIndex(sightings + fresh)
         sightings += fresh
+        let ids = Set(fresh.map(\.id))
+        if tombstones.contains(where: { ids.contains($0.id) }) { try clearTombstones(ids) } // no longer to be deleted from the account
         publish()
         return (fresh.count, entries.count - fresh.count)
     }

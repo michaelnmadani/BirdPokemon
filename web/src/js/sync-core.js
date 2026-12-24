@@ -11,6 +11,12 @@ export const stamp = (s) => s.updatedAt ?? s.createdAt ?? s.capturedAt;
 /** Sightings changed here since they were last uploaded. */
 export const pending = (sightings) => sightings.filter((s) => s.pushedAt !== stamp(s));
 
+/**
+ * Restored from a backup and not on the account yet. The account may know it
+ * as deleted, or have a newer edit, so its copy has to be read first.
+ */
+export const restored = (sightings) => sightings.filter((s) => s.restoredAt);
+
 /** Local sighting -> row for the server (every column, so nothing is left stale). */
 export function toRow(s, deletedAt = null) {
   return {
@@ -84,7 +90,9 @@ export function mergeRemote(localSightings, rows) {
     const remoteAt = iso(row.client_updated_at);
     if (local && stamp(local) > remoteAt) continue; // this device has the newer edit
     if (row.deleted_at) {
-      if (local) deletes.push(row.id);
+      // Restored from a backup since it was deleted: it stays, and just newer than the deletion so the account takes it back.
+      if (local?.restoredAt > remoteAt) upserts.push({ ...local, updatedAt: new Date(Date.parse(remoteAt) + 1).toISOString() });
+      else if (local) deletes.push(row.id);
       continue;
     }
     if (local && stamp(local) === remoteAt && local.pushedAt === remoteAt) continue; // already in step
