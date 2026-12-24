@@ -1,9 +1,28 @@
 # Sound identification
 
-`fetch-model.sh` fetches BirdNET V2.4 (CC BY-NC-SA 4.0): the sound model, its
-labels, and BirdNET's place model, which gives each bird's chance of being at a
-latitude and longitude in a given week. `fetch-tflite-ios.sh` fetches the
-runtime the iPhone app uses.
+`fetch-model.sh` fetches [BirdNET+ V3.0](https://doi.org/10.5281/zenodo.24362980)
+(Apache-2.0): the sound model, and its place model
+([V4.0](https://github.com/birdnet-team/geomodel)), which gives each bird's
+chance of being at a latitude and longitude in a given week.
+`fetch-tflite-ios.sh` fetches the runtime the iPhone app uses.
+
+BirdNET knows 11,725 sounds from all over the world. `slim-model.py` keeps the
+1,130 birds in `australian-birds.txt`: every field-guide bird BirdNET has, and
+any other it expects in Australia, on its islands or just offshore
+(`choose-birds.py` makes the list). Their scores are exactly the same as in the
+full model, and it matters for phones:
+
+| In the browser | BirdNET 2.4 | 3.0, as released | 3.0, as used here |
+|---|---|---|---|
+| Download | 67 MB | 90 MB | 61 MB |
+| Memory | 272 MB | 862 MB | 262 MB |
+| Time per 3-second window, on the test computer | 0.1 s | 0.3 s | 0.4 s |
+
+Weights stored as 8-bit numbers would be smaller still, but found only 31 of 116
+birds that the full model did.
+
+> Lasseck, M., Eibl, M., Klinck, H., & Kahl, S. (2026). BirdNET+ V3.0 model
+> files (Version 3.0.1). Zenodo. https://doi.org/10.5281/zenodo.24362980
 
 ## How the scores are worked out
 
@@ -11,39 +30,62 @@ The same code is in `web/src/js/soundid-core.js` and
 `DownUnderBirdCollector/Models/SoundIDCore.swift`; keep them in step.
 
 1. A 3-second window every 1.5 s, so a call cut in half by one window is whole
-   in the next.
+   in the next. Windows of pure digital silence are skipped: BirdNET guesses at
+   a few birds in them.
 2. For each bird, the best window counts for 75% and the second best for 25%
-   (on BirdNET's logit scale), plus 0.5. A repeated call moves up, a one-off down.
-3. A bird with less than a 3% chance of being here this week is marked down by
-   `0.5 * ln(chance / 0.03)`, at most 6. Likely birds are not marked up. Without a
-   location this step is skipped. The location never leaves the device.
+   (as logits), plus 0.5. A repeated call moves up, a one-off down.
+3. A bird with less than a 10% chance of being here this week is marked down by
+   `0.5 * ln(chance / 0.1)`. Likely birds are not marked up. Without a location
+   this step is skipped. The location never leaves the device.
 
 ## How well it does
 
 Measured in December 2026 on 886 recordings of 186 Australian field-guide
 species from [iNatSounds 2024](https://github.com/visipedia/inat_sounds) (first
 18 seconds of each; every species counts equally). Settings were picked on half
-the species and checked on the other half.
+the species and checked on the other half. Only the birds both versions know
+are counted.
 
-| | Before | Now | Before, unseen half | Now, unseen half |
+| | BirdNET 2.4 | BirdNET 3.0 | 2.4, unseen half | 3.0, unseen half |
 |---|---|---|---|---|
-| Labelled bird listed as heard | 58.4% | 63.1% | 57.4% | 62.4% |
-| Labelled bird ranked first | 62.6% | 62.7% | 61.6% | 63.0% |
-| Other birds listed, per recording | 0.33 | 0.41 | 0.32 | 0.41 |
-| Birds not found there in that season, per 100 recordings | 5.6 | 1.9 | 6.4 | 2.4 |
+| Labelled bird listed as heard | 63.1% | 81.2% | 62.4% | 80.7% |
+| Labelled bird ranked first | 62.7% | 68.4% | 63.0% | 67.9% |
+| Other birds listed, per recording | 0.41 | 1.29 | 0.41 | 1.20 |
+| Birds not found there in that season, per 100 recordings | 2.8 | 1.4 | 3.1 | 2.1 |
 
-Most of the gain in "listed as heard" comes from listing a little more readily:
-with the threshold set so both list equally many other birds, the gain is about
-1 point. Some of those other birds are really in the recording, but only one is
-labelled. "Ranked first" also counts birds under the 25% needed for "heard".
+Read these with care:
+
+- **BirdNET 3.0 was partly trained on iNaturalist recordings**, probably
+  including some of these. So the comparison was repeated on 568 iNaturalist
+  recordings of 198 species, all made and uploaded in Australia after 3.0 came
+  out on 12 January 2026. The gain held for hearing the bird, but not much of
+  it for ranking it first:
+
+  | | BirdNET 2.4 | BirdNET 3.0 |
+  |---|---|---|
+  | Labelled bird listed as heard | 62.2% | 81.0% |
+  | Labelled bird ranked first | 63.9% | 65.2% |
+  | Other birds listed, per recording | 0.44 | 1.49 |
+  | Birds not found there in that season, per 100 recordings | 2.5 | 1.6 |
+
+- **The other birds seem to be mostly real ones in the background**, which
+  nobody labelled. With place left out of the scores, only 1% to 8% of the ones
+  3.0 lists aren't found at that place, against 7% to 23% for 2.4. Random
+  guesses would give 50%. The most common are Rainbow Lorikeet, Australian Magpie and
+  Grey Fantail. But this can't show how many are mix-ups between local birds.
 
 Tried and left out:
 
-- **A rumble/wind filter** (high-pass at 120 Hz and 250 Hz). It never helped, on
-  clean recordings or with loud wind mixed in: 41.7% heard in wind without it,
-  40.6% with the 120 Hz filter (270 recordings).
-- **Hiding birds below a fixed chance** (1% or 3%). It lost birds that were there.
-- **Marking likely birds up.** It mostly listed more birds.
+- **A better resampler** (windowed sinc) for going from the microphone's 48 kHz
+  to 32 kHz. On 228 recordings it gained two birds and lost two.
+- **A rumble/wind filter** (high-pass at 120 Hz and 250 Hz), with 2.4. It never
+  helped, on clean recordings or with loud wind mixed in.
+- **Marking likely birds up**, with 2.4. It mostly listed more birds.
 
-366 of the 500 Australian field-guide species are in BirdNET. The rest
-(Wedge-tailed Eagle, Emu and Nankeen Kestrel among them) can't be identified by sound.
+481 of the 500 Australian field-guide species are in BirdNET (366 in 2.4). Of
+the 19 that aren't, five are second entries for birds listed under another name.
+The others can't be identified by sound: Australian Bustard, Australian
+Painted-snipe, Black Falcon, Black-breasted Buzzard, Black-necked Stork,
+Blue-billed Duck, Buff-breasted Buttonquail, Inland Dotterel, Lesser
+Frigatebird, Night Parrot, Partridge Pigeon, Spotted Harrier, White-throated
+Grasswren and Yellow-billed Spoonbill.

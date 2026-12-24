@@ -51,7 +51,7 @@ Field Guide, Sightings) showing the collection exported from the app — see
 
 ```sh
 brew install xcodegen
-scripts/birdnet/fetch-model.sh        # BirdNET sound-ID models (67 MB, not in git)
+scripts/birdnet/fetch-model.sh        # BirdNET sound-ID models (not in git)
 scripts/birdnet/fetch-tflite-ios.sh   # TensorFlow Lite runtime it runs on
 xcodegen generate
 open DownUnderBirdCollector.xcodeproj
@@ -115,12 +115,13 @@ testing on a phone.
   free `XENO_CANTO_API_KEY` secret), else iNaturalist — and stores the link
   and credit in `taxonomy_AU.json`. Calls stream when played; they're not
   bundled.
-- **Sound ID**: BirdNET V2.4 (6,522 classes, 3-second windows at 48 kHz).
-  `scripts/birdnet/fetch-model.sh` downloads it (from the pinned `birdnetlib`
-  PyPI wheel, checked by SHA-256); CI does this automatically. BirdNET labels
-  are matched to field-guide species by scientific, then common, name — 365
-  of the 500 Australian species. The web app runs it with LiteRT.js (WASM)
-  and downloads the 67 MB of models on first use; iOS runs it with TensorFlow
+- **Sound ID**: BirdNET+ V3.0 (3-second windows at 32 kHz), cut down to the
+  1,130 birds found in Australia. `scripts/birdnet/fetch-model.sh` makes it from
+  the BirdNET team's own releases, checked by SHA-256; CI does this automatically. BirdNET labels
+  are matched to field-guide species by common, then scientific, name — 481
+  of the 500 Australian species. How well it does is in
+  [`scripts/birdnet/README.md`](scripts/birdnet/README.md). The web app runs it with
+  LiteRT.js (WASM) and downloads the 61 MB of models on first use; iOS runs it with TensorFlow
   Lite and bundles it.
 - **Accounts and sync**: signing in keeps sightings in step between devices
   through Supabase, without photos. It's optional on iPhone and needed on the
@@ -144,8 +145,8 @@ Commons licences, credited in the app. AVONET morphology (CC BY 4.0) for size
 estimates. Map tiles © OpenStreetMap contributors (web version). Bird calls
 from xeno-canto and iNaturalist recordists under their Creative Commons
 licences, credited with each recording. Sound identification by
-[BirdNET](https://birdnet.cornell.edu) (K. Lisa Yang Center for Conservation
-Bioacoustics, Cornell Lab of Ornithology & Chemnitz University of Technology);
-the model is licensed **CC BY-NC-SA 4.0**, so the app must stay
-non-commercial (free, no ads or in-app purchases) while it includes it.
+[BirdNET](https://birdnet.cornell.edu) V3.0 (the BirdNET Team,
+Cornell Lab of Ornithology & Chemnitz University of Technology), Apache-2.0.
+Most of the photos and calls are for non-commercial use only, so the app must
+stay non-commercial (free, no ads or in-app purchases) while it includes them.
 Runtime: LiteRT.js / TensorFlow Lite (Apache 2.0).

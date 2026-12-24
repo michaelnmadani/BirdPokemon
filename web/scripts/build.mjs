@@ -67,13 +67,15 @@ for (const f of ['BirdPhotoClassifier.tflite', 'BirdPhotoClassifier_labels.txt',
   cpSync(join(photoModel, f), join(dist, 'models', photoDir, f));
 }
 
-// BirdNET model (CC BY-NC-SA 4.0), fetched by scripts/birdnet/fetch-model.sh.
-const birdnetFiles = ['BirdNET_GLOBAL_6K_V2.4_Model_FP32.tflite', 'BirdNET_GLOBAL_6K_V2.4_Labels.txt',
-  'BirdNET_GLOBAL_6K_V2.4_MData_Model_V2_FP16.tflite', 'LICENSE-BirdNET.txt'];
+// BirdNET models (Apache-2.0), fetched by scripts/birdnet/fetch-model.sh. Their
+// folder is versioned too (BIRDNET_DIR in js/soundid.js).
+const birdnetDir = readFileSync(join(src, 'js/soundid.js'), 'utf8').match(/BIRDNET_DIR = '([\w.-]+)'/)[1];
+const birdnetFiles = ['BirdNET_V3.0_Australia_float32.tflite.gz', 'BirdNET_Geomodel_V4.0_Australia.tflite',
+  'australian-birds.txt', 'LICENSE-BirdNET.txt'];
 const hasBirdnet = birdnetFiles.every((f) => existsSync(join(birdnet, f)));
 if (hasBirdnet) {
-  mkdirSync(join(dist, 'models/birdnet'), { recursive: true });
-  for (const f of birdnetFiles) cpSync(join(birdnet, f), join(dist, 'models/birdnet', f));
+  mkdirSync(join(dist, 'models', birdnetDir), { recursive: true });
+  for (const f of birdnetFiles) cpSync(join(birdnet, f), join(dist, 'models', birdnetDir, f));
 } else {
   console.warn('BirdNET model not found — building without sound ID (run scripts/birdnet/fetch-model.sh).');
 }
@@ -132,6 +134,7 @@ const version = hash.digest('hex').slice(0, 12);
 const precache = ['./', ...files.map((f) => `./${relative(dist, f).split('\\').join('/')}`)];
 writeFileSync(swPath, readFileSync(swPath, 'utf8')
   .replace('__VERSION__', version)
+  .replace('__BIRDNET_DIR__', birdnetDir)
   .replace('__PHOTO_MODEL_DIR__', photoDir)
   .replace('__PRECACHE__', JSON.stringify(precache, null, 2)));
 

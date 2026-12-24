@@ -1,0 +1,1130 @@
+BN00006	Acanthagenys rufogularis	Spiny-cheeked Honeyeater
+BN00008	Acanthis flammea	Redpoll
+BN00010	Acanthiza apicalis	Inland Thornbill
+BN00011	Acanthiza chrysorrhoa	Yellow-rumped Thornbill
+BN00012	Acanthiza cinerea	Grey Thornbill
+BN00013	Acanthiza ewingii	Tasmanian Thornbill
+BN00014	Acanthiza inornata	Western Thornbill
+BN00015	Acanthiza iredalei	Slender-billed Thornbill
+BN00016	Acanthiza katherina	Mountain Thornbill
+BN00017	Acanthiza lineata	Striated Thornbill
+BN00019	Acanthiza nana	Yellow Thornbill
+BN00020	Acanthiza pusilla	Brown Thornbill
+BN00021	Acanthiza reguloides	Buff-rumped Thornbill
+BN00022	Acanthiza robustirostris	Slaty-backed Thornbill
+BN00023	Acanthiza uropygialis	Chestnut-rumped Thornbill
+BN00024	Acanthorhynchus superciliosus	Western Spinebill
+BN00025	Acanthorhynchus tenuirostris	Eastern Spinebill
+BN00026	Acanthornis magna	Scrubtit
+BN09851	Tachyspiza cirrocephala	Collared Sparrowhawk
+BN09854	Tachyspiza fasciata	Brown Goshawk
+BN09856	Tachyspiza gularis	Japanese Sparrowhawk
+BN09859	Tachyspiza hiogaster	Variable Goshawk
+BN09865	Tachyspiza novaehollandiae	Grey Goshawk
+BN09870	Tachyspiza soloensis	Chinese Sparrowhawk
+BN00045	Acridotheres tristis	Common Myna
+BN00052	Acrocephalus australis	Australian Reed Warbler
+BN00080	Acrocephalus stentoreus	Clamorous Reed Warbler
+BN00104	Actitis hypoleucos	Common Sandpiper
+BN00121	Aegithina tiphia	Common Iora
+BN00128	Aegotheles albertisi	Mountain Owlet-nightjar
+BN00129	Aegotheles bennettii	Barred Owlet-nightjar
+BN00131	Aegotheles cristatus	Australian Owlet-nightjar
+BN00132	Aegotheles insignis	Feline Owlet-nightjar
+BN00146	Aerodramus fuciphagus	Edible-nest Swiftlet
+BN00147	Aerodramus hirundinaceus	Mountain Swiftlet
+BN00159	Aerodramus spodiopygius	White-rumped Swiftlet
+BN00160	Aerodramus terraereginae	Australian Swiftlet
+BN00162	Aerodramus vanikorensis	Uniform Swiftlet
+BN00176	Aethomyias papuensis	Papuan Scrubwren
+BN00177	Aethomyias perspicillatus	Buff-faced Scrubwren
+BN00242	Agropsar sturninus	Daurian Starling
+BN00244	Ailuroedus crassirostris	Green Catbird
+BN00245	Ailuroedus geislerorum	Tan-capped Catbird
+BN00246	Ailuroedus maculosus	Spotted Catbird
+BN00247	Ailuroedus melanotis	Black-eared Catbird
+BN00248	Ailuroedus stonii	Ochre-breasted Catbird
+BN00258	Alauda arvensis	Eurasian Skylark
+BN00268	Alcedo atthis	Common Kingfisher
+BN00269	Alcedo coerulescens	Cerulean Kingfisher
+BN00287	Aleadryas rufinucha	Rufous-naped Bellbird
+BN00300	Alectura lathami	Australian Brushturkey
+BN00305	Alisterus chloropterus	Papuan King Parrot
+BN00306	Alisterus scapularis	Australian King Parrot
+BN00321	Amalocichla incerta	Lesser Ground Robin
+BN00323	Amandava amandava	Red Avadavat
+BN00329	Amaurornis moluccana	Pale-vented Bush-hen
+BN00331	Amaurornis phoenicurus	White-breasted Waterhen
+BN00405	Amytornis ballarae	Kalkadoon Grasswren
+BN00406	Amytornis barbatus	Grey Grasswren
+BN00407	Amytornis dorotheae	Carpentarian Grasswren
+BN00408	Amytornis goyderi	Eyrean Grasswren
+BN00409	Amytornis housei	Black Grasswren
+BN00410	Amytornis merrotsyi	Short-tailed Grasswren
+BN00411	Amytornis modestus	Thick-billed Grasswren
+BN00416	Amytornis textilis	Western Grasswren
+BN00412	Amytornis oweni	Sandhill Grasswren
+BN00413	Amytornis purnelli	Dusky Grasswren
+BN00414	Amytornis rowleyi	Opalton Grasswren
+BN00415	Amytornis striatus	Striated Grasswren
+BN00417	Amytornis whitei	Pilbara Grasswren
+BN00437	Anarhynchus alexandrinus	Kentish Plover
+BN00440	Anarhynchus atrifrons	Tibetan Sand Plover
+BN00441	Anarhynchus bicinctus	Double-banded Plover
+BN00446	Anarhynchus javanicus	Javan Plover
+BN00447	Anarhynchus leschenaultii	Greater Sand Plover
+BN00449	Anarhynchus mongolus	Siberian Sand Plover
+BN00455	Anarhynchus peronii	Malaysian Plover
+BN00456	Anarhynchus ruficapillus	Red-capped Plover
+BN00468	Anas castanea	Chestnut Teal
+BN00477	Anas gibberifrons	Sunda Teal
+BN00478	Anas gracilis	Grey Teal
+BN00483	Anas platyrhynchos	Mallard
+BN00487	Anas superciliosa	Pacific Black Duck
+BN00503	Anhinga melanogaster	Oriental Darter
+BN00504	Anhinga novaehollandiae	Australasian Darter
+BN00521	Anous minutus	Black Noddy
+BN00522	Anous stolidus	Brown Noddy
+BN00523	Anous tenuirostris	Lesser Noddy
+BN00525	Anser anser	Greylag Goose
+BN00535	Anseranas semipalmata	Magpie Goose
+BN00541	Anthochaera carunculata	Red Wattlebird
+BN00542	Anthochaera chrysoptera	Little Wattlebird
+BN00543	Anthochaera lunulata	Western Wattlebird
+BN00544	Anthochaera paradoxa	Yellow Wattlebird
+BN00545	Anthochaera phrygia	Regent Honeyeater
+BN00553	Anthracoceros albirostris	Oriental Pied Hornbill
+BN00571	Anthreptes malacensis	Brown-throated Sunbird
+BN00582	Anthus australis	Australian Pipit
+BN00588	Anthus campestris	Tawny Pipit
+BN00609	Anthus novaeseelandiae	New Zealand Pipit
+BN00619	Anthus rufulus	Paddyfield Pipit
+BN00627	Antigone antigone	Sarus Crane
+BN00629	Antigone rubicunda	Brolga
+BN00680	Aphelocephala leucopsis	Southern Whiteface
+BN00681	Aphelocephala nigricincta	Banded Whiteface
+BN00682	Aphelocephala pectoralis	Chestnut-breasted Whiteface
+BN00695	Aplonis cantoroides	Singing Starling
+BN00703	Aplonis metallica	Metallic Starling
+BN00704	Aplonis minor	Short-tailed Starling
+BN00716	Aprosmictus erythropterus	Red-winged Parrot
+BN00719	Aptenodytes patagonicus	King Penguin
+BN00726	Apus affinis	Little Swift
+BN00737	Apus pacificus	Fork-tailed Swift
+BN00742	Aquila audax	Wedge-tailed Eagle
+BN00744	Aquila fasciata	Bonelli's Eagle
+BN00810	Ardea alba	Great Egret
+BN00820	Ardea intermedia	Medium Egret
+BN00823	Ardea plumifera	Plumed Egret
+BN00812	Ardea cinerea	Grey Heron
+BN00822	Ardea pacifica	White-necked Heron
+BN00824	Ardea purpurea	Purple Heron
+BN00825	Ardea sumatrana	Great-billed Heron
+BN00827	Ardenna carneipes	Flesh-footed Shearwater
+BN00828	Ardenna creatopus	Pink-footed Shearwater
+BN00829	Ardenna gravis	Great Shearwater
+BN00830	Ardenna grisea	Sooty Shearwater
+BN00831	Ardenna pacifica	Wedge-tailed Shearwater
+BN00832	Ardenna tenuirostris	Short-tailed Shearwater
+BN00838	Ardeola speciosa	Javan Pond Heron
+BN00843	Arenaria interpres	Ruddy Turnstone
+BN00899	Arses insularis	Ochre-collared Monarch
+BN00900	Arses kaupi	Pied Monarch
+BN00901	Arses lorealis	Frill-necked Monarch
+BN00902	Arses telescopthalmus	Frilled Monarch
+BN00904	Artamus cinereus	Black-faced Woodswallow
+BN00905	Artamus cyanopterus	Dusky Woodswallow
+BN00908	Artamus leucorynchus	White-breasted Woodswallow
+BN00909	Artamus maximus	Great Woodswallow
+BN00911	Artamus minor	Little Woodswallow
+BN00913	Artamus personatus	Masked Woodswallow
+BN00914	Artamus superciliosus	White-browed Woodswallow
+BN00926	Ashbyia lovensis	Gibberbird
+BN01027	Atrichornis clamosus	Noisy Scrubbird
+BN01028	Atrichornis rufescens	Rufous Scrubbird
+BN01068	Aviceda subcristata	Pacific Baza
+BN01072	Aythya australis	Hardhead
+BN01101	Barnardius zonarius	Australian Ringneck
+BN01161	Biziura lobata	Musk Duck
+BN01177	Bolemoreus frenatus	Bridled Honeyeater
+BN01178	Bolemoreus hindwoodi	Eungella Honeyeater
+BN01197	Botaurus poiciloptilus	Australasian Bittern
+BN01211	Brachypteryx leucophris	Lesser Shortwing
+BN00814	Ardea coromanda	Eastern Cattle Egret
+BN02141	Cincloramphus bivittatus	Buff-banded Thicketbird
+BN01279	Bulweria bulwerii	Bulwer's Petrel
+BN01284	Burhinus grallarius	Bush Stone-curlew
+BN01332	Butorides striata	Striated Heron
+BN01352	Cacatua sulphurea	Yellow-crested Cockatoo
+BN01343	Cacatua ducorpsii	Solomons Corella
+BN01344	Cacatua galerita	Sulphur-crested Cockatoo
+BN01347	Cacatua leadbeateri	Pink Cockatoo
+BN01349	Cacatua ophthalmica	Blue-eyed Cockatoo
+BN01350	Cacatua pastinator	Western Corella
+BN01351	Cacatua sanguinea	Little Corella
+BN01353	Cacatua tenuirostris	Long-billed Corella
+BN01367	Cacomantis castaneiventris	Chestnut-breasted Cuckoo
+BN01368	Cacomantis flabelliformis	Fan-tailed Cuckoo
+BN01429	Caliechthrus leucolophus	White-crowned Cuckoo
+BN01369	Cacomantis merulinus	Plaintive Cuckoo
+BN04623	Heteroscenes pallidus	Pallid Cuckoo
+BN01371	Cacomantis sepulcralis	Sunda Brush Cuckoo
+BN01373	Cacomantis variolosus	Sahul Brush Cuckoo
+BN01375	Cairina moschata	Muscovy Duck
+BN01376	Calamanthus campestris	Rufous Fieldwren
+BN04735	Hylacola cauta	Shy Heathwren
+BN01377	Calamanthus fuliginosus	Striated Fieldwren
+BN01378	Calamanthus montanellus	Western Fieldwren
+BN04736	Hylacola pyrrhopygia	Chestnut-rumped Heathwren
+BN01405	Calidris acuminata	Sharp-tailed Sandpiper
+BN01406	Calidris alba	Sanderling
+BN01409	Calidris canutus	Red Knot
+BN01410	Calidris falcinellus	Broad-billed Sandpiper
+BN01411	Calidris ferruginea	Curlew Sandpiper
+BN01416	Calidris melanotos	Pectoral Sandpiper
+BN01417	Calidris minuta	Little Stint
+BN01420	Calidris pugnax	Ruff
+BN01423	Calidris ruficollis	Red-necked Stint
+BN01424	Calidris subminuta	Long-toed Stint
+BN01427	Calidris tenuirostris	Great Knot
+BN01430	Caligavis chrysops	Yellow-faced Honeyeater
+BN01431	Caligavis obscura	Obscure Honeyeater
+BN01432	Caligavis subfrenata	Black-throated Honeyeater
+BN01441	Callipepla californica	California Quail
+BN01446	Callocephalon fimbriatum	Gang-gang Cockatoo
+BN01449	Caloenas nicobarica	Nicobar Pigeon
+BN01453	Calonectris leucomelas	Streaked Shearwater
+BN01467	Calyptorhynchus banksii	Red-tailed Black Cockatoo
+BN01468	Calyptorhynchus lathami	Glossy Black Cockatoo
+BN01506	Campochaera sloetii	Golden Cuckooshrike
+BN01574	Caprimulgus affinis	Savanna Nightjar
+BN01593	Caprimulgus macrurus	Large-tailed Nightjar
+BN01597	Caprimulgus meesi	Mees's Nightjar
+BN01605	Caprimulgus ritae	Timor Nightjar
+BN01623	Carduelis carduelis	European Goldfinch
+BN01627	Caridonax fulgidus	White-rumped Kingfisher
+BN01664	Carterornis chrysomela	Golden Monarch
+BN01665	Carterornis leucotis	White-eared Monarch
+BN01674	Casuarius casuarius	Southern Cassowary
+BN01675	Casuarius unappendiculatus	Northern Cassowary
+BN01708	Cecropis daurica	Eastern Red-rumped Swallow
+BN01733	Centropus ateralbus	White-necked Coucal
+BN01734	Centropus bengalensis	Lesser Coucal
+BN01735	Centropus bernsteini	Black-billed Coucal
+BN01745	Centropus menbeki	Ivory-billed Coucal
+BN01749	Centropus phasianinus	Pheasant Coucal
+BN01752	Centropus sinensis	Greater Coucal
+BN01795	Cereopsis novaehollandiae	Cape Barren Goose
+BN01815	Certhionyx variegatus	Pied Honeyeater
+BN01824	Ceyx azureus	Azure Kingfisher
+BN01840	Ceyx rufidorsa	Rufous-backed Dwarf Kingfisher
+BN01839	Ceyx pusillus	Little Kingfisher
+BN01843	Ceyx solitarius	Papuan Dwarf Kingfisher
+BN01854	Chaetorhynchus papuensis	Drongo Fantail
+BN01866	Chalcites basalis	Horsfield's Bronze Cuckoo
+BN01868	Chalcites lucidus	Shining Bronze Cuckoo
+BN01871	Chalcites minutillus	Little Bronze Cuckoo
+BN01872	Chalcites osculans	Black-eared Cuckoo
+BN01882	Chalcophaps indica	Common Emerald Dove
+BN01883	Chalcophaps longirostris	Pacific Emerald Dove
+BN01884	Chalcophaps stephani	Stephan's Emerald Dove
+BN01886	Chalcopsitta cardinalis	Cardinal Lory
+BN01888	Chalcopsitta fuscata	Dusky Lory
+BN01889	Chalcopsitta scintillata	Yellow-streaked Lory
+BN00459	Anarhynchus veredus	Oriental Plover
+BN01920	Charmosyna stellae	Stella's Lorikeet
+BN01931	Chenonetta jubata	Maned Duck
+BN01934	Cheramoeca leucosterna	White-backed Swallow
+BN01949	Chlamydera cerviniventris	Fawn-breasted Bowerbird
+BN01950	Chlamydera guttata	Western Bowerbird
+BN01952	Chlamydera maculata	Spotted Bowerbird
+BN01953	Chlamydera nuchalis	Great Bowerbird
+BN01958	Chlidonias hybrida	Whiskered Tern
+BN01959	Chlidonias leucopterus	White-winged Tern
+BN01961	Chloebia gouldiae	Gouldian Finch
+BN01973	Chloris chloris	European Greenfinch
+BN02064	Chroicocephalus novaehollandiae	Silver Gull
+BN02066	Chroicocephalus ridibundus	Black-headed Gull
+BN01870	Chalcites meyerii	White-eared Bronze Cuckoo
+BN03265	Diphyllodes magnificus	Magnificent Bird-of-paradise
+BN02114	Cicinnurus regius	King Bird-of-paradise
+BN02118	Ciconia episcopus	Asian Woolly-necked Stork
+BN02142	Cincloramphus cruralis	Brown Songlark
+BN02145	Cincloramphus macrurus	Papuan Grassbird
+BN02147	Cincloramphus mathewsi	Rufous Songlark
+BN02150	Cincloramphus timoriensis	Tawny Grassbird
+BN02153	Cinclosoma ajax	Painted Quail-thrush
+BN02154	Cinclosoma alisteri	Nullarbor Quail-thrush
+BN02155	Cinclosoma castaneothorax	Chestnut-breasted Quail-thrush
+BN02156	Cinclosoma castanotum	Chestnut Quail-thrush
+BN02157	Cinclosoma cinnamomeum	Cinnamon Quail-thrush
+BN02158	Cinclosoma clarum	Copperback Quail-thrush
+BN02159	Cinclosoma marginatum	Western Quail-thrush
+BN02160	Cinclosoma punctatum	Spotted Quail-thrush
+BN02177	Cinnyris buettikoferi	Apricot-breasted Sunbird
+BN02189	Cinnyris frenatus	Sahul Sunbird
+BN02199	Cinnyris jugularis	Garden Sunbird
+BN02212	Cinnyris ornatus	Ornate Sunbird
+BN02223	Cinnyris solaris	Flame-breasted Sunbird
+BN02237	Circaetus gallicus	Short-toed Snake Eagle
+BN02241	Circus approximans	Swamp Harrier
+BN02260	Cissomela pectoralis	Banded Honeyeater
+BN02285	Cisticola exilis	Golden-headed Cisticola
+BN02293	Cisticola juncidis	Zitting Cisticola
+BN02323	Cladorhynchus leucocephalus	Banded Stilt
+BN02339	Climacteris affinis	White-browed Treecreeper
+BN02340	Climacteris erythrops	Red-browed Treecreeper
+BN02341	Climacteris melanurus	Black-tailed Treecreeper
+BN02342	Climacteris picumnus	Brown Treecreeper
+BN02343	Climacteris rufus	Rufous Treecreeper
+BN03047	Dacelo rex	Shovel-billed Kookaburra
+BN02436	Collocalia esculenta	Glossy Swiftlet
+BN02447	Colluricincla megarhyncha	Little Shrikethrush
+BN02445	Colluricincla boweri	Bower's Shrikethrush
+BN02446	Colluricincla harmonica	Grey Shrikethrush
+BN02449	Colluricincla woodwardi	Sandstone Shrikethrush
+BN02467	Columba leucomela	White-headed Pigeon
+BN02469	Columba livia	Rock Dove
+BN02485	Columba vitiensis	Metallic Pigeon
+BN02522	Conopophila albogularis	Rufous-banded Honeyeater
+BN02523	Conopophila rufogularis	Rufous-throated Honeyeater
+BN02524	Conopophila whitei	Grey Honeyeater
+BN02571	Coracina boyeri	Boyer's Cuckooshrike
+BN02572	Coracina caeruleogrisea	Stout-billed Cuckooshrike
+BN03404	Edolisoma dohertyi	Pale-shouldered Cicadabird
+BN03408	Edolisoma incertum	Black-shouldered Cicadabird
+BN02582	Coracina lineata	Barred Cuckooshrike
+BN02583	Coracina longicauda	Hooded Cuckooshrike
+BN02585	Coracina maxima	Ground Cuckooshrike
+BN03410	Edolisoma melas	Black Cicadabird
+BN03414	Edolisoma montanum	Black-bellied Cuckooshrike
+BN02587	Coracina novaehollandiae	Black-faced Cuckooshrike
+BN02589	Coracina papuensis	White-bellied Cuckooshrike
+BN02591	Coracina personata	Wallacean Cuckooshrike
+BN03420	Edolisoma remotum	Bismarck Cicadabird
+BN03424	Edolisoma schisticeps	Grey-headed Cuckooshrike
+BN02606	Corcorax melanorhamphos	White-winged Chough
+BN02607	Cormobates leucophaea	White-throated Treecreeper
+BN02613	Corvus bennetti	Little Crow
+BN02620	Corvus coronoides	Australian Raven
+BN02625	Corvus florensis	Flores Crow
+BN02630	Corvus insularis	Bismarck Crow
+BN02634	Corvus macrorhynchos	Large-billed Crow
+BN02636	Corvus mellori	Little Raven
+BN02640	Corvus orru	Torresian Crow
+BN02651	Corvus tasmanicus	Forest Raven
+BN02653	Corvus tristis	Grey Crow
+BN02706	Coturnix pectoralis	Stubble Quail
+BN02717	Cracticus argenteus	Silver-backed Butcherbird
+BN02722	Cracticus torquatus	Grey Butcherbird
+BN02718	Cracticus cassicus	Hooded Butcherbird
+BN02720	Cracticus mentalis	Black-backed Butcherbird
+BN02721	Cracticus nigrogularis	Pied Butcherbird
+BN06822	Origma murina	Rusty Mouse-warbler
+BN06823	Origma robusta	Mountain Mouse-warbler
+BN02854	Cuculus lepidus	Sunda Cuckoo
+BN02856	Cuculus optatus	Oriental Cuckoo
+BN02861	Culicicapa ceylonensis	Grey-headed Canary-flycatcher
+BN02965	Cyanoramphus cookii	Norfolk Parakeet
+BN02975	Cyclopsitta diophthalma	Double-eyed Fig Parrot
+BN02978	Cygnus atratus	Black Swan
+BN03694	Eumyias hyacinthinus	Timor Blue Flycatcher
+BN03038	Cypsiurus balasiensis	Asian Palm Swift
+BN03044	Dacelo gaudichaud	Rufous-bellied Kookaburra
+BN03045	Dacelo leachii	Blue-winged Kookaburra
+BN03046	Dacelo novaeguineae	Laughing Kookaburra
+BN03060	Daphoenositta chrysoptera	Varied Sittella
+BN03063	Daption capense	Pintado Petrel
+BN03076	Dasyornis brachypterus	Eastern Bristlebird
+BN03077	Dasyornis broadbenti	Rufous Bristlebird
+BN03078	Dasyornis longirostris	Western Bristlebird
+BN03126	Dendrocygna arcuata	Wandering Whistling Duck
+BN03129	Dendrocygna eytoni	Plumed Whistling Duck
+BN03130	Dendrocygna guttata	Spotted Whistling Duck
+BN03158	Devioeca papuana	Canary Flyrobin
+BN03174	Dicaeum geelvinkianum	Red-capped Flowerpecker
+BN03177	Dicaeum hirundinaceum	Mistletoebird
+BN03182	Dicaeum keiense	Pink-breasted Flowerpecker
+BN03179	Dicaeum igniferum	Black-fronted Flowerpecker
+BN03184	Dicaeum maugei	Red-chested Flowerpecker
+BN03197	Dicaeum trigonostigma	Orange-bellied Flowerpecker
+BN03211	Dicrurus bracteatus	Spangled Drongo
+BN03213	Dicrurus densus	Wallacean Drongo
+BN03216	Dicrurus hottentottus	Hair-crested Drongo
+BN03217	Dicrurus leucophaeus	Ashy Drongo
+BN03220	Dicrurus macrocercus	Black Drongo
+BN03259	Diomedea antipodensis	Antipodean Albatross
+BN03261	Diomedea epomophora	Southern Royal Albatross
+BN03262	Diomedea exulans	Snowy Albatross
+BN03263	Diomedea sanfordi	Northern Royal Albatross
+BN03286	Drepanornis albertisi	Black-billed Sicklebill
+BN03293	Dromaius novaehollandiae	Emu
+BN03298	Drymodes beccarii	Papuan Scrub Robin
+BN03299	Drymodes brunneopygia	Southern Scrub Robin
+BN03300	Drymodes superciliaris	Northern Scrub Robin
+BN03337	Ducula aenea	Green Imperial Pigeon
+BN03342	Ducula bicolor	Pied Imperial Pigeon
+BN03345	Ducula chalconota	Rufescent Imperial Pigeon
+BN03354	Ducula lacernulata	Dark-backed Imperial Pigeon
+BN03365	Ducula pacifica	Pacific Imperial Pigeon
+BN03368	Ducula pinon	Pinon's Imperial Pigeon
+BN03369	Ducula pistrinaria	Island Imperial Pigeon
+BN03372	Ducula rosacea	Pink-headed Imperial Pigeon
+BN03373	Ducula rubricera	Red-knobbed Imperial Pigeon
+BN03374	Ducula rufigaster	Purple-tailed Imperial Pigeon
+BN03375	Ducula spilorrhoa	Torresian Imperial Pigeon
+BN03377	Ducula whartoni	Christmas Imperial Pigeon
+BN03378	Ducula zoeae	Zoe's Imperial Pigeon
+BN01192	Botaurus flavicollis	Black Bittern
+BN03395	Eclectus polychloros	Papuan Eclectus
+BN03397	Eclectus roratus	Moluccan Eclectus
+BN03426	Edolisoma tenuirostre	Sahul Cicadabird
+BN03432	Egretta garzetta	Little Egret
+BN03434	Egretta novaehollandiae	White-faced Heron
+BN03435	Egretta picata	Pied Heron
+BN03437	Egretta sacra	Pacific Reef Heron
+BN03465	Elanus axillaris	Black-shouldered Kite
+BN03466	Elanus caeruleus	Black-winged Kite
+BN03468	Elanus scriptus	Letter-winged Kite
+BN03506	Emblema modestum	Plum-headed Finch
+BN03507	Emblema pictum	Painted Finch
+BN03508	Emblema ruficauda	Star Finch
+BN03543	Entomyzon cyanotis	Blue-faced Honeyeater
+BN03544	Eolophus roseicapilla	Galah
+BN03547	Eopsaltria australis	Eastern Yellow Robin
+BN03548	Eopsaltria capito	Pale-yellow Robin
+BN03549	Eopsaltria georgiana	White-breasted Robin
+BN03550	Eopsaltria griseogularis	Western Yellow Robin
+BN03551	Eopsaltria leucops	White-faced Robin
+BN03555	Epimachus fastosus	Black Sicklebill
+BN03565	Epthianura albifrons	White-fronted Chat
+BN03566	Epthianura aurifrons	Orange Chat
+BN03567	Epthianura crocea	Yellow Chat
+BN03568	Epthianura tricolor	Crimson Chat
+BN03615	Erythrogonys cinctus	Red-kneed Dotterel
+BN03622	Erythropitta macklotii	Papuan Pitta
+BN03639	Erythrura trichroa	Blue-faced Parrotfinch
+BN03642	Esacus magnirostris	Beach Stone-curlew
+BN03644	Estrilda astrild	Common Waxbill
+BN03671	Eudynamys scolopaceus	Asian Koel
+BN03670	Eudynamys orientalis	Pacific Koel
+BN03673	Eudyptes chrysolophus	Macaroni Penguin
+BN03676	Eudyptes pachyrhynchus	Fiordland Penguin
+BN03678	Eudyptes schlegeli	Royal Penguin
+BN03680	Eudyptula minor	Little Penguin
+BN03683	Eugerygone rubra	Garnet Robin
+BN03777	Eurostopodus argus	Spotted Nightjar
+BN03780	Eurostopodus mystacalis	White-throated Nightjar
+BN03791	Eurystomus orientalis	Oriental Dollarbird
+BN09798	Synoicus chinensis	King Quail
+BN03807	Falco berigora	Brown Falcon
+BN03809	Falco cenchroides	Nankeen Kestrel
+BN03820	Falco hypoleucos	Grey Falcon
+BN03822	Falco longipennis	Australian Hobby
+BN03824	Falco moluccensis	Spotted Kestrel
+BN03828	Falco peregrinus	Peregrine Falcon
+BN03834	Falco severus	Oriental Hobby
+BN03842	Falcunculus frontatus	Eastern Shriketit
+BN03843	Falcunculus leucogaster	Western Shriketit
+BN03844	Falcunculus whitei	Northern Shriketit
+BN03853	Ficedula dumetoria	Rufous-chested Flycatcher
+BN03856	Ficedula harterti	Sumba Flycatcher
+BN03859	Ficedula hyperythra	Snowy-browed Flycatcher
+BN03877	Ficedula timorensis	Black-banded Flycatcher
+BN03879	Ficedula westermanni	Little Pied Flycatcher
+BN03942	Fregata minor	Great Frigatebird
+BN03946	Fregetta tropica	Black-bellied Storm Petrel
+BN03948	Fringilla coelebs	Eurasian Chaffinch
+BN03970	Fulica atra	Eurasian Coot
+BN04018	Gallicolumba rufigula	Cinnamon Ground Dove
+BN04020	Gallicrex cinerea	Watercock
+BN04023	Gallinago gallinago	Common Snipe
+BN04024	Gallinago hardwickii	Latham's Snipe
+BN04030	Gallinago megala	Swinhoe's Snipe
+BN04036	Gallinago stenura	Pin-tailed Snipe
+BN04039	Gallinula chloropus	Common Moorhen
+BN10286	Tribonyx mortierii	Tasmanian Nativehen
+BN04044	Gallinula tenebrosa	Dusky Moorhen
+BN10287	Tribonyx ventralis	Black-tailed Nativehen
+BN04047	Gallirallus castaneoventris	Chestnut Rail
+BN04052	Gallirallus philippensis	Buff-banded Rail
+BN04054	Gallirallus sylvestris	Lord Howe Woodhen
+BN04063	Gallus gallus	Red Junglefowl
+BN04066	Gallus varius	Green Junglefowl
+BN04070	Garritornis isidorei	Papuan Babbler
+BN04094	Gavicalis fasciogularis	Mangrove Honeyeater
+BN04095	Gavicalis versicolor	Varied Honeyeater
+BN04096	Gavicalis virescens	Singing Honeyeater
+BN04100	Gelochelidon macrotarsa	Australian Tern
+BN04101	Gelochelidon nilotica	Gull-billed Tern
+BN04107	Geoffroyus geoffroyi	Red-cheeked Parrot
+BN04108	Geoffroyus heteroclitus	Song Parrot
+BN04109	Geoffroyus simplex	Blue-collared Parrot
+BN04119	Geokichla interpres	Chestnut-capped Thrush
+BN04124	Geokichla peronii	Orange-sided Thrush
+BN04131	Geopelia cuneata	Diamond Dove
+BN04132	Geopelia humeralis	Bar-shouldered Dove
+BN04133	Geopelia maugeus	Barred Dove
+BN04134	Geopelia placida	Peaceful Dove
+BN04135	Geopelia striata	Zebra Dove
+BN04136	Geophaps plumifera	Spinifex Pigeon
+BN04137	Geophaps scripta	Squatter Pigeon
+BN04191	Gerygone chloronota	Green-backed Gerygone
+BN04192	Gerygone chrysogaster	Yellow-bellied Gerygone
+BN04196	Gerygone fusca	Western Gerygone
+BN04199	Gerygone inornata	Plain Gerygone
+BN04200	Gerygone levigaster	Mangrove Gerygone
+BN04201	Gerygone magnirostris	Large-billed Gerygone
+BN04202	Gerygone modesta	Norfolk Gerygone
+BN04203	Gerygone mouki	Brown Gerygone
+BN04204	Gerygone olivacea	White-throated Gerygone
+BN04205	Gerygone palpebrosa	Fairy Gerygone
+BN04206	Gerygone ruficollis	Brown-breasted Gerygone
+BN04207	Gerygone sulphurea	Golden-bellied Gerygone
+BN04208	Gerygone tenebrosa	Dusky Gerygone
+BN04210	Glareola isabella	Australian Pratincole
+BN04212	Glareola maldivarum	Oriental Pratincole
+BN04249	Gliciphila melanops	Tawny-crowned Honeyeater
+BN04253	Glycichaera fallax	Green-backed Honeyeater
+BN04264	Goura victoria	Victoria Crowned Pigeon
+BN04331	Grallina bruijnii	Torrent-lark
+BN04332	Grallina cyanoleuca	Magpie-lark
+BN04343	Grantiella picta	Painted Honeyeater
+BN04365	Gygis alba	Atlantic White Tern
+BN04391	Gymnorhina tibicen	Australian Magpie
+BN04418	Haematopus finschi	South Island Oystercatcher
+BN04419	Haematopus fuliginosus	Sooty Oystercatcher
+BN04421	Haematopus longirostris	Pied Oystercatcher
+BN04879	Icthyophaga leucogaster	White-bellied Sea Eagle
+BN04449	Haliastur indus	Brahminy Kite
+BN04450	Haliastur sphenurus	Whistling Kite
+BN04476	Harpyopsis novaeguineae	Papuan Eagle
+BN04484	Heleia crassirostris	Thick-billed Heleia
+BN04485	Heleia dohertyi	Crested Heleia
+BN04493	Heleia wallacei	Yellow-spectacled Heleia
+BN04541	Hemiprocne longipennis	Grey-rumped Treeswift
+BN04542	Hemiprocne mystacea	Moustached Treeswift
+BN04577	Henicophaps albifrons	New Guinea Bronzewing
+BN04611	Heteromunia pectoralis	Pictorella Mannikin
+BN04614	Heteromyias cinereifrons	Grey-headed Robin
+BN04632	Hieraaetus morphnoides	Little Eagle
+BN04645	Himantopus himantopus	Black-winged Stilt
+BN04646	Himantopus leucocephalus	Pied Stilt
+BN04655	Hirundapus caudacutus	White-throated Needletail
+BN04666	Hirundo javanica	Pacific Swallow
+BN04670	Hirundo neoxena	Welcome Swallow
+BN04673	Hirundo rustica	Barn Swallow
+BN04689	Horornis flavolivaceus	Aberrant Bush Warbler
+BN04696	Hydrobates castro	Band-rumped Storm Petrel
+BN04702	Hydrobates leucorhous	Leach's Storm Petrel
+BN04708	Hydrobates monorhis	Swinhoe's Storm Petrel
+BN04717	Hydroprogne caspia	Caspian Tern
+BN04780	Hypocharmosyna placentis	Red-flanked Lorikeet
+BN04797	Hypothymis azurea	Black-naped Monarch
+BN04883	Ictinaetus malaiensis	Black Eagle
+BN04938	Irediparra gallinacea	Comb-crested Jacana
+BN01188	Botaurus cinnamomeus	Cinnamon Bittern
+BN01189	Botaurus dubius	Black-backed Bittern
+BN01198	Botaurus sinensis	Yellow Bittern
+BN04980	Kempiella flavovirescens	Olive Flyrobin
+BN04981	Kempiella griseoceps	Yellow-legged Flyrobin
+BN05030	Lalage atrovirens	Black-browed Triller
+BN05034	Lalage leucomela	Varied Triller
+BN05044	Lalage nigra	Pied Triller
+BN05047	Lalage sueurii	White-shouldered Triller
+BN05048	Lalage tricolor	White-winged Triller
+BN05138	Lanius schach	Long-tailed Shrike
+BN05158	Larus dominicanus	Kelp Gull
+BN05159	Larus fuscus	Lesser Black-backed Gull
+BN05169	Larus pacificus	Pacific Gull
+BN05192	Lathamus discolor	Swift Parrot
+BN05208	Leipoa ocellata	Malleefowl
+BN05245	Leptocoma aspasia	Black Sunbird
+BN05282	Leucocarbo atriceps	Imperial Shag
+BN05311	Leucosarcia melanoleuca	Wonga Pigeon
+BN05320	Lewinia pectoralis	Lewin's Rail
+BN05322	Lichenostomus cratitius	Purple-gaped Honeyeater
+BN05323	Lichenostomus melanops	Yellow-tufted Honeyeater
+BN05324	Lichmera alboauricularis	Silver-eared Honeyeater
+BN05327	Lichmera flavicans	Flame-eared Honeyeater
+BN05329	Lichmera indistincta	Brown Honeyeater
+BN05338	Limnodromus semipalmatus	Asian Dowitcher
+BN05343	Limosa lapponica	Bar-tailed Godwit
+BN05344	Limosa limosa	Black-tailed Godwit
+BN05388	Locustella montis	Javan Bush Warbler
+BN05396	Lonchura atricapilla	Chestnut Munia
+BN05398	Lonchura castaneothorax	Chestnut-breasted Mannikin
+BN05407	Lonchura leucogastroides	Javan Munia
+BN05411	Lonchura molucca	Black-faced Munia
+BN07068	Padda oryzivora	Java Sparrow
+BN05417	Lonchura punctulata	Scaly-breasted Munia
+BN05434	Lophoictinia isura	Square-tailed Kite
+BN05435	Lopholaimus antarcticus	Topknot Pigeon
+BN05442	Lophorina latipennis	Greater Lophorina
+BN05469	Lophotriorchis kienerii	Rufous-bellied Eagle
+BN05503	Lorius hypoinochrous	Purple-bellied Lory
+BN05504	Lorius lory	Black-capped Lory
+BN05540	Machaerirhynchus flaviventer	Yellow-breasted Boatbill
+BN05541	Machaerirhynchus nigripectus	Black-breasted Boatbill
+BN05559	Macronectes giganteus	Southern Giant Petrel
+BN05560	Macronectes halli	Northern Giant Petrel
+BN05572	Macropygia amboinensis	Amboyna Cuckoo-Dove
+BN05575	Macropygia emiliana	Ruddy Cuckoo-Dove
+BN05577	Macropygia mackinlayi	Spot-breasted Cuckoo-Dove
+BN05578	Macropygia magna	Timor Cuckoo-Dove
+BN05580	Macropygia nigrirostris	Bar-tailed Cuckoo-Dove
+BN05581	Macropygia phasianella	Brown Cuckoo-Dove
+BN05582	Macropygia ruficeps	Little Cuckoo-Dove
+BN05586	Macropygia unchall	Barred Cuckoo-Dove
+BN05615	Malacorhynchus membranaceus	Pink-eared Duck
+BN05629	Malurus alboscapulatus	White-shouldered Fairywren
+BN05630	Malurus amabilis	Lovely Fairywren
+BN05631	Malurus assimilis	Purple-backed Fairywren
+BN05632	Malurus coronatus	Purple-crowned Fairywren
+BN05633	Malurus cyaneus	Superb Fairywren
+BN05634	Malurus cyanocephalus	Emperor Fairywren
+BN05635	Malurus elegans	Red-winged Fairywren
+BN05636	Malurus lamberti	Variegated Fairywren
+BN05637	Malurus leucopterus	White-winged Fairywren
+BN05638	Malurus melanocephalus	Red-backed Fairywren
+BN05639	Malurus pulcherrimus	Blue-breasted Fairywren
+BN05640	Malurus splendens	Splendid Fairywren
+BN05646	Manorina flavigula	Yellow-throated Miner
+BN05647	Manorina melanocephala	Noisy Miner
+BN05648	Manorina melanophrys	Bell Miner
+BN05649	Manorina melanotis	Black-eared Miner
+BN05650	Manucodia ater	Glossy-mantled Manucode
+BN05651	Manucodia chalybatus	Crinkle-collared Manucode
+BN05652	Manucodia comrii	Curl-crested Manucode
+BN08311	Psilopogon haemacephalus	Coppersmith Barbet
+BN08097	Poodytes carteri	Spinifexbird
+BN08098	Poodytes gramineus	Little Grassbird
+BN05695	Megapodius decollatus	New Guinea Scrubfowl
+BN05696	Megapodius eremita	Melanesian Megapode
+BN05703	Megapodius reinwardt	Orange-footed Scrubfowl
+BN05787	Melanocharis arfakiana	Obscure Berrypecker
+BN05790	Melanocharis longicauda	Mid-mountain Berrypecker
+BN05791	Melanocharis nigra	Black Berrypecker
+BN05794	Melanocharis versteri	Fan-tailed Berrypecker
+BN05805	Melanodryas bimaculata	White-rumped Robin
+BN05807	Melanodryas cucullata	Hooded Robin
+BN05808	Melanodryas cyanus	Slaty Robin
+BN05809	Melanodryas pulverulenta	Mangrove Robin
+BN05811	Melanodryas vittata	Dusky Robin
+BN05818	Melanorectes nigrescens	Black Pitohui
+BN05823	Meleagris gallopavo	Wild Turkey
+BN05831	Melidectes rufocrissalis	Yellow-browed Melidectes
+BN05832	Melidectes torquatus	Ornate Melidectes
+BN05833	Melidora macrorrhina	Hook-billed Kingfisher
+BN05839	Melilestes megarhynchus	Long-billed Honeyeater
+BN05844	Meliphaga albilineata	White-lined Honeyeater
+BN05846	Meliphaga analoga	Mimic Honeyeater
+BN05847	Meliphaga aruensis	Puff-backed Honeyeater
+BN05851	Meliphaga fordiana	Kimberley Honeyeater
+BN05852	Meliphaga gracilis	Graceful Honeyeater
+BN05853	Meliphaga imitatrix	Cryptic Honeyeater
+BN05854	Meliphaga lewinii	Lewin's Honeyeater
+BN05857	Meliphaga notata	Yellow-spotted Honeyeater
+BN05858	Meliphaga orientalis	Mountain Honeyeater
+BN05859	Meliphaga reticulata	Streak-breasted Honeyeater
+BN05863	Melipotes fumigatus	Common Smoky Honeyeater
+BN05865	Melithreptus affinis	Black-headed Honeyeater
+BN05866	Melithreptus albogularis	White-throated Honeyeater
+BN05867	Melithreptus brevirostris	Brown-headed Honeyeater
+BN05868	Melithreptus chloropsis	Gilbert's Honeyeater
+BN05869	Melithreptus gularis	Black-chinned Honeyeater
+BN05870	Melithreptus lunatus	White-naped Honeyeater
+BN05871	Melithreptus validirostris	Strong-billed Honeyeater
+BN05875	Melloria quoyi	Black Butcherbird
+BN05880	Melopsittacus undulatus	Budgerigar
+BN05902	Menura alberti	Albert's Lyrebird
+BN05903	Menura novaehollandiae	Superb Lyrebird
+BN05922	Merops leschenaulti	Chestnut-headed Bee-eater
+BN05930	Merops ornatus	Rainbow Bee-eater
+BN05932	Merops philippinus	Blue-tailed Bee-eater
+BN05972	Microcarbo melanoleucos	Little Pied Cormorant
+BN05982	Microdynamis parva	Dwarf Koel
+BN05983	Microeca fascinans	Jacky Winter
+BN05984	Microeca flavigaster	Lemon-bellied Flyrobin
+BN05997	Micropsitta bruijnii	Red-breasted Pygmy Parrot
+BN05998	Micropsitta finschii	Finsch's Pygmy Parrot
+BN06002	Micropsitta pusio	Buff-faced Pygmy Parrot
+BN06024	Milvus migrans	Black Kite
+BN06041	Mino anais	Golden Myna
+BN06042	Mino dumontii	Yellow-faced Myna
+BN06043	Mino kreffti	Long-tailed Myna
+BN06053	Mirafra javanica	Singing Bush Lark
+BN06091	Monachella muelleriana	Torrent Flyrobin
+BN06093	Monarcha cinerascens	Island Monarch
+BN06094	Monarcha frater	Black-winged Monarch
+BN06096	Monarcha melanopsis	Black-faced Monarch
+BN06129	Morus capensis	Cape Gannet
+BN06130	Morus serrator	Australasian Gannet
+BN06135	Motacilla cinerea	Grey Wagtail
+BN06143	Motacilla tschutschensis	Eastern Yellow Wagtail
+BN06152	Muscicapa dauurica	Asian Brown Flycatcher
+BN06205	Myiagra alecto	Shining Flycatcher
+BN06211	Myiagra cyanoleuca	Satin Flycatcher
+BN06217	Myiagra inquieta	Restless Flycatcher
+BN06218	Myiagra nana	Paperbark Flycatcher
+BN06221	Myiagra rubecula	Leaden Flycatcher
+BN06222	Myiagra ruficollis	Broad-billed Flycatcher
+BN06410	Myzomela dammermani	Sumba Myzomela
+BN06414	Myzomela erythrocephala	Red-headed Myzomela
+BN06425	Myzomela obscura	Dusky Myzomela
+BN06429	Myzomela rosenbergii	Red-collared Myzomela
+BN06433	Myzomela sanguinolenta	Scarlet Myzomela
+BN06473	Neochmia phaeton	Crimson Finch
+BN06474	Neochmia temporalis	Red-browed Finch
+BN06497	Neophema chrysogaster	Orange-bellied Parrot
+BN06498	Neophema chrysostoma	Blue-winged Parrot
+BN06499	Neophema elegans	Elegant Parrot
+BN06500	Neophema petrophila	Rock Parrot
+BN06501	Neophema pulchella	Turquoise Parrot
+BN06502	Neophema splendida	Scarlet-chested Parrot
+BN06507	Neopsephotus bourkii	Bourke's Parrot
+BN06508	Neopsittacus musschenbroekii	Yellow-billed Lorikeet
+BN06510	Neosericornis citreogularis	Yellow-throated Scrubwren
+BN06537	Nesoptilotis flavicollis	Yellow-throated Honeyeater
+BN06538	Nesoptilotis leucotis	White-eared Honeyeater
+BN06553	Nettapus coromandelianus	Cotton Pygmy Goose
+BN06554	Nettapus pulchellus	Green Pygmy Goose
+BN06575	Ninox boobook	Australian Boobook
+BN06579	Ninox fusca	Timor Boobook
+BN06577	Ninox connivens	Barking Owl
+BN06584	Ninox leucopsis	Tasmanian Boobook
+BN06589	Ninox novaeseelandiae	Morepork
+BN06588	Ninox natalis	Christmas Boobook
+BN06594	Ninox plesseni	Alor Boobook
+BN06598	Ninox rotiensis	Rote Boobook
+BN06599	Ninox rudolfi	Great Sumba Boobook
+BN06600	Ninox rufa	Rufous Owl
+BN06606	Ninox strenua	Powerful Owl
+BN06607	Ninox sumbaensis	Little Sumba Boobook
+BN06608	Ninox theomacha	Papuan Boobook
+BN06629	Northiella haematogaster	Eastern Bluebonnet
+BN06630	Northiella narethae	Naretha Bluebonnet
+BN06658	Numenius arquata	Eurasian Curlew
+BN06661	Numenius madagascariensis	Far Eastern Curlew
+BN06662	Numenius minutus	Little Curlew
+BN06663	Numenius phaeopus	Eurasian Whimbrel
+BN06665	Numida meleagris	Helmeted Guineafowl
+BN06673	Nycticorax caledonicus	Nankeen Night Heron
+BN06674	Nycticorax nycticorax	Black-crowned Night Heron
+BN06688	Nymphicus hollandicus	Cockatiel
+BN06695	Oceanites oceanicus	Wilson's Storm Petrel
+BN06716	Ocyphaps lophotes	Crested Pigeon
+BN06734	Oedistoma iliolophus	Spectacled Longbill
+BN06785	Onychoprion aleuticus	Aleutian Tern
+BN06786	Onychoprion anaethetus	Bridled Tern
+BN06787	Onychoprion fuscatus	Sooty Tern
+BN06788	Onychoprion lunatus	Spectacled Tern
+BN06797	Oreocharis arfaki	Tit Berrypecker
+BN06798	Oreoica gutturalis	Crested Bellbird
+BN06810	Oreoscopus gutturalis	Fernwren
+BN06824	Origma solitaria	Rockwarbler
+BN06830	Oriolus chinensis	Black-naped Oriole
+BN06838	Oriolus flavocinctus	Green Oriole
+BN06844	Oriolus melanotis	Timor Oriole
+BN06851	Oriolus sagittatus	Olive-backed Oriole
+BN06853	Oriolus szalayi	Brown Oriole
+BN06862	Ornorectes cristatus	Piping Bellbird
+BN06885	Orthonyx spaldingii	Chowchilla
+BN06886	Orthonyx temminckii	Australian Logrunner
+BN06899	Orthotomus sepium	Olive-backed Tailorbird
+BN06907	Otidiphaps nobilis	Pheasant Pigeon
+BN06934	Otus magicus	Moluccan Scops Owl
+BN06956	Otus silvicola	Wallace's Scops Owl
+BN06975	Pachycare flavogriseum	Goldenface
+BN06983	Pachycephala cinerea	Mangrove Whistler
+BN06981	Pachycephala calliope	Tenggara Whistler
+BN06991	Pachycephala hyperythra	Rusty Whistler
+BN06994	Pachycephala inornata	Gilbert's Whistler
+BN06996	Pachycephala lanioides	White-breasted Whistler
+BN06997	Pachycephala leucogastra	White-bellied Whistler
+BN07001	Pachycephala melanura	Mangrove Golden Whistler
+BN07004	Pachycephala modesta	Brown-backed Whistler
+BN07005	Pachycephala monacha	Black-headed Whistler
+BN07006	Pachycephala nudigula	Bare-throated Whistler
+BN07007	Pachycephala olivacea	Olive Whistler
+BN07011	Pachycephala pectoralis	Australian Golden Whistler
+BN07015	Pachycephala rufiventris	Rufous Whistler
+BN07016	Pachycephala rufogularis	Red-lored Whistler
+BN07017	Pachycephala schlegelii	Regent Whistler
+BN07019	Pachycephala simplex	Grey Whistler
+BN07020	Pachycephala soror	Sclater's Whistler
+BN07028	Pachycephalopsis poliosoma	White-eyed Robin
+BN07030	Pachyglossa agilis	Thick-billed Flowerpecker
+BN07038	Pachyptila belcheri	Slender-billed Prion
+BN07040	Pachyptila desolata	Antarctic Prion
+BN07043	Pachyptila turtur	Fairy Prion
+BN07044	Pachyptila vittata	Broad-billed Prion
+BN07069	Pagodroma nivea	Snow Petrel
+BN07075	Pampusana beccarii	Bronze Ground Dove
+BN07085	Pandion haliaetus	Osprey
+BN07090	Papasula abbotti	Abbott's Booby
+BN07097	Paradisaea apoda	Greater Bird-of-paradise
+BN07098	Paradisaea decora	Goldie's Bird-of-paradise
+BN07099	Paradisaea guilielmi	Emperor Bird-of-paradise
+BN07100	Paradisaea minor	Lesser Bird-of-paradise
+BN07101	Paradisaea raggiana	Raggiana Bird-of-paradise
+BN07118	Pardalotus punctatus	Spotted Pardalote
+BN07119	Pardalotus quadragintus	Forty-spotted Pardalote
+BN07120	Pardalotus rubricatus	Red-browed Pardalote
+BN07121	Pardalotus striatus	Striated Pardalote
+BN07146	Parotia wahnesi	Wahnes's Parotia
+BN07147	Parus cinereus	Cinereous Tit
+BN08363	Psitteuteles porphyrocephalus	Purple-crowned Lorikeet
+BN08364	Psitteuteles pusillus	Little Lorikeet
+BN07155	Passer domesticus	House Sparrow
+BN07169	Passer montanus	Eurasian Tree Sparrow
+BN07210	Pavo cristatus	Indian Peafowl
+BN07212	Pedionomus torquatus	Plains-wanderer
+BN07215	Pelargopsis capensis	Stork-billed Kingfisher
+BN07220	Pelecanoides urinatrix	Common Diving Petrel
+BN07221	Pelecanus conspicillatus	Australian Pelican
+BN07247	Peltops montanus	Mountain Peltops
+BN07286	Pericrocotus flammeus	Scarlet Minivet
+BN07307	Pernis ptilorhynchus	Crested Honey Buzzard
+BN07309	Petrochelidon ariel	Fairy Martin
+BN07312	Petrochelidon nigricans	Tree Martin
+BN07322	Petroica boodang	Scarlet Robin
+BN07323	Petroica goodenovii	Red-capped Robin
+BN07326	Petroica multicolor	Norfolk Robin
+BN07327	Petroica phoenicea	Flame Robin
+BN07330	Petroica rodinogaster	Pink Robin
+BN07331	Petroica rosea	Rose Robin
+BN07335	Petrophassa rufipennis	Chestnut-quilled Rock Pigeon
+BN07347	Pezoporus wallicus	Ground Parrot
+BN07371	Phaethon lepturus	White-tailed Tropicbird
+BN07372	Phaethon rubricauda	Red-tailed Tropicbird
+BN07405	Phalacrocorax carbo	Great Cormorant
+BN07412	Phalacrocorax sulcirostris	Little Black Cormorant
+BN07413	Phalacrocorax varius	Australian Pied Cormorant
+BN07416	Phalaropus lobatus	Red-necked Phalarope
+BN07422	Phaps chalcoptera	Common Bronzewing
+BN07423	Phaps elegans	Brush Bronzewing
+BN07424	Phaps histrionica	Flock Bronzewing
+BN07430	Phasianus colchicus	Common Pheasant
+BN07457	Philemon argenticeps	Silver-crowned Friarbird
+BN07459	Philemon buceroides	Helmeted Friarbird
+BN07460	Philemon citreogularis	Little Friarbird
+BN07462	Philemon corniculatus	Noisy Friarbird
+BN07466	Philemon inornatus	Timor Friarbird
+BN07468	Philemon meyeri	Meyer's Friarbird
+BN07499	Phoebetria palpebrata	Light-mantled Albatross
+BN07529	Phonygammus keraudrenii	Trumpet Manucode
+BN07535	Phylidonyris niger	White-cheeked Honeyeater
+BN07536	Phylidonyris novaehollandiae	New Holland Honeyeater
+BN07537	Phylidonyris pyrrhopterus	Crescent Honeyeater
+BN07558	Phyllergates cucullatus	Mountain Tailorbird
+BN07588	Phylloscopus borealis	Arctic Warbler
+BN07602	Phylloscopus examinandus	Kamchatka Leaf Warbler
+BN07636	Phylloscopus poliocephalus	Island Leaf Warbler
+BN07625	Phylloscopus montis	Yellow-breasted Warbler
+BN07638	Phylloscopus presbytes	Timor Leaf Warbler
+BN07643	Phylloscopus rotiensis	Rote Leaf Warbler
+BN07788	Pitohui dichrous	Hooded Pitohui
+BN07789	Pitohui kirhocephalus	Northern Variable Pitohui
+BN07790	Pitohui uropygialis	Southern Variable Pitohui
+BN07795	Pitta concinna	Ornate Pitta
+BN07796	Pitta elegans	Elegant Pitta
+BN07798	Pitta iris	Rainbow Pitta
+BN07802	Pitta novaeguineae	Eastern Hooded Pitta
+BN07809	Pitta versicolor	Noisy Pitta
+BN07819	Platalea regia	Royal Spoonbill
+BN07820	Platycercus adscitus	Pale-headed Rosella
+BN07821	Platycercus caledonicus	Green Rosella
+BN07822	Platycercus elegans	Crimson Rosella
+BN07823	Platycercus eximius	Eastern Rosella
+BN07824	Platycercus icterotis	Western Rosella
+BN07825	Platycercus venustus	Northern Rosella
+BN07845	Plectorhyncha lanceolata	Striped Honeyeater
+BN07850	Plegadis falcinellus	Glossy Ibis
+BN07852	Plesiodryas albonotata	Black-throated Robin
+BN07896	Ploceus manyar	Streaked Weaver
+BN07908	Ploceus philippinus	Baya Weaver
+BN07930	Pluvialis fulva	Pacific Golden Plover
+BN07931	Pluvialis squatarola	Grey Plover
+BN07937	Pnoepyga pusilla	Pygmy Cupwing
+BN07938	Podargus ocellatus	Marbled Frogmouth
+BN07939	Podargus papuensis	Papuan Frogmouth
+BN07940	Podargus strigoides	Tawny Frogmouth
+BN07943	Podiceps cristatus	Great Crested Grebe
+BN07970	Poecilodryas cerviniventris	Buff-sided Robin
+BN07971	Poecilodryas hypoleuca	Black-sided Robin
+BN07972	Poecilodryas superciliosa	White-browed Robin
+BN07990	Poephila acuticauda	Long-tailed Finch
+BN07991	Poephila cincta	Black-throated Finch
+BN07992	Poephila personata	Masked Finch
+BN08031	Poliocephalus poliocephalus	Hoary-headed Grebe
+BN08035	Poliolimnas cinereus	White-browed Crake
+BN08070	Polytelis anthopeplus	Regent Parrot
+BN08071	Polytelis swainsonii	Superb Parrot
+BN08092	Pomatostomus halli	Hall's Babbler
+BN08093	Pomatostomus ruficeps	Chestnut-crowned Babbler
+BN08094	Pomatostomus superciliosus	White-browed Babbler
+BN08095	Pomatostomus temporalis	Grey-crowned Babbler
+BN08117	Porphyrio porphyrio	Purple Swamphen
+BN08121	Porzana fluminea	Australian Crake
+BN10844	Zapornia fusca	Ruddy-breasted Crake
+BN10848	Zapornia pusilla	Baillon's Crake
+BN10849	Zapornia tabuensis	Spotless Crake
+BN08138	Prinia flaviventris	Yellow-bellied Prinia
+BN08143	Prinia inornata	Plain Prinia
+BN08173	Prionodura newtoniana	Golden Bowerbird
+BN08184	Probosciger aterrimus	Palm Cockatoo
+BN08186	Procellaria aequinoctialis	White-chinned Petrel
+BN08189	Procellaria parkinsoni	Black Petrel
+BN08190	Procellaria westlandica	Westland Petrel
+BN08245	Psephotellus chrysopterygius	Golden-shouldered Parrot
+BN08246	Psephotellus dissimilis	Hooded Parrot
+BN08247	Psephotellus varius	Mulga Parrot
+BN08248	Psephotus haematonotus	Red-rumped Parrot
+BN08265	Pseudobulweria rostrata	Tahiti Petrel
+BN08284	Pseudorectes ferrugineus	Rusty Pitohui
+BN08365	Psitteuteles versicolor	Varied Lorikeet
+BN08368	Psittrichas fulgidus	Pesquet's Parrot
+BN08372	Psophodes cristatus	Chirruping Wedgebill
+BN08373	Psophodes nigrogularis	Western Whipbird
+BN08374	Psophodes occidentalis	Chiming Wedgebill
+BN08375	Psophodes olivaceus	Eastern Whipbird
+BN08423	Pterodroma cookii	Cook's Petrel
+BN08426	Pterodroma externa	Juan Fernandez Petrel
+BN08428	Pterodroma gouldi	Grey-faced Petrel
+BN08430	Pterodroma heraldica	Herald Petrel
+BN08433	Pterodroma inexpectata	Mottled Petrel
+BN08441	Pterodroma neglecta	Kermadec Petrel
+BN08442	Pterodroma nigripennis	Black-winged Petrel
+BN08444	Pterodroma pycrofti	Pycroft's Petrel
+BN08497	Ptilinopus aurantiifrons	Orange-fronted Fruit Dove
+BN08500	Ptilinopus cinctus	Banded Fruit Dove
+BN08502	Ptilinopus coronulatus	Coroneted Fruit Dove
+BN08503	Ptilinopus dohertyi	Red-naped Fruit Dove
+BN08514	Ptilinopus iozonus	Orange-bellied Fruit Dove
+BN05691	Megaloprepia magnifica	Wompoo Fruit Dove
+BN08517	Ptilinopus melanospilus	Black-naped Fruit Dove
+BN08522	Ptilinopus perlatus	Pink-spotted Fruit Dove
+BN08527	Ptilinopus pulchellus	Beautiful Fruit Dove
+BN08530	Ptilinopus regina	Rose-crowned Fruit Dove
+BN08532	Ptilinopus rivoli	White-bibbed Fruit Dove
+BN08536	Ptilinopus superbus	Superb Fruit Dove
+BN08539	Ptilinopus viridis	Claret-breasted Fruit Dove
+BN08546	Ptilonorhynchus violaceus	Satin Bowerbird
+BN08550	Ptiloprora guisei	Rufous-backed Honeyeater
+BN08557	Ptiloris intercedens	Growling Riflebird
+BN08558	Ptiloris magnificus	Magnificent Riflebird
+BN08559	Ptiloris paradiseus	Paradise Riflebird
+BN08560	Ptiloris victoriae	Victoria's Riflebird
+BN08561	Ptilorrhoa caerulescens	Northern Blue Jewel-babbler
+BN08562	Ptilorrhoa castanonota	Chestnut-backed Jewel-babbler
+BN08563	Ptilorrhoa geislerorum	Brown-headed Jewel-babbler
+BN08564	Ptilorrhoa leucosticta	Spotted Jewel-babbler
+BN08568	Ptilotula flavescens	Yellow-tinted Honeyeater
+BN08569	Ptilotula fusca	Fuscous Honeyeater
+BN08570	Ptilotula keartlandi	Grey-headed Honeyeater
+BN08571	Ptilotula ornata	Yellow-plumed Honeyeater
+BN08572	Ptilotula penicillata	White-plumed Honeyeater
+BN08573	Ptilotula plumula	Grey-fronted Honeyeater
+BN08582	Puffinus assimilis	Little Shearwater
+BN08584	Puffinus bailloni	Tropical Shearwater
+BN08590	Puffinus gavia	Fluttering Shearwater
+BN08592	Puffinus huttoni	Hutton's Shearwater
+BN08605	Purnella albifrons	White-fronted Honeyeater
+BN08606	Purpureicephalus spurius	Red-capped Parrot
+BN08607	Pycnonotus aurigaster	Sooty-headed Bulbul
+BN08619	Pycnonotus goiavier	Yellow-vented Bulbul
+BN08620	Pycnonotus jocosus	Red-whiskered Bulbul
+BN08639	Pycnoptilus floccosus	Pilotbird
+BN08640	Pycnopygius stictocephalus	Streak-headed Honeyeater
+BN08646	Pygoscelis antarcticus	Chinstrap Penguin
+BN08647	Pygoscelis papua	Gentoo Penguin
+BN08673	Pyrrholaemus brunneus	Redthroat
+BN08674	Pyrrholaemus sagittatus	Speckled Warbler
+BN08728	Radjah radjah	Radjah Shelduck
+BN08729	Rallicula forbesi	Forbes's Forest Rail
+BN08736	Rallina tricolor	Red-necked Crake
+BN08789	Ramsayornis fasciatus	Bar-breasted Honeyeater
+BN08790	Ramsayornis modestus	Brown-backed Honeyeater
+BN08796	Recurvirostra novaehollandiae	Red-necked Avocet
+BN08804	Reinwardtoena reinwardti	Great Cuckoo-Dove
+BN08817	Rhagologus leucostigma	Mottled Berryhunter
+BN08841	Rhipidura albiscapa	Grey Fantail
+BN08844	Rhipidura albolimbata	Friendly Fantail
+BN08845	Rhipidura atra	Black Fantail
+BN08847	Rhipidura brachyrhyncha	Dimorphic Fantail
+BN08853	Rhipidura diluta	Brown-capped Fantail
+BN08855	Rhipidura dryas	Arafura Fantail
+BN08857	Rhipidura fuliginosa	New Zealand Fantail
+BN08860	Rhipidura hyperythra	Chestnut-bellied Fantail
+BN08861	Rhipidura javanica	Sunda Pied Fantail
+BN08866	Rhipidura leucophrys	Willie Wagtail
+BN08867	Rhipidura leucothorax	White-bellied Thicket Fantail
+BN08869	Rhipidura maculipectus	Black Thicket Fantail
+BN08880	Rhipidura phasiana	Mangrove Fantail
+BN08883	Rhipidura rufidorsa	Rufous-backed Fantail
+BN08884	Rhipidura rufifrons	Australian Rufous Fantail
+BN08885	Rhipidura rufiventris	Northern Fantail
+BN08889	Rhipidura semicollaris	Supertramp Fantail
+BN08897	Rhipidura threnothorax	Sooty Thicket Fantail
+BN08940	Rhyticeros plicatus	Blyth's Hornbill
+BN09054	Saxicola caprata	Pied Bush Chat
+BN09057	Saxicola gutturalis	White-bellied Bush Chat
+BN09072	Scenopoeetes dentirostris	Tooth-billed Bowerbird
+BN09196	Scythrops novaehollandiae	Channel-billed Cuckoo
+BN09213	Seleucidis melanoleucus	Twelve-wired Bird-of-paradise
+BN09219	Sericornis beccarii	Tropical Scrubwren
+BN09220	Sericornis frontalis	White-browed Scrubwren
+BN09221	Sericornis humilis	Tasmanian Scrubwren
+BN09222	Sericornis keri	Atherton Scrubwren
+BN09223	Sericornis maculatus	Spotted Scrubwren
+BN09224	Sericornis magnirostra	Large-billed Scrubwren
+BN09225	Sericornis nouhuysi	Large Scrubwren
+BN09230	Sericulus chrysocephalus	Regent Bowerbird
+BN09341	Sitta frontalis	Velvet-fronted Nuthatch
+BN09367	Smicrornis brevirostris	Weebill
+BN09385	Spatula rhynchotis	Australasian Shoveler
+BN09406	Sphecotheres vieilloti	Australasian Figbird
+BN09421	Spilopelia chinensis	Spotted Dove
+BN09422	Spilopelia senegalensis	Laughing Dove
+BN09424	Spilornis cheela	Crested Serpent Eagle
+BN09538	Stagonopleura bella	Beautiful Firetail
+BN09539	Stagonopleura guttata	Diamond Firetail
+BN09540	Stagonopleura oculata	Red-eared Firetail
+BN09554	Stercorarius antarcticus	Brown Skua
+BN09556	Stercorarius longicaudus	Long-tailed Jaeger
+BN09557	Stercorarius maccormicki	South Polar Skua
+BN09558	Stercorarius parasiticus	Parasitic Jaeger
+BN09559	Stercorarius pomarinus	Pomarine Jaeger
+BN09563	Sterna dougallii	Roseate Tern
+BN09566	Sterna hirundo	Common Tern
+BN09567	Sterna paradisaea	Arctic Tern
+BN09569	Sterna striata	White-fronted Tern
+BN09570	Sterna sumatrana	Black-naped Tern
+BN09573	Sterna vittata	Antarctic Tern
+BN09575	Sternula albifrons	Little Tern
+BN09579	Sternula nereis	Fairy Tern
+BN09580	Sternula saundersi	Saunders's Tern
+BN09586	Stictonetta naevosa	Freckled Duck
+BN09608	Stipiturus malachurus	Southern Emu-wren
+BN09609	Stipiturus mallee	Mallee Emu-wren
+BN09610	Stipiturus ruficeps	Rufous-crowned Emu-wren
+BN09611	Stizoptera bichenovii	Double-barred Finch
+BN09614	Stomiopera flava	Yellow Honeyeater
+BN09615	Stomiopera unicolor	White-gaped Honeyeater
+BN09616	Strepera fuliginosa	Black Currawong
+BN09617	Strepera graculina	Pied Currawong
+BN09618	Strepera versicolor	Grey Currawong
+BN09621	Streptopelia bitorquata	Sunda Collared Dove
+BN09630	Streptopelia roseogrisea	African Collared Dove
+BN09632	Streptopelia tranquebarica	Red Collared Dove
+BN09664	Struthidea cinerea	Apostlebird
+BN09665	Struthio camelus	Common Ostrich
+BN09676	Sturnus vulgaris	Common Starling
+BN09680	Sugomel nigrum	Black Honeyeater
+BN09683	Sula dactylatra	Masked Booby
+BN09685	Sula leucogaster	Brown Booby
+BN09687	Sula sula	Red-footed Booby
+BN09726	Syma megarhyncha	Mountain Kingfisher
+BN09728	Syma torotoro	Yellow-billed Kingfisher
+BN09729	Symposiachrus axillaris	Black Monarch
+BN09736	Symposiachrus guttula	Spot-winged Monarch
+BN09742	Symposiachrus manadensis	Hooded Monarch
+BN09748	Symposiachrus sacerdotum	Flores Monarch
+BN09749	Symposiachrus trivirgatus	Spectacled Monarch
+BN09800	Synoicus ypsilophorus	Brown Quail
+BN09823	Tachybaptus novaehollandiae	Australasian Grebe
+BN09825	Tachybaptus ruficollis	Little Grebe
+BN09877	Tadorna tadornoides	Australian Shelduck
+BN09881	Taeniopygia guttata	Zebra Finch
+BN09885	Talegalla fuscirostris	Black-billed Brushturkey
+BN09886	Talegalla jobiensis	Collared Brushturkey
+BN09921	Tanysiptera danae	Brown-headed Paradise Kingfisher
+BN09924	Tanysiptera galatea	Papuan Paradise Kingfisher
+BN09933	Tanysiptera sylvia	Buff-breasted Paradise Kingfisher
+BN09997	Terpsiphone floris	Tenggara Paradise Flycatcher
+BN10006	Tesia everetti	Russet-capped Tesia
+BN10021	Thalassarche bulleri	Buller's Albatross
+BN10022	Thalassarche carteri	Indian Yellow-nosed Albatross
+BN10023	Thalassarche cauta	Shy Albatross
+BN10024	Thalassarche chlororhynchos	Atlantic Yellow-nosed Albatross
+BN10026	Thalassarche eremita	Chatham Albatross
+BN10027	Thalassarche melanophris	Black-browed Albatross
+BN10028	Thalassarche salvini	Salvin's Albatross
+BN10030	Thalasseus bengalensis	Lesser Crested Tern
+BN10031	Thalasseus bergii	Greater Crested Tern
+BN10036	Thalassoica antarctica	Antarctic Petrel
+BN10092	Thinornis cucullatus	Hooded Plover
+BN10093	Thinornis dubius	Little Ringed Plover
+BN10095	Thinornis melanops	Black-fronted Dotterel
+BN10120	Threskiornis molucca	Australian White Ibis
+BN10121	Threskiornis spinicollis	Straw-necked Ibis
+BN10176	Todiramphus australasia	Cinnamon-banded Kingfisher
+BN10177	Todiramphus chloris	Collared Kingfisher
+BN10188	Todiramphus macleayii	Forest Kingfisher
+BN10191	Todiramphus pyrrhopygius	Red-backed Kingfisher
+BN10195	Todiramphus sacer	Pacific Kingfisher
+BN10196	Todiramphus sanctus	Sacred Kingfisher
+BN10197	Todiramphus saurophagus	Beach Kingfisher
+BN10198	Todiramphus sordidus	Torresian Kingfisher
+BN10199	Todiramphus tristrami	Melanesian Kingfisher
+BN10234	Toxorhamphus novaeguineae	Yellow-bellied Longbill
+BN10235	Toxorhamphus poliopterus	Slaty-headed Longbill
+BN10270	Treron griseicauda	Grey-cheeked Green Pigeon
+BN10284	Treron vernans	Pink-necked Green Pigeon
+BN10288	Trichodere cockerelli	White-streaked Honeyeater
+BN10291	Trichoglossus chlorolepidotus	Scaly-breasted Lorikeet
+BN10292	Trichoglossus concinnus	Musk Lorikeet
+BN10294	Trichoglossus euteles	Olive-headed Lorikeet
+BN10297	Trichoglossus haematodus	Coconut Lorikeet
+BN10302	Trichoglossus moluccanus	Rainbow Lorikeet
+BN10307	Trichoglossus rubritorquis	Red-collared Lorikeet
+BN10321	Tringa brevipes	Grey-tailed Tattler
+BN10324	Tringa glareola	Wood Sandpiper
+BN10325	Tringa guttifer	Nordmann's Greenshank
+BN10326	Tringa incana	Wandering Tattler
+BN10329	Tringa nebularia	Common Greenshank
+BN10330	Tringa ochropus	Green Sandpiper
+BN10333	Tringa stagnatilis	Marsh Sandpiper
+BN10334	Tringa totanus	Common Redshank
+BN10407	Turacoena modesta	Black Cuckoo-Dove
+BN10451	Turdus erythropleurus	Christmas Island Thrush
+BN10484	Turdus merula	Common Blackbird
+BN10504	Turdus philomelos	Song Thrush
+BN10535	Turnix castanotus	Chestnut-backed Buttonquail
+BN10538	Turnix maculosus	Red-backed Buttonquail
+BN10539	Turnix melanogaster	Black-breasted Buttonquail
+BN10546	Turnix suscitator	Barred Buttonquail
+BN10549	Turnix varius	Painted Buttonquail
+BN10550	Turnix velox	Little Buttonquail
+BN10586	Tyto alba	Western Barn Owl
+BN10593	Tyto javanica	Eastern Barn Owl
+BN10594	Tyto longimembris	Eastern Grass Owl
+BN10595	Tyto novaehollandiae	Australasian Masked Owl
+BN10598	Tyto tenebricosa	Sooty Owl
+BN10625	Urodynamis taitensis	Long-tailed Koel
+BN10626	Uroglaux dimorpha	Papuan Hawk-Owl
+BN10636	Urosphena subulata	Timor Stubtail
+BN10657	Vanellus miles	Masked Lapwing
+BN10663	Vanellus tricolor	Banded Lapwing
+BN10769	Xanthotis flaviventer	Tawny-breasted Honeyeater
+BN10770	Xanthotis macleayanus	Macleay's Honeyeater
+BN10798	Xenus cinereus	Terek Sandpiper
+BN10832	Yungipicus moluccensis	Sunda Pygmy Woodpecker
+BN10837	Zanda baudinii	Baudin's Black Cockatoo
+BN10838	Zanda funerea	Yellow-tailed Black Cockatoo
+BN10839	Zanda latirostris	Carnaby's Black Cockatoo
+BN10899	Zoothera heinei	Russet-tailed Thrush
+BN10902	Zoothera lunulata	Bassian Thrush
+BN10924	Zosterops chloris	Lemon-bellied White-eye
+BN10927	Zosterops citrinella	Ashy-bellied White-eye
+BN10943	Zosterops fuscicapilla	Capped White-eye
+BN10946	Zosterops griseotinctus	Louisiade White-eye
+BN10952	Zosterops japonicus	Warbling White-eye
+BN10960	Zosterops lateralis	Silvereye
+BN10964	Zosterops luteus	Canary White-eye
+BN10975	Zosterops minor	Black-fronted White-eye
+BN10981	Zosterops natalis	Christmas White-eye
+BN10984	Zosterops novaeguineae	Papuan White-eye
+BN01331	Butorides atricapilla	Little Heron
+BN04366	Gygis candida	Blue-billed White Tern

@@ -54,15 +54,15 @@ async function ensureEngine(app, state, rerender) {
   }
 }
 
-/** Which classes to show: birds, optionally only field-guide species. */
+/** Which birds to show: all of them, or only field-guide species. */
 function allowed(state) {
-  return (i) => engine.labels[i].isBird && (!state.fieldGuideOnly || engine.codes[i] !== null);
+  return (i) => !state.fieldGuideOnly || engine.codes[i] !== null;
 }
 
 async function processWindow(state, samples, atSeconds) {
   const logits = await engine.classify(samples);
   // Keep every bird; the filters apply when showing results.
-  noteWindow(state.heard, logits, atSeconds, (i) => engine.labels[i].isBird);
+  noteWindow(state.heard, logits, atSeconds);
   state.windowsDone += 1;
   state.secondsDone = Math.max(state.secondsDone, atSeconds + WINDOW / SAMPLE_RATE);
 }
@@ -211,8 +211,8 @@ let restart = () => {};
 function render(app, state, rerender) {
   restart = () => startListening(app, state, rerender);
   const header = h('header.top', backButton(app, 'capture', 'Capture'), h('h1', 'Identify by sound'));
-  const credit = h('p.muted.small', 'Powered by ', h('a', { href: 'https://birdnet.cornell.edu', target: '_blank', rel: 'noopener' }, 'BirdNET'),
-    ' (Cornell Lab of Ornithology & Chemnitz University of Technology). Runs on your device — audio is never uploaded.');
+  const credit = h('p.muted.small', 'Powered by ', h('a', { href: 'https://birdnet.cornell.edu', target: '_blank', rel: 'noopener' }, 'BirdNET+ 3.0'),
+    ' (the BirdNET Team, Cornell Lab of Ornithology & Chemnitz University of Technology). Runs on your device — audio is never uploaded.');
 
   if (state.available === false) {
     return [header, h('p.notice', 'Sound identification isn’t included in this build of the web app.'), credit];

@@ -22,10 +22,10 @@ npm start        # builds to web/dist and serves http://localhost:5173
 ```
 
 Sound ID needs the BirdNET model, which isn't in git. Fetch it once with
-`../scripts/birdnet/fetch-model.sh` (needs Python 3 and pip); without it the
+`../scripts/birdnet/fetch-model.sh` (needs Python 3 with pip); without it the
 build still works and the *Identify by sound* screen says it isn't included.
-The models (67 MB) are not precached: the app downloads it the first time you
-use sound ID and keeps it for offline use.
+The models (61 MB) are not precached: the app downloads them the first time you
+use sound ID and keeps them for offline use.
 
 No framework and no runtime dependencies: `web/dist` is plain static files
 you can host anywhere.
@@ -52,8 +52,8 @@ going bush.
 npm test         # unit tests: species model, filters, groups, nearby, sound ID helpers
 npm run e2e      # builds, then drives headless Chromium through browsing,
                  # two captures (photo GPS + live GPS), offline reload, delete,
-                 # Nearby, and BirdNET on its example recording (if fetched with
-                 # ../scripts/birdnet/fetch-model.sh --example)
+                 # Nearby, and BirdNET on a recording of two birds (if fetched with
+                 # ../scripts/birdnet/fetch-model.sh)
 SCREENSHOTS=1 npm run e2e   # also saves screenshots to web/test-results/
 ```
 

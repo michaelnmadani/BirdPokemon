@@ -126,7 +126,7 @@ What's left for you, roughly in order:
 10. **Category** Education, price **Free**, and fill in the age-rating
     questions. Encryption is already declared as none.
 
-- **App size**: the bundled BirdNET model adds about 52 MB.
+- **App size**: the bundled BirdNET models add about 53 MB.
 - **Home-screen name**: iOS shows about 12 characters under the icon, so
   "Down Under Bird Collector" appears as "Down Under B…". To show something
   shorter, change `CFBundleDisplayName` in `project.yml`.
@@ -138,7 +138,7 @@ most species photos and bird calls are licensed for non-commercial use.
 
 | Part | Licence | For the App Store |
 | --- | --- | --- |
-| BirdNET 2.4 (sound ID) | CC BY-NC-SA 4.0 | Not clearly allowed. Ask, or change model (below) |
+| BirdNET 3.0 (sound ID) | Apache-2.0 | Allowed, credited, with a copy of the licence (in Credits). Don't suggest the BirdNET team endorses the app |
 | Species photos | Mostly CC BY-NC; some CC BY-NC-SA, CC BY, CC BY-SA, CC0 | Free app, credited |
 | Bird calls (streamed, not bundled) | Mostly CC BY-NC; 72 species have none | Free app, credited |
 | Watercolours | Same as the photo each was painted from | Free app, credited |
@@ -147,14 +147,8 @@ most species photos and bird calls are licensed for non-commercial use.
 | eBird names and optional Nearby | eBird's terms | Read them and confirm your use is allowed |
 | Lilita One font | SIL Open Font License | Allowed |
 
-Two open questions, neither of which has an official answer that settles it:
+One open question, with no official answer that settles it:
 
-- **BirdNET 2.4.** Its [README](https://github.com/birdnet-team/BirdNET-Analyzer)
-  counts educational and research use as non-commercial but doesn't mention
-  free App Store apps. Either ask the BirdNET team for written permission
-  (`ccb-birdnet@cornell.edu`), or move to **BirdNET 3.0**, which its makers
-  release under Apache-2.0 with an acceptable-use policy. Moving is the
-  cleaner answer, but the app's listening code would need reworking and testing.
 - **Creative Commons and App Store copy protection.** Creative Commons
   licences don't allow technical locks on the licensed work, and Apple adds
   one to every app. Whether that matters for photos also free elsewhere is

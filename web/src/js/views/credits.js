@@ -2,6 +2,7 @@
 // and licence, as the Creative Commons licences require.
 import { READ_ONLY } from '../mode.js';
 import { licenceLabel } from '../model.js';
+import { BIRDNET_LICENCE_URL } from '../soundid.js';
 import { backButton, h } from '../ui.js';
 
 const LICENCE_URLS = {
@@ -70,6 +71,6 @@ export function creditsView(app) {
     search,
     list,
     h('h2', 'Also'),
-    h('p.muted.small', 'Species names and taxonomy: eBird / Clements Checklist (Cornell Lab of Ornithology). Photo identification: MobileNet V2 trained on iNaturalist bird photos (Google, Apache-2.0), retrained for Australian birds on about 100,000 iNaturalist open-data photos by their photographers (CC0, CC BY, CC BY-SA, CC BY-NC, CC BY-NC-SA). Sound identification: BirdNET (K. Lisa Yang Center for Conservation Bioacoustics, Cornell Lab of Ornithology & Chemnitz University of Technology), CC BY-NC-SA 4.0. Maps © OpenStreetMap contributors. Size estimates from AVONET (CC BY 4.0).'),
+    h('p.muted.small', 'Species names and taxonomy: eBird / Clements Checklist (Cornell Lab of Ornithology). Photo identification: MobileNet V2 trained on iNaturalist bird photos (Google, Apache-2.0), retrained for Australian birds on about 100,000 iNaturalist open-data photos by their photographers (CC0, CC BY, CC BY-SA, CC BY-NC, CC BY-NC-SA). Sound identification: BirdNET+ V3.0 and its place model V4.0, Copyright (c) 2026 the BirdNET Team (Cornell Lab of Ornithology & Chemnitz University of Technology), ', h('a', { href: BIRDNET_LICENCE_URL, target: '_blank', rel: 'noopener' }, 'Apache-2.0'), '. Maps © OpenStreetMap contributors. Size estimates from AVONET (CC BY 4.0).'),
   );
 }

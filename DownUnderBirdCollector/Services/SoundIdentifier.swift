@@ -2,12 +2,12 @@ import Foundation
 import AVFoundation
 import TensorFlowLiteC
 
-/// BirdNET V2.4 sound identification, on device with TensorFlow Lite.
+/// BirdNET+ V3.0 sound identification, on device with TensorFlow Lite.
 ///
 /// The model and labels are bundled when `scripts/birdnet/fetch-model.sh` has
-/// been run before generating the project (CI always does). BirdNET: K. Lisa
-/// Yang Center for Conservation Bioacoustics, Cornell Lab of Ornithology &
-/// Chemnitz University of Technology — model licensed CC BY-NC-SA 4.0.
+/// been run before generating the project (CI always does). BirdNET: the
+/// BirdNET Team, Cornell Lab of Ornithology & Chemnitz University of
+/// Technology — models licensed Apache-2.0.
 actor SoundIdentifier {
     enum SoundIDError: LocalizedError {
         case notBundled
@@ -23,10 +23,10 @@ actor SoundIdentifier {
         }
     }
 
-    static let modelName = "BirdNET_GLOBAL_6K_V2.4_Model_FP32"
-    static let labelsName = "BirdNET_GLOBAL_6K_V2.4_Labels"
+    static let modelName = "BirdNET_V3.0_Australia"
+    static let labelsName = "australian-birds"
     /// How likely each bird is at a latitude, longitude and week of the year.
-    static let placesName = "BirdNET_GLOBAL_6K_V2.4_MData_Model_V2_FP16"
+    static let placesName = "BirdNET_Geomodel_V4.0_Australia"
     static let maxFileSeconds = 10.0 * 60
 
     static var isAvailable: Bool {
@@ -37,6 +37,7 @@ actor SoundIdentifier {
     nonisolated let labels: [SoundLabel]
     /// Field-guide species code for each class (nil if not in the guide).
     nonisolated let codes: [String?]
+    private let twins: [(extra: Int, first: Int)]
     private let interpreter: TFLiteInterpreter
     private let places: TFLiteInterpreter?
 
@@ -48,7 +49,9 @@ actor SoundIdentifier {
         }
         let labels = SoundIDCore.parseLabels(try String(contentsOf: labelsURL, encoding: .utf8))
         self.labels = labels
-        self.codes = SoundIDCore.mapLabels(labels, to: species)
+        let codes = SoundIDCore.mapLabels(labels, to: species)
+        self.codes = codes
+        self.twins = SoundIDCore.findTwins(codes)
         self.interpreter = try TFLiteInterpreter(modelPath: modelURL.path, outputCount: labels.count)
         self.places = bundle.url(forResource: Self.placesName, withExtension: "tflite").flatMap {
             try? TFLiteInterpreter(modelPath: $0.path, outputCount: labels.count)
@@ -58,15 +61,21 @@ actor SoundIdentifier {
     /// Each class's chance (0...1) of being at a place in a week (1...48), or
     /// nil if the place model isn't in this build.
     func chances(latitude: Double, longitude: Double, week: Int) throws -> [Float]? {
-        try places?.run([Float(latitude), Float(longitude), Float(week)])
+        guard var chances = try places?.run([Float(latitude), Float(longitude), Float(week)]) else { return nil }
+        SoundIDCore.mergeTwins(&chances, twins, empty: 0)
+        return chances
     }
 
-    /// One 3-second, 48 kHz mono window → raw logits, one per class.
+    /// One 3-second, 32 kHz mono window → logits, one per class.
     func classify(_ samples: [Float]) throws -> [Float] {
-        try interpreter.run(samples)
+        // On pure digital silence BirdNET guesses at a few birds.
+        if SoundIDCore.isSilent(samples) { return [Float](repeating: -.infinity, count: labels.count) }
+        var logits = SoundIDCore.toLogits(try interpreter.run(samples))
+        SoundIDCore.mergeTwins(&logits, twins, empty: -.infinity)
+        return logits
     }
 
-    /// Decode an audio file to 48 kHz mono. Core Audio reads WAV, AIFF, MP3,
+    /// Decode an audio file to 32 kHz mono. Core Audio reads WAV, AIFF, MP3,
     /// M4A/AAC, CAF and FLAC; AMR voice recordings (raw .amr, or inside .3gp)
     /// go through `AMRDecoder` since iOS can't decode them. `sourceRate` is the
     /// recording's own rate — 8 or 16 kHz for AMR.

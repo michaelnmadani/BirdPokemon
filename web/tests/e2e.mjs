@@ -29,9 +29,12 @@ const server = spawn(process.execPath, [resolve(root, 'scripts/serve.mjs')], {
 });
 await new Promise((ok) => server.stdout.once('data', ok));
 
-// The BirdNET example recording doubles as the microphone, so "Start listening"
+// The recording of two Australian birds doubles as the microphone, so "Start listening"
 // can be tested. The tap rule is the strict one phones use.
-const micRecording = resolve(root, '../models/birdnet/soundscape.wav');
+const folderName = (file, name) => readFileSync(resolve(root, 'src/js', file), 'utf8').match(new RegExp(`${name} = '([^']+)'`))[1];
+const BIRDNET_DIR = folderName('soundid.js', 'BIRDNET_DIR');
+const PHOTO_MODEL_DIR = folderName('photoid.js', 'PHOTO_MODEL_DIR');
+const micRecording = fixture('australian-birds.wav'); // a kookaburra for 6 s, then a raven
 const browser = await chromium.launch({
   ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
   args: existsSync(micRecording)
@@ -571,31 +574,46 @@ try {
     await context.unroute('https://api.ebird.org/**');
   });
 
-  const soundscape = resolve(root, '../models/birdnet/soundscape.wav');
-  if (existsSync(resolve(root, 'dist/models/birdnet')) && existsSync(soundscape)) {
+  const hasBirdnet = existsSync(resolve(root, 'dist/models', BIRDNET_DIR));
+  if (hasBirdnet) {
     await step('Identify birds by sound in a recording (BirdNET)', async () => {
       await go('Capture');
       await page.getByRole('link', { name: /Identify by sound/ }).click();
       await page.getByRole('heading', { name: 'Identify by sound' }).waitFor();
-      await page.getByLabel('Only birds in the field guide').uncheck();
-      await page.locator('#sound-file').setInputFiles(soundscape);
-      await page.getByText('2 min of audio analysed from soundscape.wav.').waitFor({ timeout: 120_000 });
-      // A North American recording "heard" in Sydney: its birds are left out, and it says so.
-      await page.getByText(/^\d+ possible matches left out: rarely found here/).waitFor();
-      const chickadee = page.locator('.species-row', { hasText: 'Black-capped Chickadee' });
-      assert.equal(await chickadee.count(), 0);
+      const analyse = async () => {
+        await page.locator('#sound-file').setInputFiles(micRecording);
+        await page.getByText('12s of audio analysed from australian-birds.wav.').waitFor({ timeout: 120_000 });
+      };
+      const bird = (name) => page.locator('.species-row', { hasText: name });
+      await analyse();
+      await page.getByRole('heading', { name: 'Heard', exact: true }).waitFor();
+      for (const name of ['Laughing Kookaburra', 'Australian Raven']) {
+        await bird(name).getByRole('button', { name: 'Log it' }).waitFor();
+        assert.ok(parseInt(await bird(name).locator('.meta').first().textContent(), 10) > 80, `${name} is heard clearly`);
+      }
+      assert.equal(await page.locator('ul.rows:not(.possible) .species-row').count(), 2, 'and nothing else');
+      assert.equal(await page.getByText(/rarely found here/i).count(), 0);
+      if (shots) await page.screenshot({ path: `${shots}/sound-id-results.png` });
+
+      // The app reuses a location for an hour, so moving the browser wouldn't be noticed.
+      const moveTo = (latitude, longitude) => page.evaluate((coords) => {
+        navigator.geolocation.getCurrentPosition = (found) => found({ coords });
+      }, { latitude, longitude });
+      // The same recording "heard" in Darwin, where these are rare or absent…
+      await moveTo(-12.46, 130.84);
+      await analyse();
+      await bird('Australian Raven').getByText('Rarely found here at this time of year').waitFor();
+      // …and in London: left out, and it says so.
+      await moveTo(51.5, -0.13);
+      await analyse();
+      await page.getByText(/^2 possible matches left out: rarely found here/).waitFor();
+      assert.equal(await page.locator('ul.rows .species-row').count(), 0);
       if (shots) await page.screenshot({ path: `${shots}/sound-id-placed.png`, fullPage: true });
       await page.getByLabel('Favour birds found here at this time of year').uncheck();
-      await page.getByRole('heading', { name: 'Heard', exact: true }).waitFor();
+      await bird('Laughing Kookaburra').waitFor();
       assert.equal(await page.getByText(/rarely found here/i).count(), 0);
-      await chickadee.getByText('Not in the field guide').waitFor();
-      assert.equal(await chickadee.getByRole('button', { name: 'Log it' }).count(), 0);
-      if (shots) await page.screenshot({ path: `${shots}/sound-id-results.png` });
-      await page.getByLabel('Only birds in the field guide').check();
-      assert.equal(await chickadee.count(), 0, 'field-guide filter hides North American birds');
-      const listed = page.locator('ul.rows .species-row');
-      assert.ok(await listed.count() > 0 && await listed.count() === await page.getByRole('button', { name: 'Log it' }).count(), 'only birds that can be logged are left');
       await page.getByLabel('Favour birds found here at this time of year').check();
+      await page.evaluate(() => { delete navigator.geolocation.getCurrentPosition; });
       // Kookaburras: at home in Sydney, not in Darwin.
       const chance = (lat, lon) => page.evaluate(async ([la, lo]) => {
         const { SoundID } = await import('./js/soundid.js');
@@ -604,22 +622,19 @@ try {
         return chances[window.testEngine.codes.indexOf('laukoo1')];
       }, [lat, lon]);
       assert.ok(await chance(-33.87, 151.2) > 0.5);
-      assert.ok(await chance(-12.4, 130.9) < 0.01);
+      assert.ok(await chance(-12.4, 130.9) < 0.05);
     });
 
     await step('Listen through the microphone: sound level, and birds heard live', async () => {
       await context.grantPermissions(['microphone']);
-      await page.getByLabel('Only birds in the field guide').uncheck();
-      await page.getByLabel('Favour birds found here at this time of year').uncheck();
       await page.getByRole('button', { name: /Start listening/ }).click();
       await page.getByText('Hearing sound').waitFor({ timeout: 30_000 });
       assert.ok(parseFloat(await page.locator('.level-bar').evaluate((e) => e.style.width)) > 10, 'the level meter moves');
-      await page.locator('.species-row', { hasText: 'Black-capped Chickadee' }).waitFor({ timeout: 60_000 });
+      for (const name of ['Laughing Kookaburra', 'Australian Raven']) {
+        await page.locator('.species-row', { hasText: name }).waitFor({ timeout: 60_000 });
+      }
       assert.equal(await page.getByText('No sound is reaching the app').count(), 0);
-      await page.getByLabel('Favour birds found here at this time of year').check();
-      await page.getByText(/left out: rarely found here/).waitFor();
       await page.getByRole('button', { name: /Stop listening/ }).click();
-      await page.getByLabel('Only birds in the field guide').check();
     });
 
     await step('Voice-recorder AMR files (raw and 3GP) are analysed, with a quality warning', async () => {
@@ -635,8 +650,7 @@ try {
     });
 
     await step('Log a bird identified by sound', async () => {
-      // The test recording has no Australian birds, so press "Log it" the way the
-      // Heard list does, for a kookaburra heard at 87%.
+      // Press "Log it" the way the Heard list does, for a kookaburra heard at 87%.
       await page.evaluate(async () => {
         const { beginSoundSighting } = await import('./js/views/capture.js');
         beginSoundSighting(window.dubc, window.dubc.catalog.get('laukoo1'), 0.87);
@@ -651,14 +665,14 @@ try {
       await page.getByText('Identified by sound with BirdNET (87%).').waitFor();
     });
   } else {
-    console.log('- skipped sound ID (run scripts/birdnet/fetch-model.sh --example, then build)');
+    console.log('- skipped sound ID (run scripts/birdnet/fetch-model.sh, then build)');
   }
 
   await step('Settings reports offline readiness', async () => {
     await goGrid();
     await page.getByRole('link', { name: 'Settings' }).click();
     await page.getByText('Ready to use offline').waitFor();
-    if (existsSync(resolve(root, 'dist/models/birdnet'))) await page.getByText('Downloaded — works offline').waitFor();
+    if (hasBirdnet) await page.getByText('Downloaded — works offline').waitFor();
   });
 
   await step('Sightings sync to the account, without their photos', async () => {
@@ -925,12 +939,21 @@ try {
       await onBuild('v1');
       await app.waitForFunction(() => navigator.serviceWorker.ready.then(() => !!navigator.serviceWorker.controller));
 
+      // Models it has downloaded: BirdNET 2.4, which is no longer used, and ones that still are.
+      const models = ['models/birdnet/BirdNET_GLOBAL_6K_V2.4_Model_FP32.tflite', `models/${BIRDNET_DIR}/BirdNET_V3.0_Australia_float32.tflite.gz`, `models/${PHOTO_MODEL_DIR}/BirdPhotoClassifier.tflite`, 'vendor/litert/runtime.wasm'];
+      await app.evaluate(async (paths) => {
+        const store = await caches.open('birdnet-v2.4');
+        for (const path of paths) await store.put(new URL(path, location.href).href, new Response('x'));
+      }, models);
+
       // An older copy moves to the new version by itself, the first time it's opened.
       publish('v2');
       await reopen();
       await onBuild('v2');
       assert.equal(new URL(app.url()).search, '');
       assert.deepEqual(await app.evaluate(() => caches.keys().then((keys) => keys.filter((k) => k.startsWith('app-')))), ['app-live-v2']);
+      assert.deepEqual(await app.evaluate(async () => (await (await caches.open('birdnet-v2.4')).keys()).map((r) => new URL(r.url).pathname.slice(1))),
+        models.slice(1), 'only the old sound model is dropped');
 
       // From then on: straight after opening…
       publish('v3');
