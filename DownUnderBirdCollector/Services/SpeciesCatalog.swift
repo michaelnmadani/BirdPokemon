@@ -28,6 +28,8 @@ final class SpeciesCatalog: ObservableObject {
     private(set) var descriptions: [String: SpeciesDescription] = [:]
     /// iNaturalist taxon id to species code, subspecies included.
     private(set) var taxonToCode: [String: String] = [:]
+    /// eBird's own species code to ours, which is often different.
+    private(set) var ebirdToCode: [String: String] = [:]
     /// Place in the region's field guide, from 1.
     private var numbers: [Region: [String: Int]] = [:]
 
@@ -67,7 +69,7 @@ final class SpeciesCatalog: ObservableObject {
         var order: [String]?
     }
 
-    /// Rarity, seasons, descriptions and iNaturalist ids. A build without one
+    /// Rarity, seasons, descriptions, and iNaturalist ids and eBird codes. A build without one
     /// of these files just leaves that part out.
     private func loadExtras(region: Region, bundle: Bundle) {
         func load<T: Decodable>(_ name: String, as type: T.Type) -> T? {
@@ -90,6 +92,7 @@ final class SpeciesCatalog: ObservableObject {
         facts.merge((load("facts", as: [String: Failable<SpeciesFacts>].self) ?? [:]).compactMapValues(\.value)) { first, _ in first }
         descriptions.merge((load("descriptions", as: [String: Failable<SpeciesDescription>].self) ?? [:]).compactMapValues(\.value)) { first, _ in first }
         taxonToCode.merge(load("inat", as: [String: String].self) ?? [:]) { first, _ in first }
+        ebirdToCode.merge(load("ebird", as: [String: String].self) ?? [:]) { first, _ in first }
     }
 
     /// "No. 012": a species' place in the region's field guide.

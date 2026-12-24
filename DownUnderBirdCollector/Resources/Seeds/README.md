@@ -11,14 +11,20 @@ Each record:
 
 | Field | Notes |
 | --- | --- |
-| `ebirdCode` | the bird's permanent id, e.g. `laukoo1`: sightings are saved under it, so never change or reuse one. New birds get their eBird species code; many older ones aren't real eBird codes |
+| `ebirdCode` | the bird's permanent id, e.g. `laukoo1`: sightings are saved under it, so never change or reuse one. New birds get their eBird species code. Most older codes aren't eBird's, and some are eBird's code for another bird, so go through `ebird_<REGION>.json` |
 | `commonName`, `scientificName` | eBird English and scientific names |
 | `order`, `family`, `familyCommonName` | eBird taxonomy |
 | `sizeCategory` | `tiny` `small` `medium` `large` `huge` |
 | `primaryColors` | from `red orange yellow green blue brown black white gray pink purple` |
 | `regionCodes` | e.g. `["AU"]` |
 | `thumbnailURL`, `thumbnailAttribution`, `thumbnailLicense` | iNaturalist photo, credit and CC licence |
-| `wikipediaURL`, `ebirdURL` | links |
+| `wikipediaURL`, `ebirdURL` | links; `ebirdURL` has the bird's real eBird code |
+
+`ebird_<REGION>.json` maps eBird's own species codes to `ebirdCode`, and
+`inat_<REGION>.json` does the same for iNaturalist taxon ids. Nearby uses them to
+match what other people reported to the field guide. A bird that has been split
+can have several: the Barn Owl has eBird's Eastern Barn Owl (`eabowl1`, the one
+that lives here) and Western Barn Owl (`webowl1`).
 
 ## Removing a bird
 

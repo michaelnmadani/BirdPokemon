@@ -556,10 +556,11 @@ try {
       route.fulfill({
         contentType: 'application/json',
         headers: { 'access-control-allow-origin': '*' },
+        // eBird's own codes, which aren't the field guide's.
         body: JSON.stringify([
-          { speciesCode: 'auwhib1', comName: 'Australian White Ibis', sciName: 'Threskiornis molucca', locName: 'The Domain', obsDt: '2026-10-19 16:40', howMany: 3, lat: -33.866, lng: 151.216 },
+          { speciesCode: 'ausibi1', comName: 'Australian White Ibis', sciName: 'Threskiornis molucca', locName: 'The Domain', obsDt: '2026-10-19 16:40', howMany: 3, lat: -33.866, lng: 151.216 },
           // Newer than the iNaturalist report of the same bird, so this one is shown.
-          { speciesCode: 'rainbowlor1', comName: 'Rainbow Lorikeet', sciName: 'Trichoglossus moluccanus', locName: 'Botanic Garden', obsDt: '2026-10-20 08:15', lat: -33.864, lng: 151.217 },
+          { speciesCode: 'railor5', comName: 'Rainbow Lorikeet', sciName: 'Trichoglossus moluccanus', locName: 'Botanic Garden', obsDt: '2026-10-20 08:15', lat: -33.864, lng: 151.217 },
           { speciesCode: 'noimin1', comName: 'Noisy Miner', sciName: 'Manorina melanocephala', locName: 'Far away', obsDt: '2026-10-19 09:00', lat: -27.47, lng: 153.02 },
         ]),
       });
@@ -891,6 +892,22 @@ try {
     assert.ok(result.photo, 'photos come back');
     assert.ok(result.withPlace, 'locations are in the backup');
     assert.ok(result.rejected, 'other files are refused');
+
+    // They stay, here and on the account, also when it had already heard of the deletion.
+    const live = () => supabase.rowsOf(OWNER.email).filter((r) => !r.deleted_at).length;
+    const count = () => page.evaluate(() => window.dubc.store.sightings.length);
+    for (let i = 0; i < 3; i++) await syncNow(page);
+    assert.deepEqual([await count(), live()], [before, before]);
+    const backup = await page.evaluate(async () => {
+      const data = JSON.stringify(await window.dubc.store.exportBackup());
+      await window.dubc.store.deleteAll();
+      return data;
+    });
+    await syncNow(page);
+    assert.deepEqual([await count(), live()], [0, 0]);
+    await page.evaluate((data) => window.dubc.store.importBackup(JSON.parse(data)), backup);
+    for (let i = 0; i < 3; i++) assert.deepEqual(await syncNow(page), { state: 'idle', waiting: 0 });
+    assert.deepEqual([await count(), live()], [before, before]);
     await page.goto(`${base}#/settings`);
     await page.getByRole('button', { name: 'Save a backup' }).waitFor();
     await page.getByText('Restore from a backup').waitFor();
@@ -965,30 +982,9 @@ try {
     try {
       await supabase.attach(phone);
       let app = await phone.newPage();
-      // Asked to hand over while it's fetching photos, the old service worker may only do so once the
-      // browser stops it for being idle (30 s). That never happens here, as Playwright debugs every
-      // worker, so this stops it instead. A new version that hasn't been told to take over still waits.
       const onBuild = async (build, ready = () => !!window.dubc) => {
-        const cdp = await app.context().newCDPSession(app);
-        const versions = new Map();
-        cdp.on('ServiceWorker.workerVersionUpdated', (e) => e.versions.forEach((v) => versions.set(v.versionId, v)));
-        await cdp.send('ServiceWorker.enable');
-        let waitingSince = 0;
-        const idle = setInterval(() => {
-          const all = [...versions.values()].filter((v) => v.runningStatus === 'running');
-          if (!all.some((v) => v.status === 'installed')) waitingSince = 0;
-          else if (!waitingSince) waitingSince = Date.now();
-          else if (Date.now() - waitingSince > 3000) {
-            for (const v of all) if (v.status === 'activated') cdp.send('ServiceWorker.stopWorker', { versionId: v.versionId }).catch(() => {});
-          }
-        }, 500);
-        try {
-          await app.waitForFunction((b) => document.documentElement.dataset.build === b, build, { timeout: 15000 });
-          await app.waitForFunction(ready, null, { timeout: 15000 });
-        } finally {
-          clearInterval(idle);
-          await cdp.detach().catch(() => {});
-        }
+        await app.waitForFunction((b) => document.documentElement.dataset.build === b, build, { timeout: 15000 });
+        await app.waitForFunction(ready, null, { timeout: 15000 });
       };
       const reopen = async (context = phone) => {
         await app.close();

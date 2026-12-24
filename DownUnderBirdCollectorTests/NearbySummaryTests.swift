@@ -68,6 +68,21 @@ final class NearbySummaryTests: XCTestCase {
         XCTAssertEqual(Calendar.current.component(.day, from: reports[1].observedAt), 19)
     }
 
+    /// The same cases as `web/tests/unit/ebird.test.js`.
+    func testMatchesEBirdReportsThroughEBirdsOwnCodes() {
+        let little = TestFixtures.species(code: "litwat1", name: "Little Wattlebird")
+        let western = TestFixtures.species(code: "weswat1", name: "Western Wattlebird")
+        let galah = TestFixtures.species(code: "galah1", name: "Galah")
+        let reports = EBirdClient.guideReports(
+            ["litwat1", "litwat2", "galah1"].map { report($0, lat: -33.87, lng: 151.2, date: "2026-12-01 08:00") },
+            ebirdToCode: ["litwat1": "weswat1", "litwat2": "litwat1"],
+            species: ["litwat1": little, "weswat1": western, "galah1": galah]
+        )
+        XCTAssertEqual(reports.map(\.speciesCode), ["weswat1", "litwat1", "ebird-galah1"])
+        XCTAssertEqual(reports.map(\.comName), ["Western Wattlebird", "Little Wattlebird", "Galah1"])
+        XCTAssertEqual(reports[0].locName, "Park")
+    }
+
     /// The same shapes as `web/tests/unit/inat.test.js`.
     func testReadsINaturalistObservations() throws {
         let json = """

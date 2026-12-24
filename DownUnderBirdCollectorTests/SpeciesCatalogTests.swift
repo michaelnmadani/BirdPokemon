@@ -26,7 +26,7 @@ final class SpeciesCatalogTests: XCTestCase {
         }
     }
 
-    /// Rarity, seasons, descriptions, common birds and iNaturalist ids.
+    /// Rarity, seasons, descriptions, common birds, iNaturalist ids and eBird codes.
     func testBundledExtrasLoad() throws {
         let catalog = SpeciesCatalog(bundle: Bundle(for: SpeciesCatalog.self))
         let galah = try XCTUnwrap(catalog.species(code: "galah1"))
@@ -35,6 +35,7 @@ final class SpeciesCatalogTests: XCTestCase {
         XCTAssertGreaterThan(catalog.descriptions.count, 400)
         XCTAssertEqual(catalog.facts["galah1"]?.months?.count, 12)
         XCTAssertTrue(catalog.taxonToCode.values.contains("galah1"))
+        XCTAssertEqual(Set(catalog.ebirdToCode.values), Set(catalog.species(in: .australia).map(\.ebirdCode)))
         XCTAssertEqual(catalog.number(of: catalog.species(in: .australia)[11], in: .australia), "No. 012")
 
         let birds = catalog.species(in: .australia)

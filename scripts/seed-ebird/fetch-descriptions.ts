@@ -17,6 +17,16 @@ const limit = parseArg("limit") ? parseInt(parseArg("limit")!, 10) : Infinity;
 const refresh = hasFlag("refresh");
 const out = join(dirname(fileURLToPath(import.meta.url)), `../../DownUnderBirdCollector/Resources/Seeds/descriptions_${region}.json`);
 
+// Wikipedia's page under the guide's name is about the overseas species, since the
+// Australian birds were split from it. Same list as AUSTRALIAN in scripts/photo-model/taxa.py.
+const AUSTRALIAN: Record<string, string> = {
+  "Himantopus himantopus": "Himantopus leucocephalus", "Ardea intermedia": "Ardea plumifera",
+  "Bubulcus ibis": "Eastern cattle egret", "Butorides striata": "Little heron",
+  "Tyto alba": "Eastern barn owl", "Anthus novaeseelandiae": "Anthus australis",
+  "Cinnyris jugularis": "Cinnyris frenatus", "Todiramphus chloris": "Todiramphus sordidus",
+  "Eclectus roratus": "Eclectus polychloros",
+};
+
 type Description = { text: string; url: string };
 type Page = { title: string; extract?: string; missing?: boolean; pageprops?: { disambiguation?: string } };
 type QueryResult = {
@@ -76,6 +86,7 @@ function usable(page: Page | undefined, scientificName: string): page is Page {
 }
 
 const binomial = (s: { scientificName: string }) => s.scientificName.split(/\s+/).slice(0, 2).join(" ");
+const australian = (s: { scientificName: string }) => AUSTRALIAN[binomial(s)] ?? binomial(s);
 const plainName = (s: { commonName: string }) => s.commonName.replace(/\s*\(.*\)$/, "");
 const pageURL = (title: string) => `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}`;
 
@@ -83,7 +94,7 @@ const species = readBundle(region).slice(0, limit);
 const done: Record<string, Description> = existsSync(out) && !refresh ? JSON.parse(readFileSync(out, "utf8")) : {};
 let added = 0;
 // Scientific names first (unambiguous), then common names for whatever is left.
-for (const titleOf of [binomial, plainName]) {
+for (const titleOf of [australian, plainName]) {
   const todo = species.filter((s) => !done[s.ebirdCode]);
   for (let i = 0; i < todo.length; i += 20) {
     const batch = todo.slice(i, i + 20);

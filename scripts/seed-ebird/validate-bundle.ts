@@ -11,7 +11,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { SEEDS_DIR, bundleExists, hasFlag, normalizeSpecies, parseArg, readBundleRaw, writeBundle } from "./lib/bundle.ts";
+import { SEEDS_DIR, bundleExists, ebirdCodesPath, hasFlag, normalizeSpecies, parseArg, readBundle, readBundleRaw, readEbirdCodes, realEbirdCode, writeBundle } from "./lib/bundle.ts";
 
 const fix = hasFlag("fix");
 const regions = parseArg("region")
@@ -79,6 +79,22 @@ for (const region of regions) {
     }
   }
   console.log(`merged_${region}.json: ${Object.keys(merged).length} merged entries checked.`);
+}
+
+// ebird_<REGION>.json: every bird can be found by its code on eBird, the one its eBird link uses.
+for (const region of regions) {
+  if (!existsSync(ebirdCodesPath(region))) continue;
+  const codes = readEbirdCodes(region);
+  const species = readBundle(region);
+  const known = new Set(species.map((s) => s.ebirdCode));
+  for (const [ebird, code] of Object.entries(codes)) {
+    if (!known.has(code)) { console.log(`ebird_${region}.json ${ebird}: unknown species code ${code}`); problems++; }
+  }
+  for (const s of species) {
+    const real = realEbirdCode(s);
+    if (codes[real] !== s.ebirdCode) { console.log(`ebird_${region}.json: ${real} should be ${s.ebirdCode} (${s.commonName}), as in its ebirdURL`); problems++; }
+  }
+  console.log(`ebird_${region}.json: ${Object.keys(codes).length} eBird codes checked.`);
 }
 
 if (problems > 0) {

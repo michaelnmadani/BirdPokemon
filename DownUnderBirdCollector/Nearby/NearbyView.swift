@@ -221,7 +221,8 @@ struct NearbyView: View {
         others = .loading
         let km = NearbySummary.radiusKm
         let taxa = catalog.taxonToCode
-        let species = Dictionary(uniqueKeysWithValues: Set(taxa.values).compactMap { code in catalog.species(code: code).map { (code, $0) } })
+        let ebirdCodes = catalog.ebirdToCode
+        let species = Dictionary(uniqueKeysWithValues: Set(taxa.values).union(ebirdCodes.values).compactMap { code in catalog.species(code: code).map { (code, $0) } })
         async let inat = Self.attempt {
             let result = try await INatClient.recentNearby(latitude: center.latitude, longitude: center.longitude, km: km,
                                                            taxonToCode: taxa, species: species)
@@ -229,7 +230,7 @@ struct NearbyView: View {
         }
         async let ebird = EBirdClient.apiKey() == nil ? nil : Self.attempt {
             let result = try await EBirdClient.recentNearby(latitude: center.latitude, longitude: center.longitude, km: km)
-            return (result.reports, result.fetchedAt, result.cached)
+            return (EBirdClient.guideReports(result.reports, ebirdToCode: ebirdCodes, species: species), result.fetchedAt, result.cached)
         }
         var found: [NearbyReport] = []
         var sources: [String] = []
