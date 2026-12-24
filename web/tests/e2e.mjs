@@ -31,6 +31,9 @@ await new Promise((ok) => server.stdout.once('data', ok));
 
 // The BirdNET example recording doubles as the microphone, so "Start listening"
 // can be tested. The tap rule is the strict one phones use.
+const folderName = (file, name) => readFileSync(resolve(root, 'src/js', file), 'utf8').match(new RegExp(`${name} = '([^']+)'`))[1];
+const BIRDNET_DIR = folderName('soundid.js', 'BIRDNET_DIR');
+const PHOTO_MODEL_DIR = folderName('photoid.js', 'PHOTO_MODEL_DIR');
 const micRecording = resolve(root, '../models/birdnet/soundscape.wav');
 const browser = await chromium.launch({
   ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
@@ -572,7 +575,8 @@ try {
   });
 
   const soundscape = resolve(root, '../models/birdnet/soundscape.wav');
-  if (existsSync(resolve(root, 'dist/models/birdnet')) && existsSync(soundscape)) {
+  const hasBirdnet = existsSync(resolve(root, 'dist/models', BIRDNET_DIR));
+  if (hasBirdnet && existsSync(soundscape)) {
     await step('Identify birds by sound in a recording (BirdNET)', async () => {
       await go('Capture');
       await page.getByRole('link', { name: /Identify by sound/ }).click();
@@ -604,7 +608,7 @@ try {
         return chances[window.testEngine.codes.indexOf('laukoo1')];
       }, [lat, lon]);
       assert.ok(await chance(-33.87, 151.2) > 0.5);
-      assert.ok(await chance(-12.4, 130.9) < 0.01);
+      assert.ok(await chance(-12.4, 130.9) < 0.05);
     });
 
     await step('Listen through the microphone: sound level, and birds heard live', async () => {
@@ -658,7 +662,7 @@ try {
     await goGrid();
     await page.getByRole('link', { name: 'Settings' }).click();
     await page.getByText('Ready to use offline').waitFor();
-    if (existsSync(resolve(root, 'dist/models/birdnet'))) await page.getByText('Downloaded — works offline').waitFor();
+    if (hasBirdnet) await page.getByText('Downloaded — works offline').waitFor();
   });
 
   await step('Sightings sync to the account, without their photos', async () => {
@@ -925,12 +929,21 @@ try {
       await onBuild('v1');
       await app.waitForFunction(() => navigator.serviceWorker.ready.then(() => !!navigator.serviceWorker.controller));
 
+      // Models it has downloaded: BirdNET 2.4, which is no longer used, and ones that still are.
+      const models = ['models/birdnet/BirdNET_GLOBAL_6K_V2.4_Model_FP32.tflite', `models/${BIRDNET_DIR}/BirdNET_V3.0.tflite`, `models/${PHOTO_MODEL_DIR}/BirdPhotoClassifier.tflite`, 'vendor/litert/runtime.wasm'];
+      await app.evaluate(async (paths) => {
+        const store = await caches.open('birdnet-v2.4');
+        for (const path of paths) await store.put(new URL(path, location.href).href, new Response('x'));
+      }, models);
+
       // An older copy moves to the new version by itself, the first time it's opened.
       publish('v2');
       await reopen();
       await onBuild('v2');
       assert.equal(new URL(app.url()).search, '');
       assert.deepEqual(await app.evaluate(() => caches.keys().then((keys) => keys.filter((k) => k.startsWith('app-')))), ['app-live-v2']);
+      assert.deepEqual(await app.evaluate(async () => (await (await caches.open('birdnet-v2.4')).keys()).map((r) => new URL(r.url).pathname.slice(1))),
+        models.slice(1), 'only the old sound model is dropped');
 
       // From then on: straight after opening…
       publish('v3');

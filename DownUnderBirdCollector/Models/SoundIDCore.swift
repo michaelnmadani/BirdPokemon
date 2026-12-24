@@ -1,11 +1,12 @@
 import Foundation
 
-/// One BirdNET class, from a "Dacelo novaeguineae_Laughing Kookaburra" label.
+/// One BirdNET class.
 struct SoundLabel: Equatable {
     let scientificName: String
     let commonName: String
-    /// Non-bird classes ("Engine_Engine", "Dog_Dog") repeat the same name.
     let isBird: Bool
+    /// Its position in the place model's output, if it's there.
+    let place: Int?
 }
 
 /// A class heard in one 3-second window.
@@ -35,23 +36,23 @@ struct SoundResult: Equatable {
 /// without the model. Mirrors `web/src/js/soundid-core.js`; how the numbers
 /// were chosen is in `scripts/birdnet/README.md`.
 enum SoundIDCore {
-    static let sampleRate = 48_000.0
-    /// BirdNET V2.4 listens to 3-second chunks.
-    static let window = 144_000
+    static let sampleRate = 32_000.0
+    /// BirdNET is fed 3-second chunks.
+    static let window = 96_000
     /// A new window starts this often, so they overlap.
-    static let hop = 72_000
-    /// BirdNET's own default threshold.
+    static let hop = 48_000
+    /// Listed as heard.
     static let minConfidence = 0.25
     /// Between this and `minConfidence`, a bird is only possibly heard.
     static let possibleConfidence = 0.1
     /// Below this chance of being here now, a bird is called unusual.
-    static let unusualChance: Float = 0.01
+    static let unusualChance: Float = 0.03
 
-    // An unlikely bird for this place and week is marked down (on BirdNET's
-    // logit scale); a likely one isn't marked up, which would mostly list more
+    // An unlikely bird for this place and week is marked down (as a
+    // logit); a likely one isn't marked up, which would mostly list more
     // birds rather than the right ones.
     private static let placeStrength = 0.5
-    private static let expectedChance = 0.03
+    private static let expectedChance = 0.1
     private static let leastPlaceShift = -6.0
     // A second window counts for a little more, a one-off for a little less.
     private static let secondWeight = 0.25
@@ -62,38 +63,91 @@ enum SoundIDCore {
     /// A window below this isn't counted as hearing the bird.
     private static let countedConfidence = 0.1
 
-    /// Birds BirdNET lists under both a different scientific and common name.
+    /// Australian birds that BirdNET lists under both a different scientific and
+    /// common name, mostly because it counts them as separate from their
+    /// overseas relatives. BirdNET's name → the field guide's.
     private static let renamed = [
-        "streptopelia chinensis": "spilopelia chinensis", // Spotted Turtle-Dove
-        "synoicus chinensis": "excalfactoria chinensis",  // King Quail
+        "anarhynchus mongolus": "charadrius mongolus",       // Lesser Sand Plover
+        "anthus australis": "anthus novaeseelandiae",        // Australasian Pipit
+        "ardea coromanda": "bubulcus ibis",                  // Cattle Egret
+        "ardea plumifera": "ardea intermedia",               // Intermediate Egret
+        "butorides atricapilla": "butorides striata",        // Striated Heron
+        "cacatua leadbeateri": "lophochroa leadbeateri",     // Major Mitchell's Cockatoo
+        "cinnyris frenatus": "cinnyris jugularis",           // Olive-backed Sunbird
+        "eclectus polychloros": "eclectus roratus",          // Eclectus Parrot
+        "himantopus leucocephalus": "himantopus himantopus", // Black-winged Stilt
+        "todiramphus sordidus": "todiramphus chloris",       // Collared Kingfisher
+        "tyto javanica": "tyto alba",                        // Barn Owl
     ]
 
+    /// The class list made by `scripts/birdnet/fetch-model.sh`, one line per
+    /// class: scientific name, common name (empty when it isn't a bird) and its
+    /// position in the place model's output (empty when it isn't there),
+    /// tab-separated.
     static func parseLabels(_ text: String) -> [SoundLabel] {
-        text.split(whereSeparator: \.isNewline).compactMap { line in
-            let parts = line.split(separator: "_", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
-            guard let sci = parts.first, !sci.isEmpty else { return nil }
-            let common = parts.count > 1 ? parts[1] : sci
-            return SoundLabel(scientificName: sci, commonName: common, isBird: sci != common)
+        text.split(whereSeparator: \.isNewline).map { line in
+            let parts = line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+            let common = parts.count > 1 ? parts[1] : ""
+            return SoundLabel(scientificName: parts[0], commonName: common.isEmpty ? parts[0] : common,
+                              isBird: !common.isEmpty, place: parts.count > 2 ? Int(parts[2]) : nil)
         }
     }
 
-    /// For each class, the matching field-guide species code — by scientific
-    /// name, then by common name where the taxonomies differ — or nil.
+    /// "Sea-Eagle" and "Sea Eagle" are the same name.
+    private static func plain(_ name: String) -> String {
+        name.lowercased().filter { $0.isASCII && $0.isLetter }
+    }
+
+    /// For each class, the matching field-guide species code — by common name,
+    /// then by scientific name — or nil.
     static func mapLabels(_ labels: [SoundLabel], to species: [Species]) -> [String?] {
         var bySci: [String: String] = [:]
         var byCommon: [String: String] = [:]
         for s in species {
             bySci[s.scientificName.lowercased()] = s.ebirdCode
-            byCommon[s.commonName.lowercased()] = s.ebirdCode
+            byCommon[plain(s.commonName)] = s.ebirdCode
         }
         return labels.map { label in
             guard label.isBird else { return nil }
             let sci = label.scientificName.lowercased()
-            return bySci[sci] ?? byCommon[label.commonName.lowercased()] ?? renamed[sci].flatMap { bySci[$0] }
+            return byCommon[plain(label.commonName)] ?? bySci[sci] ?? renamed[sci].flatMap { bySci[$0] }
         }
     }
 
-    /// BirdNET's flat sigmoid: logits → confidences in 0…1.
+    /// Classes that are the same field-guide bird, as pairs of indexes.
+    static func findTwins(_ codes: [String?]) -> [(extra: Int, first: Int)] {
+        var first: [String: Int] = [:]
+        var twins: [(extra: Int, first: Int)] = []
+        for (i, code) in codes.enumerated() {
+            guard let code else { continue }
+            if let known = first[code] { twins.append((extra: i, first: known)) } else { first[code] = i }
+        }
+        return twins
+    }
+
+    /// Moves each extra class's value to the first one if it's higher, so a
+    /// bird is listed once.
+    static func mergeTwins(_ values: inout [Float], _ twins: [(extra: Int, first: Int)], empty: Float) {
+        for (extra, first) in twins {
+            values[first] = max(values[first], values[extra])
+            values[extra] = empty
+        }
+    }
+
+    /// BirdNET gives confidences (0…1); they are weighed as logits.
+    static func toLogits(_ confidences: [Float]) -> [Float] {
+        confidences.map { p in
+            let c = min(1 - 1e-7, max(1e-7, Double(p)))
+            return Float(log(c / (1 - c)))
+        }
+    }
+
+    /// Nothing but digital zeros: even a quiet room has some noise.
+    static func isSilent(_ samples: [Float]) -> Bool {
+        samples.allSatisfy { abs($0) < 1e-6 }
+    }
+
+    /// Logits → confidences in 0…1.
     static func sigmoid(_ x: Float) -> Double {
         1 / (1 + exp(-Double(min(15, max(-15, x)))))
     }
@@ -118,7 +172,7 @@ enum SoundIDCore {
         return out
     }
 
-    /// Linear-interpolation resample to 48 kHz.
+    /// Linear-interpolation resample to BirdNET's rate.
     static func resample(_ samples: [Float], from rate: Double, to target: Double = sampleRate) -> [Float] {
         guard rate != target, !samples.isEmpty else { return samples }
         let ratio = rate / target

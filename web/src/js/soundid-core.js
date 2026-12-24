@@ -2,58 +2,122 @@
 // run under node --test. Mirrored by SoundIDCore.swift on iOS.
 // How the numbers below were chosen: scripts/birdnet/README.md.
 
-export const SAMPLE_RATE = 48000;
-export const WINDOW = 3 * SAMPLE_RATE; // BirdNET V2.4 listens to 3-second chunks
+export const SAMPLE_RATE = 32000;
+export const WINDOW = 3 * SAMPLE_RATE; // BirdNET is fed 3-second chunks
 export const HOP = 1.5 * SAMPLE_RATE;  // a new window starts this often, so they overlap
 export const MIN_CONFIDENCE = 0.25;    // listed as heard
 export const POSSIBLE_CONFIDENCE = 0.1; // listed as "possibly heard" (BirdNET Analyzer's default threshold)
 
-/** "Dacelo novaeguineae_Laughing Kookaburra" lines -> [{ sci, common, isBird }] */
+/**
+ * The class list made by scripts/birdnet/fetch-model.sh, one line per class:
+ * scientific name, common name (empty when it isn't a bird) and the class's
+ * place in the place model's output (empty when it isn't there), tab-separated.
+ */
 export function parseLabels(text) {
   return text.split(/\r?\n/).filter(Boolean).map((line) => {
-    const [sci, common = sci] = line.split('_');
-    // Non-bird classes ("Engine_Engine", "Dog_Dog") repeat the same name.
-    return { sci: sci.trim(), common: common.trim(), isBird: sci.trim() !== common.trim() };
+    const [sci, common, place] = line.split('\t');
+    return { sci, common: common || sci, isBird: Boolean(common), place: place ? Number(place) : null };
   });
 }
 
-// Birds BirdNET lists under both a different scientific and common name.
+// Australian birds that BirdNET lists under both a different scientific and
+// common name, mostly because it counts them as separate from their overseas
+// relatives. BirdNET's name -> the field guide's.
 const RENAMED = {
-  'streptopelia chinensis': 'spilopelia chinensis', // Spotted Turtle-Dove
-  'synoicus chinensis': 'excalfactoria chinensis',  // King Quail
+  'anarhynchus mongolus': 'charadrius mongolus',       // Lesser Sand Plover
+  'anthus australis': 'anthus novaeseelandiae',        // Australasian Pipit
+  'ardea coromanda': 'bubulcus ibis',                  // Cattle Egret
+  'ardea plumifera': 'ardea intermedia',               // Intermediate Egret
+  'butorides atricapilla': 'butorides striata',        // Striated Heron
+  'cacatua leadbeateri': 'lophochroa leadbeateri',     // Major Mitchell's Cockatoo
+  'cinnyris frenatus': 'cinnyris jugularis',           // Olive-backed Sunbird
+  'eclectus polychloros': 'eclectus roratus',          // Eclectus Parrot
+  'himantopus leucocephalus': 'himantopus himantopus', // Black-winged Stilt
+  'todiramphus sordidus': 'todiramphus chloris',       // Collared Kingfisher
+  'tyto javanica': 'tyto alba',                        // Barn Owl
 };
 
+const plain = (name) => name.toLowerCase().replace(/[^a-z]/g, ''); // "Sea-Eagle" = "Sea Eagle"
+
 /**
- * For each BirdNET class, the matching field-guide species code (by
- * scientific name, then by common name where the taxonomies differ) or null.
+ * For each BirdNET class, the matching field-guide species code (by common
+ * name, then by scientific name) or null.
  */
 export function mapLabels(labels, catalogSpecies) {
   const bySci = new Map();
   const byCommon = new Map();
   for (const s of catalogSpecies) {
     bySci.set(s.scientificName.toLowerCase(), s.ebirdCode);
-    byCommon.set(s.commonName.toLowerCase(), s.ebirdCode);
+    byCommon.set(plain(s.commonName), s.ebirdCode);
   }
-  return labels.map((l) => (l.isBird
-    ? bySci.get(l.sci.toLowerCase()) ?? byCommon.get(l.common.toLowerCase()) ?? bySci.get(RENAMED[l.sci.toLowerCase()]) ?? null
+  return labels.map(({ sci, common, isBird }) => (isBird
+    ? byCommon.get(plain(common)) ?? bySci.get(sci.toLowerCase()) ?? bySci.get(RENAMED[sci.toLowerCase()]) ?? null
     : null));
 }
 
-/** BirdNET's flat sigmoid: logits -> confidences in 0…1. */
+/** Classes that are the same field-guide bird, as [extra, first] pairs of indexes. */
+export function findTwins(codes) {
+  const first = new Map();
+  const twins = [];
+  codes.forEach((code, i) => {
+    if (code === null) return;
+    if (first.has(code)) twins.push([i, first.get(code)]);
+    else first.set(code, i);
+  });
+  return twins;
+}
+
+/** Moves each extra class's value to the first one if it's higher, so a bird is listed once. Changes `values`. */
+export function mergeTwins(values, twins, empty) {
+  for (const [extra, first] of twins) {
+    values[first] = Math.max(values[first], values[extra]);
+    values[extra] = empty;
+  }
+  return values;
+}
+
+/** BirdNET gives confidences (0…1); they are weighed as logits. */
+export function toLogits(confidences) {
+  return confidences.map((p) => {
+    const c = Math.min(1 - 1e-7, Math.max(1e-7, p));
+    return Math.log(c / (1 - c));
+  });
+}
+
+/** Logits -> confidences in 0…1. */
 export function sigmoid(x) {
   return 1 / (1 + Math.exp(-Math.max(-15, Math.min(15, x))));
 }
 
 /**
- * BirdNET's place model leaves its batch size open (-1), which LiteRT.js can't
- * feed: fix it at 1, in the [-1, n] shapes of the model file (4-byte aligned).
+ * BirdNET leaves the length of its input open (-1), which LiteRT.js can't
+ * feed: write the size it will be given into the model file (a flatbuffer).
+ * Changes `bytes`.
  */
-export function fixBatchSize(bytes) {
-  const ints = new Int32Array(bytes.buffer, bytes.byteOffset, bytes.byteLength >> 2);
-  for (let i = 0; i + 2 < ints.length; i++) {
-    if (ints[i] === 2 && ints[i + 1] === -1 && ints[i + 2] > 0 && ints[i + 2] < 10000) ints[i + 1] = 1;
+export function fixInputShape(bytes, shape) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const follow = (at) => at + view.getUint32(at, true);
+  const field = (table, n) => { // where a table's nth field points, 0 if it has none
+    const vtable = table - view.getInt32(table, true);
+    const slot = 4 + 2 * n;
+    const offset = slot < view.getUint16(vtable, true) ? view.getUint16(vtable + slot, true) : 0;
+    return offset ? follow(table + offset) : 0;
+  };
+  const item = (vector, i) => follow(vector + 4 + 4 * i);
+  const graph = item(field(follow(0), 2), 0);                // Model.subgraphs[0]
+  const input = view.getInt32(field(graph, 1) + 4, true);    // SubGraph.inputs[0]
+  const tensor = item(field(graph, 0), input);               // SubGraph.tensors[input]
+  for (const vector of [field(tensor, 0), field(tensor, 7)]) { // Tensor.shape, .shape_signature
+    if (!vector) continue;
+    if (view.getUint32(vector, true) !== shape.length) throw new Error('Unexpected model input');
+    shape.forEach((size, i) => view.setInt32(vector + 4 + 4 * i, size, true));
   }
   return bytes;
+}
+
+/** Nothing but digital zeros: even a quiet room has some noise. */
+export function isSilent(samples) {
+  return samples.every((x) => Math.abs(x) < 1e-6);
 }
 
 /** Average channels to mono. */
@@ -64,7 +128,7 @@ export function mixToMono(channels) {
   return out;
 }
 
-/** Linear-interpolation resample (used when the device won't record at 48 kHz). */
+/** Linear-interpolation resample to BirdNET's rate. */
 export function resample(samples, fromRate, toRate = SAMPLE_RATE) {
   if (fromRate === toRate) return samples;
   const ratio = fromRate / toRate;
@@ -100,12 +164,12 @@ export function windows(samples, size = WINDOW, hop = HOP) {
 
 // ---- Weighing what was heard -------------------------------------------------
 
-// BirdNET's scores are weighed on their own (logit) scale.
+// Scores are weighed as logits, where confidence isn't squashed near 0 and 1.
 // An unlikely bird for this place and week is marked down; a likely one isn't
 // marked up, which would mostly list more birds rather than the right ones.
-const PLACE = { strength: 0.5, expected: 0.03, least: -6 };
+const PLACE = { strength: 0.5, expected: 0.1, least: -6 };
 /** Below this chance a bird is called unusual here. */
-export const UNUSUAL = 0.01;
+export const UNUSUAL = 0.03;
 // A bird heard in a second window counts for a little more, a one-off for a little less.
 const REPEAT = { weight: 0.25, lift: 0.5, missing: -4 };
 const KEEP_LOGIT = -6;       // lower ones can't matter, even as a second window

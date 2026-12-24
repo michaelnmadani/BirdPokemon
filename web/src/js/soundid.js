@@ -1,16 +1,21 @@
-// BirdNET V2.4 sound identification in the browser, via LiteRT.js (WASM).
-// The models (~67 MB) download on first use and are kept in Cache Storage,
-// so after that it works offline. Models: CC BY-NC-SA 4.0, Cornell Lab of
-// Ornithology & Chemnitz University of Technology.
+// BirdNET+ V3.0 sound identification in the browser, via LiteRT.js (WASM).
+// The models (~90 MB) download on first use and are kept in Cache Storage,
+// so after that it works offline. Models: Apache-2.0, the BirdNET Team.
 import { liteRt } from './litert-runtime.js';
-import { HOP, SAMPLE_RATE, WINDOW, amrFrom3gp, amrKind, fixBatchSize, mapLabels, mixToMono, parseLabels, resample } from './soundid-core.js';
+import { HOP, SAMPLE_RATE, WINDOW, amrFrom3gp, amrKind, findTwins, fixInputShape, isSilent, mapLabels, mergeTwins, mixToMono, parseLabels, resample, toLogits } from './soundid-core.js';
 
-export const MODEL_URL = new URL('../models/birdnet/BirdNET_GLOBAL_6K_V2.4_Model_FP32.tflite', import.meta.url).href;
+// The service worker keeps models by URL and drops the folders of older ones
+// (sw.js): a new model needs a new folder.
+export const BIRDNET_DIR = 'birdnet-3.0';
+const file = (name) => new URL(`../models/${BIRDNET_DIR}/${name}`, import.meta.url).href;
+export const MODEL_URL = file('BirdNET_V3.0.tflite');
 // How likely each bird is at a latitude, longitude and week of the year.
-const PLACES_URL = new URL('../models/birdnet/BirdNET_GLOBAL_6K_V2.4_MData_Model_V2_FP16.tflite', import.meta.url).href;
-export const LABELS_URL = new URL('../models/birdnet/BirdNET_GLOBAL_6K_V2.4_Labels.txt', import.meta.url).href;
-export const CACHE_NAME = 'birdnet-v2.4';
-export const MODEL_MB = 67;
+const PLACES_URL = file('BirdNET_Geomodel_V4.0.tflite');
+export const LABELS_URL = file('BirdNET_V3.0_Labels.txt');
+export const BIRDNET_LICENCE_URL = file('LICENSE-BirdNET.txt');
+export const CACHE_NAME = 'birdnet-v2.4'; // the first version it held; also holds the photo model
+export const MODEL_MB = 90;
+const PLACES_SHARE = 19 / MODEL_MB; // of the download
 const MAX_FILE_SECONDS = 10 * 60;
 
 async function cache() {
@@ -68,16 +73,20 @@ export class SoundID {
   /** Loads runtime, model and labels. `catalogSpecies` maps classes to field-guide codes. */
   static async load(catalogSpecies, onProgress) {
     const { loadAndCompile, Tensor } = await liteRt();
-    const [modelBytes, labelBytes] = await Promise.all([
-      cachedBytes(MODEL_URL, onProgress),
+    const done = { model: 0, places: 0 };
+    const progress = (part) => (p) => {
+      done[part] = p;
+      onProgress?.(done.model * (1 - PLACES_SHARE) + done.places * PLACES_SHARE);
+    };
+    const [modelBytes, labelBytes, placesBytes] = await Promise.all([
+      cachedBytes(MODEL_URL, progress('model')),
       cachedBytes(LABELS_URL),
+      // Not essential: without it, birds aren't weighed by place.
+      cachedBytes(PLACES_URL, progress('places')).catch((err) => { console.warn('Place model not loaded:', err); return null; }),
     ]);
-    const model = await loadAndCompile(modelBytes, { accelerator: 'wasm' });
+    const model = await loadAndCompile(fixInputShape(modelBytes, [1, WINDOW]), { accelerator: 'wasm' });
     const labels = parseLabels(new TextDecoder().decode(labelBytes));
-    // Optional: a copy that downloaded the sound model before this one existed may be offline now.
-    const places = await cachedBytes(PLACES_URL)
-      .then((bytes) => loadAndCompile(fixBatchSize(bytes), { accelerator: 'wasm' }))
-      .catch((err) => { console.warn('Place model not loaded:', err); return null; });
+    const places = placesBytes && await loadAndCompile(placesBytes, { accelerator: 'wasm' });
     return new SoundID(model, places, Tensor, labels, mapLabels(labels, catalogSpecies));
   }
 
@@ -87,25 +96,35 @@ export class SoundID {
     this.Tensor = Tensor;
     this.labels = labels;
     this.codes = codes;
+    this.twins = findTwins(codes);
   }
 
-  /** One 3-second, 48 kHz mono window -> raw logits (Float32Array, one per class). */
-  classify(samples) {
-    return this.#run(this.model, samples, [1, WINDOW]);
+  /** One 3-second, 32 kHz mono window -> logits (Float32Array, one per class). */
+  async classify(samples) {
+    // On pure digital silence BirdNET guesses at a few birds.
+    if (isSilent(samples)) return new Float32Array(this.labels.length).fill(-Infinity);
+    const confidences = await this.#run(this.model, samples, [1, WINDOW]);
+    return mergeTwins(toLogits(confidences), this.twins, -Infinity);
   }
 
-  /** Each class's chance (0–1) of being at a place in a week (1–48), or null without the place model. */
-  chances({ lat, lon }, week) {
-    return this.places ? this.#run(this.places, new Float32Array([lat, lon, week]), [1, 3]) : null;
+  /**
+   * Each class's chance (0–1) of being at a place in a week (1–48), or null
+   * without the place model. Classes that model doesn't know are left out (null).
+   */
+  async chances({ lat, lon }, week) {
+    if (!this.places) return null;
+    const all = await this.#run(this.places, new Float32Array([lat, lon, week]), [1, 3]);
+    return mergeTwins(this.labels.map((l) => (l.place === null ? null : all[l.place])), this.twins, null);
   }
 
   async #run(model, values, shape) {
     const input = new this.Tensor(values, shape);
     try {
       const results = await model.run(input);
-      const output = await results[0].moveTo('wasm');
+      const output = await results[0].moveTo('wasm'); // BirdNET's second output isn't needed
       const numbers = Float32Array.from(output.toTypedArray());
       output.delete();
+      results.slice(1).forEach((r) => r.delete());
       return numbers;
     } finally {
       input.delete();
@@ -116,7 +135,7 @@ export class SoundID {
 const TOO_LONG = 'Recordings longer than 10 minutes aren’t supported.';
 
 /**
- * Decode an audio file to 48 kHz mono: { samples, sourceRate }. `sourceRate`
+ * Decode an audio file to 32 kHz mono: { samples, sourceRate }. `sourceRate`
  * is the recording's own rate — AMR voice recordings are 8 or 16 kHz, so
  * high-pitched calls are missing from them.
  */
@@ -151,7 +170,7 @@ function isIsoMedia(bytes) {
 }
 
 /**
- * Microphone listener: calls onWindow(samples48k, startSeconds) with the last
+ * Microphone listener: calls onWindow(samples, startSeconds) with the last
  * 3 seconds of audio, every 1.5 s. Skipped (not queued) while busy.
  *
  * Phones are fussy about audio, so:
@@ -160,7 +179,7 @@ function isIsoMedia(bytes) {
  *   one created later (after the model loads, after the permission prompt)
  *   stays paused and hears nothing.
  * - The audio engine runs at the device's own rate and the audio is resampled
- *   to 48 kHz here; forcing 48 kHz can give silence (Safari) or an error
+ *   to 32 kHz here; forcing a rate can give silence (Safari) or an error
  *   (Firefox) when the microphone runs at another rate.
  * - `level()` and `silentFor()` let the screen show whether sound is arriving.
  */

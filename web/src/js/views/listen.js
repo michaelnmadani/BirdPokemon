@@ -211,8 +211,8 @@ let restart = () => {};
 function render(app, state, rerender) {
   restart = () => startListening(app, state, rerender);
   const header = h('header.top', backButton(app, 'capture', 'Capture'), h('h1', 'Identify by sound'));
-  const credit = h('p.muted.small', 'Powered by ', h('a', { href: 'https://birdnet.cornell.edu', target: '_blank', rel: 'noopener' }, 'BirdNET'),
-    ' (Cornell Lab of Ornithology & Chemnitz University of Technology). Runs on your device — audio is never uploaded.');
+  const credit = h('p.muted.small', 'Powered by ', h('a', { href: 'https://birdnet.cornell.edu', target: '_blank', rel: 'noopener' }, 'BirdNET+ 3.0'),
+    ' (the BirdNET Team, Cornell Lab of Ornithology & Chemnitz University of Technology). Runs on your device — audio is never uploaded.');
 
   if (state.available === false) {
     return [header, h('p.notice', 'Sound identification isn’t included in this build of the web app.'), credit];

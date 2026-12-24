@@ -2,38 +2,58 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import {
-  HOP, SAMPLE_RATE, WINDOW, amrFrom3gp, amrKind, combine, fixBatchSize, mapLabels, mixToMono, noteWindow, parseLabels, placeShift, rank, resample, sigmoid, week48, windows,
+  HOP, SAMPLE_RATE, WINDOW, amrFrom3gp, amrKind, combine, findTwins, fixInputShape, isSilent, mapLabels, mergeTwins, mixToMono, noteWindow, parseLabels, placeShift,
+  rank, resample, sigmoid, toLogits, week48, windows,
 } from '../../src/js/soundid-core.js';
 import { normalizeSpecies } from '../../src/js/model.js';
 
-const labelsPath = new URL('../../../models/birdnet/BirdNET_GLOBAL_6K_V2.4_Labels.txt', import.meta.url);
+const labelsPath = new URL('../../../models/birdnet/BirdNET_V3.0_Labels.txt', import.meta.url);
+const modelPath = new URL('../../../models/birdnet/BirdNET_V3.0.tflite', import.meta.url);
 const species = JSON.parse(readFileSync(new URL('../../../DownUnderBirdCollector/Resources/Seeds/taxonomy_AU.json', import.meta.url)))
   .map(normalizeSpecies);
 
-test('labels parse into scientific and common names, flagging non-birds', () => {
-  const labels = parseLabels('Dacelo novaeguineae_Laughing Kookaburra\nEngine_Engine\n');
-  assert.deepEqual(labels, [
-    { sci: 'Dacelo novaeguineae', common: 'Laughing Kookaburra', isBird: true },
-    { sci: 'Engine', common: 'Engine', isBird: false },
+test('labels parse into names and place, flagging non-birds', () => {
+  assert.deepEqual(parseLabels('Dacelo novaeguineae\tLaughing Kookaburra\t3024\nEngine\t\t\n'), [
+    { sci: 'Dacelo novaeguineae', common: 'Laughing Kookaburra', isBird: true, place: 3024 },
+    { sci: 'Engine', common: 'Engine', isBird: false, place: null },
   ]);
 });
 
-test('labels map to field-guide species by scientific or common name', () => {
+test('labels map to field-guide species by common or scientific name', () => {
   const labels = parseLabels([
-    'Dacelo novaeguineae_Laughing Kookaburra',
-    'Calyptorhynchus funereus_Yellow-tailed Black-Cockatoo', // eBird now uses Zanda
-    'Streptopelia chinensis_Spotted Dove',                   // both names differ
-    'Poecile atricapillus_Black-capped Chickadee',
-    'Engine_Engine',
+    'Dacelo novaeguineae\tLaughing Kookaburra\t1',
+    'Zanda funerea\tYellow-tailed Black Cockatoo\t2',    // hyphens differ
+    'Spilopelia chinensis\tEastern Spotted Dove\t3',     // only the scientific name agrees
+    'Cacatua leadbeateri\tPink Cockatoo\t4',             // both differ
+    'Poecile atricapillus\tBlack-capped Chickadee\t5',
+    'Engine\t\t',
   ].join('\n'));
-  assert.deepEqual(mapLabels(labels, species), ['laukoo1', 'ytblco1', 'spotd1', null, null]);
+  assert.deepEqual(mapLabels(labels, species), ['laukoo1', 'ytblco1', 'spotd1', 'majco1', null, null]);
 });
 
-test('the real BirdNET label list covers most Australian species', { skip: !existsSync(labelsPath) && 'run scripts/birdnet/fetch-model.sh' }, () => {
+test('the real BirdNET label list covers nearly all Australian species', { skip: !existsSync(labelsPath) && 'run scripts/birdnet/fetch-model.sh' }, () => {
   const labels = parseLabels(readFileSync(labelsPath, 'utf8'));
-  assert.equal(labels.length, 6522);
-  const mapped = new Set(mapLabels(labels, species).filter(Boolean));
-  assert.ok(mapped.size >= 365, `only ${mapped.size} species mapped`);
+  assert.equal(labels.length, 11725);
+  assert.equal(new Set(mapLabels(labels, species).filter(Boolean)).size, 481);
+  assert.ok(labels.filter((l) => l.isBird && l.place === null).length < 10, 'birds the place model knows');
+});
+
+test('two classes of the same bird become one', () => {
+  const twins = findTwins(['a', null, 'b', 'a', null, 'a']);
+  assert.deepEqual(twins, [[3, 0], [5, 0]]);
+  assert.deepEqual(mergeTwins([0.1, 0.2, 0.3, 0.9, 0.5, 0.4], twins, 0), [0.9, 0.2, 0.3, 0, 0.5, 0]);
+});
+
+test('confidences become logits, and back', () => {
+  const logits = toLogits([0.5, 0.92, 0, 1]);
+  assert.equal(logits[0], 0);
+  assert.ok(Math.abs(sigmoid(logits[1]) - 0.92) < 1e-9);
+  assert.ok(logits[2] < -15 && logits[3] > 15 && logits.every(Number.isFinite));
+});
+
+test('digital silence is told from a quiet room', () => {
+  assert.ok(isSilent(new Float32Array(10)));
+  assert.ok(!isSilent(new Float32Array([0, 0, 1e-4])));
 });
 
 test('sigmoid', () => {
@@ -71,10 +91,17 @@ test('birds unlikely here are marked down, within limits; likely ones are left a
   assert.ok(placeShift(0.005) < -0.5 && placeShift(0.0001) < -2 && placeShift(0) >= -6);
 });
 
-test('open batch sizes in a model file are fixed at 1', () => {
-  const file = new Int32Array([2, -1, 3, 7, -1, 2, 5, 3]);
-  fixBatchSize(new Uint8Array(file.buffer));
-  assert.deepEqual([...file], [2, 1, 3, 7, -1, 2, 5, 3]);
+test('an open input length in a model file is filled in', { skip: !existsSync(modelPath) && 'run scripts/birdnet/fetch-model.sh' }, () => {
+  const before = readFileSync(modelPath);
+  const after = fixInputShape(new Uint8Array(before), [1, WINDOW]);
+  // Only the shape [1, 1] and its signature [1, -1] change, each by one 32-bit number.
+  const changed = [];
+  for (let at = 0; at < before.length; at += 4) {
+    if (before.readInt32LE(at) !== new DataView(after.buffer).getInt32(at, true)) changed.push(at);
+  }
+  assert.deepEqual(changed.map((at) => before.readInt32LE(at)).sort((a, b) => a - b), [-1, 1]);
+  assert.ok(changed.every((at) => new DataView(after.buffer).getInt32(at, true) === WINDOW));
+  assert.throws(() => fixInputShape(new Uint8Array(before), [1, 2, 3]), /Unexpected model input/);
 });
 
 test('results combine windows, count each call once, and re-rank by place', () => {

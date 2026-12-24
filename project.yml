@@ -40,13 +40,16 @@ targets:
         type: folder
         buildPhase: resources
       # BirdNET sound ID model — fetched by scripts/birdnet/fetch-model.sh.
-      - path: models/birdnet/BirdNET_GLOBAL_6K_V2.4_Model_FP32.tflite
+      - path: models/birdnet/BirdNET_V3.0.tflite
         optional: true
         buildPhase: resources
-      - path: models/birdnet/BirdNET_GLOBAL_6K_V2.4_MData_Model_V2_FP16.tflite
+      - path: models/birdnet/BirdNET_Geomodel_V4.0.tflite
         optional: true
         buildPhase: resources
-      - path: models/birdnet/BirdNET_GLOBAL_6K_V2.4_Labels.txt
+      - path: models/birdnet/BirdNET_V3.0_Labels.txt
+        optional: true
+        buildPhase: resources
+      - path: models/birdnet/LICENSE-BirdNET.txt
         optional: true
         buildPhase: resources
     configFiles:

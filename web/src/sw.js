@@ -8,7 +8,8 @@ const LIVE = 'app-live-';
 const APP_CACHE = `${LIVE}${VERSION}`;
 const STARTED = Date.now();
 const PHOTO_CACHE = 'species-photos';
-const BIRDNET_CACHE = 'birdnet-v2.4'; // same name as js/soundid.js; also holds the photo model
+const MODEL_CACHE = 'birdnet-v2.4'; // same name as js/soundid.js; also holds the photo model
+const BIRDNET_DIR = '__BIRDNET_DIR__'; // from js/soundid.js
 const PHOTO_MODEL_DIR = '__PHOTO_MODEL_DIR__'; // from js/photoid.js
 const PRECACHE = __PRECACHE__;
 const PHOTO_HOSTS = ['inaturalist-open-data.s3.amazonaws.com', 'static.inaturalist.org'];
@@ -46,13 +47,11 @@ self.addEventListener('activate', (event) => {
     for (const key of await caches.keys()) {
       if (key.startsWith('app-') && key !== APP_CACHE) await caches.delete(key);
     }
-    // Drop photo models this version no longer uses.
-    const models = await caches.open(BIRDNET_CACHE);
+    // Drop sound and photo models this version no longer uses.
+    const models = await caches.open(MODEL_CACHE);
     for (const request of await models.keys()) {
-      const { pathname } = new URL(request.url);
-      if (/\/models\/photo[\w-]*\//.test(pathname) && !pathname.includes(`/models/${PHOTO_MODEL_DIR}/`)) {
-        await models.delete(request);
-      }
+      const folder = new URL(request.url).pathname.match(/\/models\/([^/]+)\//)?.[1];
+      if (folder && ![BIRDNET_DIR, PHOTO_MODEL_DIR].includes(folder)) await models.delete(request);
     }
     await self.clients.claim();
     if (!fromOldCopy) return; // js/update.js reloads its own page
@@ -101,7 +100,7 @@ async function appShell(request) {
 
 // Sound and photo ID runtime and models: cached the first time they're used.
 async function onDemand(request) {
-  const cache = await caches.open(BIRDNET_CACHE);
+  const cache = await caches.open(MODEL_CACHE);
   const cached = await cache.match(request.url);
   if (cached) return cached;
   const response = await fetch(request);

@@ -46,9 +46,16 @@ struct CreditsView: View {
                 }
             }
             Section("Also") {
-                Text("Species names and taxonomy: eBird / Clements Checklist (Cornell Lab of Ornithology). Photo identification: MobileNet V2 trained on iNaturalist bird photos (Google, Apache-2.0), retrained for Australian birds on about 100,000 iNaturalist open-data photos by their photographers (CC0, CC BY, CC BY-SA, CC BY-NC, CC BY-NC-SA). Sound identification: BirdNET (K. Lisa Yang Center for Conservation Bioacoustics, Cornell Lab of Ornithology & Chemnitz University of Technology), CC BY-NC-SA 4.0. Size estimates from AVONET (CC BY 4.0). Descriptions from Wikipedia (CC BY-SA 4.0). Rarity, seasons and nearby birds from iNaturalist sightings. Heading font: Lilita One by Juan Montoreano (SIL Open Font License 1.1).")
+                Text("Species names and taxonomy: eBird / Clements Checklist (Cornell Lab of Ornithology). Photo identification: MobileNet V2 trained on iNaturalist bird photos (Google, Apache-2.0), retrained for Australian birds on about 100,000 iNaturalist open-data photos by their photographers (CC0, CC BY, CC BY-SA, CC BY-NC, CC BY-NC-SA). Sound identification: BirdNET+ V3.0 and its place model V4.0, Copyright (c) 2026 the BirdNET Team (Cornell Lab of Ornithology & Chemnitz University of Technology), Apache-2.0. Size estimates from AVONET (CC BY 4.0). Descriptions from Wikipedia (CC BY-SA 4.0). Rarity, seasons and nearby birds from iNaturalist sightings. Heading font: Lilita One by Juan Montoreano (SIL Open Font License 1.1).")
                     .font(.footnote)
                     .foregroundStyle(Theme.muted)
+                if let licence = Self.birdNETLicence {
+                    NavigationLink("BirdNET licence") {
+                        ScrollView { Text(licence).font(.caption.monospaced()).padding() }
+                            .navigationTitle("BirdNET licence")
+                            .navigationBarTitleDisplayMode(.inline)
+                    }
+                }
             }
         }
         .themedList()
@@ -56,6 +63,10 @@ struct CreditsView: View {
         .navigationTitle("Credits")
         .navigationBarTitleDisplayMode(.inline)
     }
+
+    /// Bundled with the model (none in a build without it).
+    private static let birdNETLicence = Bundle.main.url(forResource: "LICENSE-BirdNET", withExtension: "txt")
+        .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
 
     private var summary: String {
         let photos = species.filter { $0.thumbnail != nil }.count

@@ -2,7 +2,7 @@ import Foundation
 import AVFoundation
 
 /// Taps the microphone and hands over the last 3 seconds of audio every 1.5 s,
-/// resampled to 48 kHz mono, for BirdNET. Windows that arrive while the previous one is
+/// resampled to 32 kHz mono, for BirdNET. Windows that arrive while the previous one is
 /// still being classified are skipped rather than queued.
 final class AudioListener {
     enum ListenerError: LocalizedError {
