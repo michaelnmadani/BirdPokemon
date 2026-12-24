@@ -270,6 +270,8 @@ export class SightingStore extends EventTarget {
   /**
    * Adds the sightings from a backup that aren't here already (matched by
    * id), so restoring twice or onto a phone with newer sightings is safe.
+   * A restored sighting counts as changed now, so it beats an earlier
+   * deletion, whether that has reached the account yet or not.
    * -> { added, skipped }
    */
   async importBackup(data) {
@@ -282,12 +284,23 @@ export class SightingStore extends EventTarget {
       if (!s.photo?.full) continue;
       photos.set(s.id, { id: s.id, full: await dataURLToBlob(s.photo.full), thumb: s.photo.thumb ? await dataURLToBlob(s.photo.thumb) : undefined });
     }
-    // A restored sighting must be uploaded again, whatever account the backup came from.
-    const records = fresh.map(({ photo, pushedAt, photoElsewhere, ...sighting }) => ({ ...sighting, hasPhoto: photos.has(sighting.id) }));
-    const tx = this.db.transaction(['sightings', 'photos'], 'readwrite');
+    const restoredAt = new Date().toISOString();
+    const deleted = new Map(this.tombstones.map((t) => [t.id, t.sighting]));
+    const records = fresh.map(({ photo, pushedAt, photoElsewhere, ...sighting }) => ({
+      ...sighting,
+      hasPhoto: photos.has(sighting.id),
+      updatedAt: restoredAt,
+      // Must be uploaded again, whatever account the backup came from. If its deletion was still
+      // waiting, the account has a copy: remember that, so deleting it again is passed on.
+      pushedAt: deleted.get(sighting.id)?.pushedAt ?? null,
+    }));
+    const revived = records.map((r) => r.id).filter((id) => deleted.has(id));
+    const tx = this.db.transaction(['sightings', 'photos', 'tombstones'], 'readwrite');
     for (const r of records) tx.objectStore('sightings').put(r);
     for (const p of photos.values()) tx.objectStore('photos').put(p);
+    for (const id of revived) tx.objectStore('tombstones').delete(id);
     await done(tx);
+    this.tombstones = this.tombstones.filter((t) => !revived.includes(t.id));
     this.#set([...this.sightings, ...records]);
     return { added: records.length, skipped: data.sightings.length - records.length };
   }

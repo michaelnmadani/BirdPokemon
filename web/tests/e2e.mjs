@@ -859,6 +859,75 @@ try {
     await page.getByText('Restore from a backup').waitFor();
   });
 
+  await step('Restored sightings survive syncing, whether or not their deletion had reached the account', async () => {
+    await syncNow(page);
+    const before = await page.evaluate(() => window.dubc.store.sightings.length);
+    const live = () => supabase.rowsOf(OWNER.email).filter((r) => !r.deleted_at).length;
+    assert.equal(live(), before);
+    const count = (onPage) => onPage.evaluate(() => window.dubc.store.sightings.length);
+    const waiting = () => page.evaluate(() => window.dubc.store.tombstones.length);
+    const photos = () => page.evaluate(async () => {
+      const { store } = window.dubc;
+      const urls = await Promise.all(store.sightings.filter((s) => s.hasPhoto).map((s) => store.photoURL(s.id, 'full')));
+      return urls.filter(Boolean).length;
+    });
+    const photosBefore = await photos();
+    assert.ok(photosBefore >= 1);
+    await page.evaluate(async () => { window.savedBackup = JSON.parse(JSON.stringify(await window.dubc.store.exportBackup())); });
+    const deleteAll = () => page.evaluate(() => window.dubc.store.deleteAll());
+    const restore = () => page.evaluate(() => window.dubc.store.importBackup(window.savedBackup));
+    const survives = async (when) => {
+      for (const round of ['first', 'second']) {
+        assert.deepEqual(await syncNow(page), { state: 'idle', waiting: 0 });
+        assert.deepEqual([await count(page), live(), await photos()], [before, before, photosBefore], `${when}: after the ${round} sync`);
+      }
+    };
+
+    // Another device with the same sightings follows along.
+    const other = await browser.newContext(device);
+    await supabase.attach(other);
+    const tablet = await other.newPage();
+    await tablet.goto(base);
+    await signIn(tablet, OWNER);
+    await tablet.waitForFunction(() => window.dubc?.store);
+    await syncNow(tablet);
+    assert.equal(await count(tablet), before);
+
+    // The deletion is still waiting to be uploaded.
+    await page.evaluate(async () => {
+      const { store } = window.dubc;
+      await store.deleteAll();
+      window.waitingDeletions = store.tombstones.length;
+      await store.importBackup(window.savedBackup);
+    });
+    assert.equal(await page.evaluate(() => window.waitingDeletions), before);
+    assert.equal(await waiting(), 0, 'the deletions are dropped');
+    await survives('deletion pending');
+
+    // The deletion has reached the account and the other device.
+    await deleteAll();
+    await syncNow(page);
+    await syncNow(tablet);
+    assert.deepEqual([await count(page), live(), await count(tablet)], [0, 0, 0]);
+    await restore();
+    await survives('deletion uploaded');
+    await syncNow(tablet);
+    assert.equal(await count(tablet), before, 'they come back on the other device');
+
+    // Restored and deleted again before a sync: the account still hears of the deletion.
+    await page.evaluate(async () => {
+      const { store } = window.dubc;
+      await store.deleteAll();
+      await store.importBackup(window.savedBackup);
+      await store.deleteAll();
+    });
+    await syncNow(page);
+    assert.deepEqual([await count(page), live()], [0, 0]);
+    await restore();
+    await survives('deleted twice');
+    await other.close();
+  });
+
   await step('Badges show milestones, rarity and group progress', async () => {
     await goGrid();
     await page.getByRole('link', { name: /more for “Getting started”/ }).click();

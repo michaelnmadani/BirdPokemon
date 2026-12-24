@@ -139,6 +139,56 @@ final class SyncTests: XCTestCase {
         } catch { XCTAssertEqual(error.localizedDescription, "That file isn't a bird collection backup.") }
     }
 
+    /// A restored sighting counts as changed now, so it beats its deletion.
+    func testRestoredSightingsSurviveSyncing() async throws {
+        let withPhoto = SightingDraft(species: TestFixtures.species(code: "galah"),
+                                      photo: CapturedPhoto(image: TestFixtures.image(width: 300, height: 200), source: .camera),
+                                      capturedAt: Date(timeIntervalSince1970: 1_700_000_000), notes: "By the dam")
+        let saved = try await store.add(withPhoto)
+        await sync.now()
+        let file = directory.appendingPathComponent("backup.json")
+        try await store.exportBackup(to: file)
+
+        func assertSurvives(_ when: String) async throws {
+            for round in 1...2 {
+                await sync.now()
+                XCTAssertEqual(sync.state, .idle, "\(when), sync \(round)")
+                XCTAssertEqual(sync.waiting, 0, "\(when), sync \(round)")
+                let kept = try XCTUnwrap(store.sightings.first, "\(when), sync \(round)")
+                XCTAssertEqual(kept.id, saved.id)
+                let photo = try XCTUnwrap(store.photoURL(for: kept))
+                XCTAssertNotNil(UIImage(contentsOfFile: photo.path), "\(when), sync \(round)")
+                XCTAssertEqual(server.rows.count, 1)
+                XCTAssertNil(server.rows.first?.deleted_at, "\(when), sync \(round)")
+                XCTAssertEqual(server.rows.first?.notes, "By the dam")
+            }
+        }
+
+        // The deletion is still waiting to be uploaded.
+        await store.delete(ids: [saved.id])
+        XCTAssertEqual(store.tombstones.count, 1)
+        let first = try await store.restoreBackup(from: file)
+        XCTAssertEqual(first.added, 1)
+        XCTAssertTrue(store.tombstones.isEmpty)
+        try await assertSurvives("deletion pending")
+
+        // The deletion has reached the account.
+        await store.delete(ids: [saved.id])
+        await sync.now()
+        XCTAssertNotNil(server.rows.first?.deleted_at)
+        _ = try await store.restoreBackup(from: file)
+        try await assertSurvives("deletion uploaded")
+
+        // Restored and deleted again before a sync: the account still hears of the deletion.
+        await store.delete(ids: [saved.id])
+        _ = try await store.restoreBackup(from: file)
+        await store.delete(ids: [saved.id])
+        XCTAssertEqual(store.tombstones.count, 1)
+        await sync.now()
+        XCTAssertTrue(store.sightings.isEmpty)
+        XCTAssertNotNil(server.rows.first?.deleted_at)
+    }
+
     func testReadsWhatTheWebAppWrites() throws {
         let json = """
         {"app":"down-under-bird-collector","kind":"backup","version":1,"exportedAt":"2026-12-01T00:00:00.000Z","sightings":[
@@ -173,8 +223,11 @@ private final class FakeServer {
     var refusesTokens = false
     private var clock = 0
 
-    /// Saves a row the way the database does, stamping when it changed.
+    /// Saves a row the way the database does: an older copy never overwrites
+    /// a newer one, and the row is stamped with when it changed.
     func put(_ row: SightingRow) {
+        if let old = rows.first(where: { $0.id == row.id }),
+           let oldAt = ISOTime.date(old.client_updated_at), let newAt = ISOTime.date(row.client_updated_at), newAt < oldAt { return }
         clock += 1
         var row = row
         row.updated_at = ISOTime.string(Date(timeIntervalSince1970: 1_800_000_000 + Double(clock) * 60))

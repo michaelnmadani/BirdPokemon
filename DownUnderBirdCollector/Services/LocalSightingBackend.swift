@@ -170,16 +170,23 @@ final class LocalSightingBackend {
 
     /// Adds the sightings from a backup that aren't here already (matched by
     /// id), so restoring twice, or onto a phone with newer sightings, is safe.
+    /// A restored sighting counts as changed now, so it beats an earlier
+    /// deletion, whether that has reached the account yet or not.
     func restore(_ entries: [BackupFile.Entry]) throws -> (added: Int, skipped: Int) {
         try fileManager.createDirectory(at: photosDirectory, withIntermediateDirectories: true)
         var have = Set(sightings.map(\.id))
         var fresh: [Sighting] = []
+        let restoredAt = ISOTime.string(Date())
+        let deleted = Dictionary(tombstones.map { ($0.id, $0.sighting) }, uniquingKeysWith: { first, _ in first })
         for entry in entries where !have.contains(entry.sighting.id) {
             var sighting = entry.sighting
             guard UUID(uuidString: sighting.id) != nil else { continue } // also used as a file name
             have.insert(sighting.id)
-            // Must be uploaded again, whatever account the backup came from.
-            sighting.pushedAt = nil
+            sighting.updatedAt = restoredAt
+            // Must be uploaded again, whatever account the backup came from. If
+            // its deletion was still waiting, the account has a copy: remember
+            // that, so deleting it again is passed on.
+            sighting.pushedAt = deleted[sighting.id]?.pushedAt
             sighting.photoElsewhere = nil
             sighting.localPhotoFile = nil
             sighting.localThumbnailFile = nil
@@ -197,6 +204,8 @@ final class LocalSightingBackend {
         }
         try saveIndex(sightings + fresh)
         sightings += fresh
+        let revived = Set(fresh.map(\.id)).intersection(deleted.keys)
+        if !revived.isEmpty { try clearTombstones(revived) }
         publish()
         return (fresh.count, entries.count - fresh.count)
     }
