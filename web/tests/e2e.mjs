@@ -886,9 +886,9 @@ try {
       const rejected = await store.importBackup({ sightings: [] }).then(() => false, () => true);
       return { again, emptied, restored, photo: Boolean(photo), rejected, withPlace: backup.sightings.some((s) => s.latitude != null) };
     });
-    assert.deepEqual(result.again, { added: 0, skipped: before });
+    assert.deepEqual(result.again, { added: 0, photos: 0, skipped: before });
     assert.equal(result.emptied, 0);
-    assert.deepEqual(result.restored, { added: before, skipped: 0 });
+    assert.deepEqual(result.restored, { added: before, photos: 0, skipped: 0 });
     assert.ok(result.photo, 'photos come back');
     assert.ok(result.withPlace, 'locations are in the backup');
     assert.ok(result.rejected, 'other files are refused');
@@ -911,6 +911,70 @@ try {
     await page.goto(`${base}#/settings`);
     await page.getByRole('button', { name: 'Save a backup' }).waitFor();
     await page.getByText('Restore from a backup').waitFor();
+
+    // On a new phone the sightings arrive from the account without photos: the backup brings those.
+    const newPhone = await browser.newContext(device);
+    try {
+      await supabase.attach(newPhone);
+      const app = await newPhone.newPage();
+      await app.goto(base);
+      await signIn(app, OWNER);
+      await app.waitForFunction((n) => window.dubc?.store?.sightings.length === n, before);
+      const photos = () => app.evaluate(() => window.dubc.store.sightings.filter((s) => s.hasPhoto).length);
+      assert.equal(await photos(), 0);
+      await app.goto(`${base}#/settings`);
+      const withPhotos = JSON.parse(backup).sightings.filter((s) => s.photo).length;
+      await app.locator('#restore-input').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(backup) });
+      await app.getByText(`Restored ${withPhotos} missing photo`).waitFor();
+      assert.equal(await photos(), withPhotos);
+      assert.ok(await app.evaluate(() => window.dubc.store.photoURL(window.dubc.store.sightings.find((s) => s.hasPhoto).id, 'full')));
+      assert.deepEqual(await syncNow(app), { state: 'idle', waiting: 0 });
+      assert.equal(live(), before);
+    } finally {
+      await newPhone.close();
+    }
+  });
+
+  await step('A backup from another person\'s account gets its own copy, and never blocks syncing', async () => {
+    const mine = () => supabase.rowsOf(OWNER.email).filter((r) => !r.deleted_at);
+    const before = mine().length;
+    const theirs = [1, 2].map((n) => ({ id: `00000000-0000-4000-9000-00000000000${n}`, speciesCode: 'galah1', speciesCommonName: 'Galah', speciesSciName: 'Eolophus roseicapilla',
+      capturedAt: `2026-11-0${n}T00:00:00.000Z`, createdAt: `2026-11-0${n}T00:00:00.000Z`, updatedAt: `2026-11-0${n}T00:00:00.000Z`, notes: 'Theirs', photo: null }));
+    for (const s of theirs) supabase.sightings.set(s.id, { id: s.id, user_id: 'someone-else', client_updated_at: s.updatedAt, updated_at: s.updatedAt, notes: 'Theirs' });
+    const restoreAndSync = async () => {
+      await page.evaluate((sightings) => window.dubc.store.importBackup({ kind: 'backup', sightings }), theirs);
+      assert.deepEqual(await syncNow(page), { state: 'idle', waiting: 0 });
+      return page.evaluate(() => window.dubc.store.sightings.filter((s) => s.notes === 'Theirs').map((s) => s.id).sort());
+    };
+    const ids = await restoreAndSync();
+    assert.equal(ids.length, 2);
+    assert.ok(theirs.every((s) => !ids.includes(s.id)), 'under new ids');
+    assert.equal(mine().length, before + 2);
+    assert.deepEqual(theirs.map((s) => supabase.sightings.get(s.id).user_id), ['someone-else', 'someone-else']);
+    assert.deepEqual(await restoreAndSync(), ids, 'restoring it again adds nothing');
+
+    // Deleted while it's being uploaded: the account hears of that too.
+    await page.evaluate(async ([id]) => {
+      const { account } = await import('./js/account.js');
+      const { store } = window.dubc;
+      const { api } = account;
+      account.api = async (path, options) => {
+        const answer = await api.call(account, path, options);
+        if (options?.method === 'POST' && path.includes('bird_sightings')) {
+          account.api = api;
+          await store.delete([id]);
+        }
+        return answer;
+      };
+      await store.forgetAccount(); // everything goes up again, as if new
+    }, ids);
+    for (let i = 0; i < 2; i++) await syncNow(page);
+    assert.equal(mine().length, before + 1);
+    assert.equal(await page.evaluate((id) => Boolean(window.dubc.store.get(id)), ids[0]), false);
+    await page.evaluate((id) => window.dubc.store.delete([id]), ids[1]);
+    assert.deepEqual(await syncNow(page), { state: 'idle', waiting: 0 });
+    assert.equal(mine().length, before);
+    assert.equal(supabase.sightings.get(ids[1]).notes, null, 'its notes are gone from the account');
   });
 
   await step('Badges show milestones, rarity and group progress', async () => {

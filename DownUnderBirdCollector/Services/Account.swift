@@ -180,8 +180,12 @@ final class Account: ObservableObject {
     }
 
     /// Re-checks membership and the admin flag (they can change while signed in).
+    func isMember() async throws -> Bool {
+        Self.isTrue(try await rpc("bird_is_member"))
+    }
+
     func refreshMembership() async throws {
-        guard Self.isTrue(try await rpc("bird_is_member")) else { return expire() }
+        guard try await isMember() else { return expire() }
         let admin = Self.isAdmin(try await api("/rest/v1/bird_members?select=is_admin"))
         if var next = session, next.isAdmin != admin {
             next.isAdmin = admin

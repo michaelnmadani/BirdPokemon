@@ -167,6 +167,68 @@ final class SyncTests: XCTestCase {
         XCTAssertNotNil(server.rows.first { $0.id == synced.id }?.deleted_at)
     }
 
+    /// On a new phone the sightings arrive from the account without photos: the backup brings those.
+    func testBackupBringsMissingPhotos() async throws {
+        let withPhoto = SightingDraft(species: TestFixtures.species(code: "galah"),
+                                      photo: CapturedPhoto(image: TestFixtures.image(width: 300, height: 200), source: .camera),
+                                      capturedAt: Date(timeIntervalSince1970: 1_700_000_000))
+        let saved = try await store.add(withPhoto)
+        try await store.add(draft())
+        await sync.now()
+        let file = directory.appendingPathComponent("backup.json")
+        try await store.exportBackup(to: file)
+
+        let newPhone = SightingStore(backend: LocalSightingBackend(directory: directory.appendingPathComponent("new", isDirectory: true)))
+        let newDefaults = try XCTUnwrap(UserDefaults(suiteName: "SyncTests.new"))
+        newDefaults.removePersistentDomain(forName: "SyncTests.new")
+        let newSync = SyncService(account: account, store: newPhone, defaults: newDefaults)
+        await newSync.now()
+        XCTAssertEqual(newPhone.sightings.filter(\.hasPhoto).count, 0)
+        let result = try await newPhone.restoreBackup(from: file)
+        XCTAssertEqual([result.added, result.photos, result.skipped], [0, 1, 1])
+        let copy = try XCTUnwrap(newPhone.sightings.first { $0.id == saved.id })
+        XCTAssertNotNil(UIImage(contentsOfFile: try XCTUnwrap(newPhone.photoURL(for: copy)).path))
+        XCTAssertNil(copy.photoElsewhere)
+        XCTAssertEqual(newSync.waiting, 0)
+    }
+
+    /// A backup from someone else's account: the server refuses their ids, and
+    /// with them everything else in the upload. They get ids of our own.
+    func testBackupFromAnotherAccountGetsItsOwnCopy() async throws {
+        let id = "ab0d3f1e-0000-4000-8000-00000000000a"
+        XCTAssertEqual(SyncCore.ownId(user: "U1", id: id), "f81f8412-f694-83cd-8781-2449a2b8b28a", "as in the web app (sync.test.js)")
+        var theirs = TestFixtures.sighting(code: "galah", at: Date(timeIntervalSince1970: 1_700_000_000))
+        theirs.id = id
+        theirs.updatedAt = "2026-01-01T00:00:00.000Z"
+        server.othersIds = [id]
+        let file = directory.appendingPathComponent("backup.json")
+        let photo = try XCTUnwrap(TestFixtures.image(width: 30, height: 20).jpegData(compressionQuality: 0.8))
+        try BackupFile.write([theirs], to: file) { _ in BackupFile.Photo(full: BackupFile.dataURL(photo), thumb: nil) }
+        let mine = try await store.add(draft())
+
+        for _ in 0..<2 { // restoring it again adds nothing
+            _ = try await store.restoreBackup(from: file)
+            await sync.now()
+            XCTAssertEqual(sync.state, .idle)
+            XCTAssertEqual(sync.waiting, 0)
+            let expected: Set<String> = [mine.id, "f81f8412-f694-83cd-8781-2449a2b8b28a"]
+            XCTAssertEqual(Set(store.sightings.map(\.id)), expected)
+            XCTAssertEqual(Set(server.rows.map(\.id)), expected)
+        }
+        let copy = try XCTUnwrap(store.sightings.first { $0.id != mine.id })
+        XCTAssertNotNil(UIImage(contentsOfFile: try XCTUnwrap(store.photoURL(for: copy)).path))
+
+        // Someone removed from the app is told so; nothing is renamed.
+        server.isMember = false
+        server.othersIds = [mine.id]
+        var edited = try XCTUnwrap(store.sightings.first { $0.id == mine.id })
+        edited.updatedAt = ISOTime.string(Date().addingTimeInterval(60))
+        try store.applyRemote(upserts: [edited], deletes: [])
+        await sync.now()
+        XCTAssertNotEqual(sync.state, .idle)
+        XCTAssertTrue(store.sightings.contains { $0.id == mine.id })
+    }
+
     /// A backup is old: an edit made since, on any device, is kept.
     func testRestoringNeverUndoesANewerEdit() async throws {
         var old = TestFixtures.sighting(code: "galah", at: Date(timeIntervalSince1970: 1_700_000_000))
@@ -256,6 +318,8 @@ private final class FakeServer {
     var isMember = true
     var isOffline = false
     var refusesTokens = false
+    /// Sightings of another account, which the database won't let us write.
+    var othersIds: Set<String> = []
     private var clock = 0
 
     /// Saves a row the way the database does, stamping when it changed.
@@ -288,7 +352,9 @@ private final class FakeServer {
             return reply(401)
         case "/rest/v1/bird_sightings" where request.httpMethod == "POST":
             uploads += 1
-            for row in try JSONDecoder().decode([SightingRow].self, from: request.httpBody ?? Data()) { put(row) }
+            let sent = try JSONDecoder().decode([SightingRow].self, from: request.httpBody ?? Data())
+            if sent.contains(where: { othersIds.contains($0.id) }) { return reply(403) }
+            sent.forEach(put)
             return reply(201)
         case "/rest/v1/bird_sightings":
             let query = URLComponents(url: url, resolvingAgainstBaseURL: true)?.queryItems ?? []

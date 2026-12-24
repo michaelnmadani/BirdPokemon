@@ -21,6 +21,8 @@ final class SyncService: ObservableObject {
     private var timer: Task<Void, Never>?
     private var running: Task<Void, Never>?
     private var again = false
+    /// Ids given to sightings from someone else's backup.
+    private var given: Set<String> = []
     private var monitor: NWPathMonitor?
 
     private static let page = 500
@@ -176,8 +178,27 @@ final class SyncService: ObservableObject {
         }
         let changed = SyncCore.pending(store.sightings).filter { $0.restoredAt == nil || compared.contains($0.id) }
         for batch in changed.chunked(Self.batch) {
-            try await upsert(batch.map { SyncCore.row(for: $0) })
-            try store.markPushed(batch)
+            do {
+                try await upsert(batch.map { SyncCore.row(for: $0) })
+                try store.markPushed(batch)
+            } catch let error as AccountError where error.status == 403 {
+                // The server refuses a whole batch if one id belongs to another account, or if this person was removed.
+                guard try await account.isMember() else { throw error }
+                try check(user)
+                var taken: [String: String] = [:]
+                for sighting in batch {
+                    do {
+                        try await upsert([SyncCore.row(for: sighting)])
+                        try store.markPushed([sighting])
+                    } catch let error as AccountError where error.status == 403 && !given.contains(sighting.id) {
+                        let id = SyncCore.ownId(user: user, id: sighting.id)
+                        given.insert(id)
+                        taken[sighting.id] = id
+                    }
+                }
+                try store.changeIds(taken)
+                again = true // they go up under their new ids
+            }
         }
     }
 }

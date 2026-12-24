@@ -136,8 +136,10 @@ struct SettingsView: View {
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
             let result = try await store.restoreBackup(from: url)
-            message = "Added \(result.added) sighting\(result.added == 1 ? "" : "s")"
-                + (result.skipped > 0 ? "; \(result.skipped) already here." : ".")
+            var text = "Added \(result.added) sighting\(result.added == 1 ? "" : "s")"
+            if result.photos > 0 { text += " and \(result.photos) missing photo\(result.photos == 1 ? "" : "s")" }
+            if result.skipped > 0 { text += "; \(result.skipped) already here" }
+            message = text + "."
         } catch {
             message = "Couldn't restore that file: \(error.localizedDescription)"
         }

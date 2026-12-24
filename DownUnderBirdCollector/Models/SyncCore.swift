@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// A sighting as the account's database holds it (`bird_sightings`). Photos
@@ -76,6 +77,17 @@ enum SyncCore {
     /// them as deleted, or have a newer edit, so its copy has to be read first.
     static func restored(_ sightings: [Sighting]) -> [Sighting] {
         sightings.filter { $0.restoredAt != nil }
+    }
+
+    /// The id this account uses for a sighting whose own id belongs to someone
+    /// else's account (their backup was restored here). Always the same one, so
+    /// restoring that backup again doesn't add everything twice.
+    static func ownId(user: String, id: String) -> String {
+        var bytes = Array(SHA256.hash(data: Data("\(user):\(id)".lowercased().utf8)).prefix(16))
+        bytes[6] = (bytes[6] & 0x0f) | 0x80 // a UUID of version 8: made its own way
+        bytes[8] = (bytes[8] & 0x3f) | 0x80
+        let hex = bytes.map { String(format: "%02x", $0) }
+        return [hex[0..<4], hex[4..<6], hex[6..<8], hex[8..<10], hex[10..<16]].map { $0.joined() }.joined(separator: "-")
     }
 
     static func row(for s: Sighting, deletedAt: String? = nil) -> SightingRow {

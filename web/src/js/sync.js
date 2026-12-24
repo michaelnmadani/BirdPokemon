@@ -2,7 +2,7 @@
 // elsewhere, then uploads what changed here. Photos are never uploaded.
 // Everything works offline; changes wait and go up when there's a connection.
 import { account } from './account.js';
-import { mergeRemote, pending, restored, toRow } from './sync-core.js';
+import { mergeRemote, ownId, pending, restored, toRow } from './sync-core.js';
 
 const PAGE = 500;
 const BATCH = 100;
@@ -35,6 +35,7 @@ class Sync extends EventTarget {
     this.timer = null;
     this.running = null;
     this.again = false;
+    this.given = new Set(); // ids given to sightings from someone else's backup
   }
 
   get waiting() {
@@ -152,6 +153,7 @@ class Sync extends EventTarget {
 
   /** `compared`: the restored sightings that #pull has checked against the account. Later ones wait for the next run. */
   async #push(compared) {
+    const user = account.user.id;
     const upsert = (rows) => account.api('/rest/v1/bird_sightings?on_conflict=id', {
       method: 'POST', body: rows, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
     });
@@ -164,8 +166,27 @@ class Sync extends EventTarget {
     const changed = pending(this.store.sightings).filter((s) => !s.restoredAt || compared.has(s.id));
     for (let i = 0; i < changed.length; i += BATCH) {
       const batch = changed.slice(i, i + BATCH);
-      await upsert(batch.map((s) => toRow(s)));
-      await this.store.markPushed(batch);
+      try {
+        await upsert(batch.map((s) => toRow(s)));
+        await this.store.markPushed(batch);
+      } catch (err) {
+        // The server refuses a whole batch if one id belongs to another account, or if this person was removed.
+        if (err.status !== 403 || await account.rpc('bird_is_member') !== true) throw err;
+        const taken = [];
+        for (const s of batch) {
+          try {
+            await upsert([toRow(s)]);
+            await this.store.markPushed([s]);
+          } catch (one) {
+            const id = await ownId(user, s.id);
+            if (one.status !== 403 || this.given.has(s.id)) throw one;
+            this.given.add(id);
+            taken.push([s.id, id]);
+          }
+        }
+        await this.store.changeIds(taken);
+        this.again = true; // they go up under their new ids
+      }
     }
   }
 }

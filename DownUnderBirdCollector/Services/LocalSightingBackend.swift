@@ -162,6 +162,42 @@ final class LocalSightingBackend {
         try saveTombstones(tombstones.filter { !ids.contains($0.id) })
     }
 
+    /// Gives sightings new ids (old id to new). One that's already here under
+    /// its new id only leaves its photo, if that's missing.
+    func changeIds(_ ids: [String: String]) throws {
+        guard !ids.isEmpty else { return }
+        let old = sightings.filter { ids[$0.id] != nil }
+        var list = sightings.filter { ids[$0.id] == nil }
+        for was in old {
+            guard let id = ids[was.id] else { continue }
+            let here = list.firstIndex { $0.id == id }
+            var next = here.map { list[$0] } ?? was
+            if here == nil {
+                next.id = id
+                next.pushedAt = nil
+                next.restoredAt = was.restoredAt ?? ISOTime.string(Date())
+                next.localPhotoFile = nil
+                next.localThumbnailFile = nil
+            }
+            if !next.hasPhoto, let photo = was.localPhotoFile {
+                next.localPhotoFile = try copyPhoto(photo, as: "\(id).jpg")
+                next.localThumbnailFile = try was.localThumbnailFile.map { try copyPhoto($0, as: "\(id)_thumb.jpg") }
+                next.photoElsewhere = nil
+            }
+            if let here { list[here] = next } else { list.append(next) }
+        }
+        try saveIndex(list)
+        sightings = list
+        old.forEach(removeFiles)
+        publish()
+    }
+
+    private func copyPhoto(_ name: String, as copy: String) throws -> String {
+        try Data(contentsOf: photosDirectory.appendingPathComponent(name))
+            .write(to: photosDirectory.appendingPathComponent(copy), options: .atomic)
+        return copy
+    }
+
     /// The account's copy is gone: everything here is new to it again.
     func forgetAccount() throws {
         let list = sightings.map { sighting -> Sighting in
@@ -179,12 +215,23 @@ final class LocalSightingBackend {
 
     /// Adds the sightings from a backup that aren't here already (matched by
     /// id), so restoring twice, or onto a phone with newer sightings, is safe.
-    func restore(_ entries: [BackupFile.Entry]) throws -> (added: Int, skipped: Int) {
+    /// Sightings that came from the account without their photos get them back.
+    func restore(_ entries: [BackupFile.Entry]) throws -> (added: Int, photos: Int, skipped: Int) {
         try fileManager.createDirectory(at: photosDirectory, withIntermediateDirectories: true)
-        var have = Set(sightings.map(\.id))
+        var list = sightings
+        var have = Set(list.map(\.id))
         var fresh: [Sighting] = []
+        var photos = 0
         let restoredAt = ISOTime.string(Date())
-        for entry in entries where !have.contains(entry.sighting.id) {
+        for entry in entries {
+            if let i = list.firstIndex(where: { $0.id == entry.sighting.id }) {
+                if !list[i].hasPhoto, try savePhoto(entry.photo, for: &list[i]) {
+                    list[i].photoElsewhere = nil
+                    photos += 1
+                }
+                continue
+            }
+            guard !have.contains(entry.sighting.id) else { continue }
             var sighting = merged.moved(entry.sighting)
             guard UUID(uuidString: sighting.id) != nil else { continue } // also used as a file name
             have.insert(sighting.id)
@@ -195,24 +242,29 @@ final class LocalSightingBackend {
             sighting.photoElsewhere = nil
             sighting.localPhotoFile = nil
             sighting.localThumbnailFile = nil
-            if let photo = entry.photo, let full = BackupFile.image(fromDataURL: photo.full) {
-                let name = "\(sighting.id).jpg"
-                try full.write(to: photosDirectory.appendingPathComponent(name), options: .atomic)
-                sighting.localPhotoFile = name
-                if let thumb = photo.thumb.flatMap(BackupFile.image(fromDataURL:)) {
-                    let thumbName = "\(sighting.id)_thumb.jpg"
-                    try thumb.write(to: photosDirectory.appendingPathComponent(thumbName), options: .atomic)
-                    sighting.localThumbnailFile = thumbName
-                }
-            }
+            _ = try savePhoto(entry.photo, for: &sighting)
             fresh.append(sighting)
         }
-        try saveIndex(sightings + fresh)
-        sightings += fresh
+        try saveIndex(list + fresh)
+        sightings = list + fresh
         let ids = Set(fresh.map(\.id))
         if tombstones.contains(where: { ids.contains($0.id) }) { try clearTombstones(ids) } // no longer to be deleted from the account
         publish()
-        return (fresh.count, entries.count - fresh.count)
+        return (fresh.count, photos, entries.count - fresh.count - photos)
+    }
+
+    /// Writes a backup's photo, if it has one.
+    private func savePhoto(_ photo: BackupFile.Photo?, for sighting: inout Sighting) throws -> Bool {
+        guard let photo, let full = BackupFile.image(fromDataURL: photo.full), UUID(uuidString: sighting.id) != nil else { return false }
+        let name = "\(sighting.id).jpg"
+        try full.write(to: photosDirectory.appendingPathComponent(name), options: .atomic)
+        sighting.localPhotoFile = name
+        if let thumb = photo.thumb.flatMap(BackupFile.image(fromDataURL:)) {
+            let thumbName = "\(sighting.id)_thumb.jpg"
+            try thumb.write(to: photosDirectory.appendingPathComponent(thumbName), options: .atomic)
+            sighting.localThumbnailFile = thumbName
+        }
+        return true
     }
 
     func photoURL(for sighting: Sighting) -> URL? {

@@ -109,6 +109,7 @@ final class SightingStore: ObservableObject {
 
     func markPushed(_ uploaded: [Sighting]) throws { try backend?.markPushed(uploaded) }
     func clearTombstones(_ ids: Set<String>) throws { try backend?.clearTombstones(ids) }
+    func changeIds(_ ids: [String: String]) throws { try backend?.changeIds(ids) }
     func forgetAccount() throws { try backend?.forgetAccount() }
 
     // MARK: - Backup
@@ -130,7 +131,7 @@ final class SightingStore: ObservableObject {
         }.value
     }
 
-    func restoreBackup(from url: URL) async throws -> (added: Int, skipped: Int) {
+    func restoreBackup(from url: URL) async throws -> (added: Int, photos: Int, skipped: Int) {
         guard let backend else { throw StoreError.notReady }
         let entries = try await Task.detached(priority: .userInitiated) {
             try BackupFile.entries(from: Data(contentsOf: url, options: .mappedIfSafe))

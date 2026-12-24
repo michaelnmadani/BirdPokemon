@@ -287,9 +287,11 @@ function backupCard(app) {
     input.value = '';
     if (!file) return;
     try {
-      const { added, skipped } = await app.store.importBackup(JSON.parse(await file.text()));
-      toast(added
-        ? `Restored ${added} sighting${added === 1 ? '' : 's'}${skipped ? ` (${skipped} already here)` : ''}.`
+      const { added, photos, skipped } = await app.store.importBackup(JSON.parse(await file.text()));
+      const count = (n, what) => `${n} ${what}${n === 1 ? '' : 's'}`;
+      const restored = [added && count(added, 'sighting'), photos && count(photos, 'missing photo')].filter(Boolean).join(' and ');
+      toast(restored
+        ? `Restored ${restored}${skipped ? ` (${skipped} already here)` : ''}.`
         : 'Everything in that backup is already here.');
       app.render();
     } catch (err) {

@@ -130,7 +130,7 @@ class Account extends EventTarget {
         this.#store(tokens);
       } catch (err) {
         // Refused (signed out elsewhere, password changed, account removed): this session is over.
-        if (!err.offline && err.status >= 400 && err.status < 500) this.#expire();
+        if (!err.offline && err.status >= 400 && err.status < 500 && err.status !== 429) this.#expire();
         throw err;
       } finally {
         this.refreshing = null;
