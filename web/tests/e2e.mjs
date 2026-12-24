@@ -729,7 +729,7 @@ try {
         await context4.setOffline(true);
         await app.goto(`${base}#/listen`);
         await start.click();
-        await app.getByText('you’re offline').waitFor();
+        await app.getByText('sound ID has to be downloaded first').waitFor();
         assert.equal(await app.getByText('isn’t included').count(), 0);
         await context4.setOffline(false);
         let release;
