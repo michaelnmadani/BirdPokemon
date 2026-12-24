@@ -36,15 +36,19 @@ enum NearbySummary {
                         mine: [Sighting],
                         reports: [NearbyReport],
                         lookup: (String) -> Species?) -> [NearbyEntry] {
-        var byCode: [String: NearbyEntry] = [:]
+        var byKey: [String: NearbyEntry] = [:]
         var order: [String] = []
 
         func update(_ code: String, name: String, sciName: String, _ change: (inout NearbyEntry) -> Void) {
-            if byCode[code] == nil {
-                byCode[code] = NearbyEntry(code: code, name: name, scientificName: sciName, species: lookup(code))
-                order.append(code)
+            let species = lookup(code)
+            // Birds outside the field guide have a different code in each source, so their (two-word) scientific name joins them.
+            let twoWords = sciName.lowercased().split(separator: " ").prefix(2).joined(separator: " ")
+            let key = species != nil || twoWords.isEmpty ? code : twoWords
+            if byKey[key] == nil {
+                byKey[key] = NearbyEntry(code: code, name: name, scientificName: sciName, species: species)
+                order.append(key)
             }
-            change(&byCode[code]!)
+            change(&byKey[key]!)
         }
 
         for sighting in sightings(mine, within: km, of: center) {
@@ -63,7 +67,7 @@ enum NearbySummary {
                 entry.lastSeen = max(entry.lastSeen, report.observedAt)
             }
         }
-        return order.compactMap { byCode[$0] }.sorted {
+        return order.compactMap { byKey[$0] }.sorted {
             $0.lastSeen != $1.lastSeen ? $0.lastSeen > $1.lastSeen : $0.name < $1.name
         }
     }

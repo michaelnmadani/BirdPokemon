@@ -43,6 +43,22 @@ test('summarizeNearby merges your sightings with eBird reports per species', () 
   assert.equal(result.find((e) => e.code === 'other1').species, null);
 });
 
+test('a bird outside the field guide is one entry, whoever reported it', () => {
+  const near = { lat: -33.87, lng: 151.2 };
+  const result = summarizeNearby({
+    center: sydney,
+    lookup: () => null,
+    mine: [],
+    reports: [
+      { speciesCode: 'inat-1', comName: 'Indian Peafowl', sciName: 'Pavo cristatus', obsDt: '2026-10-05', ...near },
+      { speciesCode: 'ebird-compea', comName: 'Indian Peafowl', sciName: 'Pavo cristatus', obsDt: '2026-10-06', ...near },
+      { speciesCode: 'inat-2', comName: 'Red Junglefowl', sciName: 'Gallus gallus', obsDt: '2026-10-04', ...near },
+      { speciesCode: 'inat-3', comName: 'Domestic Chicken', sciName: 'Gallus gallus domesticus', obsDt: '2026-10-03', ...near },
+    ],
+  });
+  assert.deepEqual(result.map((e) => [e.name, e.report.obsDt]), [['Indian Peafowl', '2026-10-06'], ['Red Junglefowl', '2026-10-04']]);
+});
+
 test('eBird dates and relative days', () => {
   const d = parseEbirdDate('2026-10-18 08:15');
   assert.equal(d.getHours(), 8);

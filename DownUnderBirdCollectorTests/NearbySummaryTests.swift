@@ -50,6 +50,27 @@ final class NearbySummaryTests: XCTestCase {
         XCTAssertNil(entries.first?.species)
     }
 
+    /// A bird outside the field guide is one entry, whoever reported it.
+    func testBirdsOutsideTheGuideAreJoinedByScientificName() {
+        func report(_ code: String, _ sciName: String, _ date: String) -> NearbyReport {
+            NearbyReport(speciesCode: code, comName: code, sciName: sciName, locName: nil,
+                         obsDt: date, howMany: nil, lat: -33.87, lng: 151.2)
+        }
+        let entries = NearbySummary.entries(
+            center: sydney,
+            mine: [],
+            reports: [
+                report("inat-1", "Pavo cristatus", "2027-01-11"),
+                report("ebird-compea", "Pavo cristatus", "2027-01-12"),
+                report("inat-2", "Gallus gallus", "2027-01-10"),
+                report("inat-3", "Gallus gallus domesticus", "2027-01-09"),
+            ],
+            lookup: { _ in nil }
+        )
+        XCTAssertEqual(entries.map(\.scientificName), ["Pavo cristatus", "Gallus gallus"])
+        XCTAssertEqual(entries.first?.report?.speciesCode, "ebird-compea")
+    }
+
     func testDecodesEBirdResponse() throws {
         let json = """
         [{"speciesCode":"rainbowlor1","comName":"Rainbow Lorikeet","sciName":"Trichoglossus moluccanus",
