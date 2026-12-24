@@ -112,8 +112,8 @@ struct SettingsView: View {
                 }
             } message: {
                 Text(account.isSignedIn
-                     ? "This removes every sighting and photo, here and in your account, and can't be undone."
-                     : "This removes every sighting and photo and can't be undone.")
+                     ? "This removes every sighting and its photo from this iPhone, from your account and from every other device you're signed in on. It can't be undone. Save a backup first if you may want them again."
+                     : "This removes every sighting and photo from this iPhone and can't be undone. If you have an account, its copy stays. Save a backup first if you may want them again.")
             }
         }
     }
@@ -122,7 +122,7 @@ struct SettingsView: View {
         isWorking = true
         defer { isWorking = false }
         do {
-            try await store.deleteAll()
+            try await appState.deleteAllSightings()
             message = "All sightings deleted."
         } catch {
             message = "Couldn't finish deleting: \(error.localizedDescription)"

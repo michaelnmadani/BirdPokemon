@@ -21,6 +21,9 @@ final class AppState: ObservableObject {
         didSet { defaults.set(selectedRegion.rawValue, forKey: Self.regionKey) }
     }
     @Published var hatch: HatchMoment?
+    /// The person signed in has a collection of their own here, next to the
+    /// phone's first. It only opens while they are signed in.
+    @Published private(set) var isSecondPerson = false
     /// A species page asked for from outside its own tab ("See its page").
     @Published var openSpecies: Species?
 
@@ -46,6 +49,7 @@ final class AppState: ObservableObject {
             if owner == nil { defaults.set(user, forKey: Self.ownerKey) }
             if let owner, owner != user { separate = user }
         }
+        isSecondPerson = separate != nil
         do {
             sightings.attach(LocalSightingBackend(directory: try LocalSightingBackend.defaultDirectory(account: separate)))
         } catch {
@@ -88,6 +92,14 @@ final class AppState: ObservableObject {
         try sightings.forgetAccount()
         await account.signOut()
         openCollection()
+    }
+
+    /// Signed in, this also empties the account and the other devices. Signed
+    /// out, only this phone: signing in again brings back what the account has.
+    func deleteAllSightings() async throws {
+        let onlyHere = !account.isSignedIn
+        try await sightings.deleteAll(onlyHere: onlyHere)
+        if onlyHere, let owner = defaults.string(forKey: Self.ownerKey) { sync.forget(user: owner) }
     }
 
     /// Show the hatching for a sighting that was just saved.

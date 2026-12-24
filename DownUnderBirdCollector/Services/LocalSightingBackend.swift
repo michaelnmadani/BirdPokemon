@@ -17,6 +17,8 @@ final class LocalSightingBackend {
 
     private var sightings: [Sighting] = []
     private(set) var tombstones: [Tombstone] = []
+    /// Ids the account may have, whether or not its answer arrived.
+    private var sent: Set<String> = []
     private var onUpdate: (@MainActor (Result<[Sighting], Error>) -> Void)?
     private let fileManager = FileManager.default
     private static let log = Logger(subsystem: "DownUnderBirdCollector", category: "LocalSightingBackend")
@@ -106,12 +108,13 @@ final class LocalSightingBackend {
         publish()
     }
 
-    func delete(ids: Set<String>) throws {
+    /// `onlyHere`: the account keeps its copy.
+    func delete(ids: Set<String>, onlyHere: Bool = false) throws {
         let gone = sightings.filter { ids.contains($0.id) }
         guard !gone.isEmpty else { return }
-        // Only sightings the account knows about need their deletion passed on.
+        // Only sightings the account may know about need their deletion passed on.
         let deletedAt = ISOTime.string(Date())
-        let marks = gone.filter { $0.pushedAt != nil }.map { Tombstone(id: $0.id, deletedAt: deletedAt, sighting: $0) }
+        let marks = onlyHere ? [] : gone.filter { $0.pushedAt != nil || sent.contains($0.id) }.map { Tombstone(id: $0.id, deletedAt: deletedAt, sighting: $0) }
         if !marks.isEmpty { try saveTombstones(tombstones.filter { !ids.contains($0.id) } + marks) }
         try remove(ids)
         publish()
@@ -140,21 +143,20 @@ final class LocalSightingBackend {
         publish()
     }
 
+    /// These sightings are about to be uploaded. Deleted from now on, they
+    /// have to be deleted from the account too, whether or not its answer arrives.
+    func sending(_ ids: [String]) { sent.formUnion(ids) }
+
     /// Records that these sightings, as they were when uploaded, are on the account.
     func markPushed(_ uploaded: [Sighting]) throws {
         var list = sightings
-        var deletedMeanwhile: [Tombstone] = []
         for was in uploaded {
-            if let i = list.firstIndex(where: { $0.id == was.id }) {
-                list[i].pushedAt = SyncCore.stamp(was) // edited meanwhile: still pending
-                list[i].restoredAt = nil
-            } else if !tombstones.contains(where: { $0.id == was.id }) {
-                deletedMeanwhile.append(Tombstone(id: was.id, deletedAt: ISOTime.string(Date()), sighting: was))
-            }
+            guard let i = list.firstIndex(where: { $0.id == was.id }) else { continue } // deleted meanwhile
+            list[i].pushedAt = SyncCore.stamp(was) // edited meanwhile: still pending
+            list[i].restoredAt = nil
         }
         try saveIndex(list)
         sightings = list
-        if !deletedMeanwhile.isEmpty { try saveTombstones(tombstones + deletedMeanwhile) }
         publish()
     }
 
@@ -207,6 +209,7 @@ final class LocalSightingBackend {
         }
         try saveIndex(list)
         sightings = list
+        sent = []
         try saveTombstones([])
         publish()
     }

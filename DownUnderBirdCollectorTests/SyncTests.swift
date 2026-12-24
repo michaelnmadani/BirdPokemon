@@ -79,6 +79,54 @@ final class SyncTests: XCTestCase {
         XCTAssertTrue(store.sightings.isEmpty)
     }
 
+    /// The upload arrived but the answer didn't: deleted now, it doesn't come back.
+    func testDeletionAfterALostAnswer() async throws {
+        let saved = try await store.add(draft())
+        server.losesAnswers = true
+        await sync.now()
+        server.losesAnswers = false
+        XCTAssertEqual(server.rows.map(\.id), [saved.id])
+        await store.delete(ids: [saved.id])
+        for _ in 0..<2 { await sync.now() }
+        XCTAssertTrue(store.sightings.isEmpty)
+        XCTAssertNotNil(server.rows.first?.deleted_at)
+        XCTAssertEqual(sync.waiting, 0)
+    }
+
+    /// Signed out, "Delete all" only empties this phone. Signing in brings the account's copy back.
+    func testDeletingEverythingSignedOutLeavesTheAccountAlone() async throws {
+        let saved = try await store.add(draft())
+        await sync.now()
+        let user = try XCTUnwrap(account.session?.userId)
+        await account.signOut()
+        try await store.deleteAll(onlyHere: true)
+        sync.forget(user: user)
+        XCTAssertTrue(store.sightings.isEmpty)
+        XCTAssertTrue(store.tombstones.isEmpty)
+        let since = try await store.add(draft("galah")) // so the phone isn't empty when they come back
+        try await account.signIn(email: "me@example.com", password: "right")
+        await sync.now()
+        XCTAssertEqual(Set(store.sightings.map(\.id)), [saved.id, since.id])
+        XCTAssertEqual(server.rows.compactMap(\.deleted_at), [])
+    }
+
+    /// More than a page of sightings, uploaded within the few seconds that a sync re-reads.
+    func testABigUploadReachesOtherDevicesInFull() async throws {
+        server.secondsBetweenRows = 0.001
+        var template = TestFixtures.sighting(code: "galah", at: Date(timeIntervalSince1970: 1_700_000_000))
+        template.updatedAt = "2026-01-01T00:00:00.000Z"
+        for _ in 0..<1100 {
+            template.id = UUID().uuidString.lowercased()
+            server.put(SyncCore.row(for: template))
+        }
+        await sync.now()
+        XCTAssertEqual(store.sightings.count, 1100)
+        template.id = UUID().uuidString.lowercased()
+        server.put(SyncCore.row(for: template))
+        await sync.now()
+        XCTAssertEqual(store.sightings.count, 1101)
+    }
+
     func testBringsInSightingsFromElsewhereAndTheirDeletion() async throws {
         var elsewhere = TestFixtures.sighting(code: "galah", at: Date(timeIntervalSince1970: 1_700_000_000))
         elsewhere.updatedAt = "2026-01-01T00:00:00.000Z"
@@ -320,13 +368,16 @@ private final class FakeServer {
     var refusesTokens = false
     /// Sightings of another account, which the database won't let us write.
     var othersIds: Set<String> = []
+    /// Uploads arrive, but the connection is gone before the answer.
+    var losesAnswers = false
+    var secondsBetweenRows = 60.0
     private var clock = 0
 
     /// Saves a row the way the database does, stamping when it changed.
     func put(_ row: SightingRow) {
         clock += 1
         var row = row
-        row.updated_at = ISOTime.string(Date(timeIntervalSince1970: 1_800_000_000 + Double(clock) * 60))
+        row.updated_at = ISOTime.string(Date(timeIntervalSince1970: 1_800_000_000 + Double(clock) * secondsBetweenRows))
         rows.removeAll { $0.id == row.id }
         rows.append(row)
     }
@@ -355,12 +406,15 @@ private final class FakeServer {
             let sent = try JSONDecoder().decode([SightingRow].self, from: request.httpBody ?? Data())
             if sent.contains(where: { othersIds.contains($0.id) }) { return reply(403) }
             sent.forEach(put)
+            if losesAnswers { throw URLError(.networkConnectionLost) }
             return reply(201)
         case "/rest/v1/bird_sightings":
             let query = URLComponents(url: url, resolvingAgainstBaseURL: true)?.queryItems ?? []
             let since = query.first { $0.name == "updated_at" }?.value?.replacingOccurrences(of: "gt.", with: "") ?? ""
             // The app never uploads the server's own columns, so they are added here.
-            let answer = try rows.filter { ($0.updated_at ?? "") > since }.map { row -> [String: Any] in
+            let limit = query.first { $0.name == "limit" }?.value.flatMap(Int.init) ?? 1000
+            let page = rows.filter { ($0.updated_at ?? "") > since }.sorted { ($0.updated_at ?? "") < ($1.updated_at ?? "") }.prefix(limit)
+            let answer = try page.map { row -> [String: Any] in
                 var fields = try JSONSerialization.jsonObject(with: JSONEncoder().encode(row)) as? [String: Any] ?? [:]
                 fields["updated_at"] = row.updated_at
                 fields["user_id"] = "u1"

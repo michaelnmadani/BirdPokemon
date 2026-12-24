@@ -36,14 +36,18 @@ function write(key, value) {
   }
 }
 
+function savedSession() {
+  try {
+    return JSON.parse(read(SESSION) ?? 'null');
+  } catch {
+    return null;
+  }
+}
+
 class Account extends EventTarget {
   constructor() {
     super();
-    try {
-      this.session = JSON.parse(read(SESSION) ?? 'null');
-    } catch {
-      this.session = null;
-    }
+    this.session = savedSession();
     this.refreshing = null;
   }
 
@@ -124,6 +128,12 @@ class Account extends EventTarget {
   async token() {
     if (!this.signedIn) throw new AccountError('Not signed in.', { status: 401 });
     if ((this.session.expires_at ?? 0) - 60 > Date.now() / 1000) return this.session.access_token;
+    // Another tab may have refreshed since. The server refuses the token that this one still has, and signs both out.
+    const saved = savedSession();
+    if (saved?.user?.id === this.user.id && saved.refresh_token !== this.session.refresh_token) {
+      this.session = saved;
+      return this.token();
+    }
     this.refreshing ??= (async () => {
       try {
         const tokens = await this.#request('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: this.session.refresh_token } });

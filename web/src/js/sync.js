@@ -128,9 +128,10 @@ class Sync extends EventTarget {
   /** `everything`: not only what changed since the last sync. */
   async #pull({ everything = false } = {}) {
     const cursorKey = `sync.cursor.${account.user.id}`;
-    let cursor = everything ? null : read(cursorKey);
+    const start = everything ? null : read(cursorKey);
+    let after = start && new Date(new Date(start).getTime() - OVERLAP_MS).toISOString();
     for (;;) {
-      const since = cursor ? `&updated_at=gt.${encodeURIComponent(new Date(new Date(cursor).getTime() - OVERLAP_MS).toISOString())}` : '';
+      const since = after ? `&updated_at=gt.${encodeURIComponent(after)}` : '';
       const rows = await account.api(`/rest/v1/bird_sightings?select=*${since}&order=updated_at.asc&limit=${PAGE}`);
       if (!rows.length) break;
       // Something deleted here but not yet uploaded stays deleted unless the server's copy is newer.
@@ -140,54 +141,66 @@ class Sync extends EventTarget {
       if (revived.length) await this.store.clearTombstones(revived);
       const { upserts, deletes } = mergeRemote(this.store.sightings, fresh);
       if (upserts.length || deletes.length) await this.store.applyRemote({ upserts, deletes });
-      const last = rows.at(-1).updated_at;
-      // A full page that ends where it began would loop forever; a short page is the end.
-      if (rows.length < PAGE || last === cursor) {
-        cursor = last;
-        break;
-      }
-      cursor = last;
+      // The next page starts exactly where this one ended: with the overlap, 500 sightings
+      // uploaded within those seconds would come back as the same page again and again.
+      after = rows.at(-1).updated_at;
+      write(cursorKey, after);
+      if (rows.length < PAGE) break;
     }
-    if (cursor) write(cursorKey, cursor);
   }
 
   /** `compared`: the restored sightings that #pull has checked against the account. Later ones wait for the next run. */
   async #push(compared) {
     const user = account.user.id;
-    const upsert = (rows) => account.api('/rest/v1/bird_sightings?on_conflict=id', {
-      method: 'POST', body: rows, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-    });
     const tombstones = [...this.store.tombstones];
     for (let i = 0; i < tombstones.length; i += BATCH) {
       const batch = tombstones.slice(i, i + BATCH);
-      await upsert(batch.map((t) => toRow(t.sighting, t.deletedAt)));
+      await this.#upload(batch.map((t) => toRow(t.sighting, t.deletedAt))); // one that isn't ours has nothing to delete
       await this.store.clearTombstones(batch.map((t) => t.id));
     }
     const changed = pending(this.store.sightings).filter((s) => !s.restoredAt || compared.has(s.id));
+    this.store.sending(changed.map((s) => s.id));
     for (let i = 0; i < changed.length; i += BATCH) {
       const batch = changed.slice(i, i + BATCH);
-      try {
-        await upsert(batch.map((s) => toRow(s)));
-        await this.store.markPushed(batch);
-      } catch (err) {
-        // The server refuses a whole batch if one id belongs to another account, or if this person was removed.
-        if (err.status !== 403 || await account.rpc('bird_is_member') !== true) throw err;
-        const taken = [];
-        for (const s of batch) {
-          try {
-            await upsert([toRow(s)]);
-            await this.store.markPushed([s]);
-          } catch (one) {
-            const id = await ownId(user, s.id);
-            if (one.status !== 403 || this.given.has(s.id)) throw one;
-            this.given.add(id);
-            taken.push([s.id, id]);
-          }
+      const refused = await this.#upload(batch.map((s) => toRow(s)));
+      await this.store.markPushed(batch.filter((s) => !refused.has(s.id)));
+      if (!refused.size) continue;
+      const taken = [];
+      for (const [id, err] of refused) {
+        if (this.given.has(id)) throw err; // not even under an id of our own
+        const own = await ownId(user, id);
+        this.given.add(own);
+        taken.push([id, own]);
+      }
+      await this.store.changeIds(taken);
+      this.again = true; // they go up under their new ids
+    }
+  }
+
+  /**
+   * -> Map of the ids that belong to someone else's account (this device has their backup) to the server's refusal.
+   * One of those makes the server refuse the whole batch, so then the rows go one by one.
+   */
+  async #upload(rows) {
+    const upsert = (some) => account.api('/rest/v1/bird_sightings?on_conflict=id', {
+      method: 'POST', body: some, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+    });
+    const refused = new Map();
+    try {
+      await upsert(rows);
+    } catch (err) {
+      // Someone who was removed is refused too.
+      if (err.status !== 403 || await account.rpc('bird_is_member') !== true) throw err;
+      for (const row of rows) {
+        try {
+          await upsert([row]);
+        } catch (one) {
+          if (one.status !== 403) throw one;
+          refused.set(row.id, one);
         }
-        await this.store.changeIds(taken);
-        this.again = true; // they go up under their new ids
       }
     }
+    return refused;
   }
 }
 

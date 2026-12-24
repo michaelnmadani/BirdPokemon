@@ -133,12 +133,12 @@ final class SyncService: ObservableObject {
 
     /// `everything`: not only what changed since the last sync.
     private func pull(_ user: String, everything: Bool) async throws {
-        var cursor = everything ? nil : defaults.string(forKey: cursorKey(user))
+        let start = everything ? nil : defaults.string(forKey: cursorKey(user))
+        var after = start.flatMap(ISOTime.date).map { ISOTime.string($0.addingTimeInterval(-Self.overlap)) }
         while true {
             var path = "/rest/v1/bird_sightings?select=*&order=updated_at.asc&limit=\(Self.page)"
-            if let since = cursor.flatMap(ISOTime.date) {
-                path += "&updated_at=gt.\(ISOTime.string(since.addingTimeInterval(-Self.overlap)))"
-            }
+            // The server's times end in "+00:00", and a plain + in an address means a space.
+            if let since = after?.replacingOccurrences(of: "+", with: "%2B") { path += "&updated_at=gt.\(since)" }
             let rows = try JSONDecoder().decode([SightingRow].self, from: try await account.api(path))
             try check(user)
             guard let last = rows.last?.updated_at else { break }
@@ -156,50 +156,64 @@ final class SyncService: ObservableObject {
             if !changes.upserts.isEmpty || !changes.deletes.isEmpty {
                 try store.applyRemote(upserts: changes.upserts, deletes: changes.deletes)
             }
-            // A full page that ends where it began would loop forever; a short page is the end.
-            let finished = rows.count < Self.page || last == cursor
-            cursor = last
-            if finished { break }
+            // The next page starts exactly where this one ended: with the overlap, 500 sightings
+            // uploaded within those seconds would come back as the same page again and again.
+            after = last
+            defaults.set(last, forKey: cursorKey(user))
+            if rows.count < Self.page { break }
         }
-        if let cursor { defaults.set(cursor, forKey: cursorKey(user)) }
     }
 
     /// `compared`: the restored sightings that `pull` has checked against the account. Later ones wait for the next run.
     private func push(_ user: String, compared: Set<String>) async throws {
-        func upsert(_ rows: [SightingRow]) async throws {
-            try check(user)
-            try await account.api("/rest/v1/bird_sightings?on_conflict=id", method: "POST", body: try JSONEncoder().encode(rows),
-                                  headers: ["Prefer": "resolution=merge-duplicates,return=minimal"])
-            try check(user)
-        }
         for batch in store.tombstones.chunked(Self.batch) {
-            try await upsert(batch.map { SyncCore.row(for: $0.sighting, deletedAt: $0.deletedAt) })
+            // One that isn't ours has nothing to delete.
+            _ = try await upload(batch.map { SyncCore.row(for: $0.sighting, deletedAt: $0.deletedAt) }, user: user)
             try store.clearTombstones(Set(batch.map(\.id)))
         }
         let changed = SyncCore.pending(store.sightings).filter { $0.restoredAt == nil || compared.contains($0.id) }
+        store.sending(changed.map(\.id))
         for batch in changed.chunked(Self.batch) {
-            do {
-                try await upsert(batch.map { SyncCore.row(for: $0) })
-                try store.markPushed(batch)
-            } catch let error as AccountError where error.status == 403 {
-                // The server refuses a whole batch if one id belongs to another account, or if this person was removed.
-                guard try await account.isMember() else { throw error }
-                try check(user)
-                var taken: [String: String] = [:]
-                for sighting in batch {
-                    do {
-                        try await upsert([SyncCore.row(for: sighting)])
-                        try store.markPushed([sighting])
-                    } catch let error as AccountError where error.status == 403 && !given.contains(sighting.id) {
-                        let id = SyncCore.ownId(user: user, id: sighting.id)
-                        given.insert(id)
-                        taken[sighting.id] = id
-                    }
+            let refused = try await upload(batch.map { SyncCore.row(for: $0) }, user: user)
+            try store.markPushed(batch.filter { refused[$0.id] == nil })
+            if refused.isEmpty { continue }
+            var taken: [String: String] = [:]
+            for (id, error) in refused {
+                if given.contains(id) { throw error } // not even under an id of our own
+                let own = SyncCore.ownId(user: user, id: id)
+                given.insert(own)
+                taken[id] = own
+            }
+            try store.changeIds(taken)
+            again = true // they go up under their new ids
+        }
+    }
+
+    /// Returns the ids that belong to someone else's account (this phone has
+    /// their backup) with the server's refusal. One of those makes the server
+    /// refuse the whole batch, so then the rows go one by one.
+    private func upload(_ rows: [SightingRow], user: String) async throws -> [String: AccountError] {
+        func upsert(_ some: [SightingRow]) async throws {
+            try check(user)
+            try await account.api("/rest/v1/bird_sightings?on_conflict=id", method: "POST", body: try JSONEncoder().encode(some),
+                                  headers: ["Prefer": "resolution=merge-duplicates,return=minimal"])
+            try check(user)
+        }
+        var refused: [String: AccountError] = [:]
+        do {
+            try await upsert(rows)
+        } catch let error as AccountError where error.status == 403 {
+            // Someone who was removed is refused too.
+            guard try await account.isMember() else { throw error }
+            for row in rows {
+                do {
+                    try await upsert([row])
+                } catch let error as AccountError where error.status == 403 {
+                    refused[row.id] = error
                 }
-                try store.changeIds(taken)
-                again = true // they go up under their new ids
             }
         }
+        return refused
     }
 }
 

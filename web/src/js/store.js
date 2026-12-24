@@ -34,6 +34,7 @@ export class SightingStore extends EventTarget {
     this.keepTombstones = keepTombstones;
     this.merged = merged;
     this.tombstones = [];          // [{ id, deletedAt, sighting }]
+    this.sent = new Set();         // ids the account may have, whether or not its answer arrived
     this.db = null;
     this.sightings = [];
     this.collected = new Set();
@@ -162,9 +163,9 @@ export class SightingStore extends EventTarget {
 
   async delete(ids) {
     const deletedAt = new Date().toISOString();
-    // Only sightings the account knows about need their deletion passed on.
+    // Only sightings the account may know about need their deletion passed on.
     const marks = this.keepTombstones
-      ? this.sightings.filter((s) => ids.includes(s.id) && s.pushedAt).map((sighting) => ({ id: sighting.id, deletedAt, sighting }))
+      ? this.sightings.filter((s) => ids.includes(s.id) && (s.pushedAt || this.sent.has(s.id))).map((sighting) => ({ id: sighting.id, deletedAt, sighting }))
       : [];
     const tx = this.db.transaction(['sightings', 'photos', 'tombstones'], 'readwrite');
     for (const id of ids) {
@@ -201,28 +202,23 @@ export class SightingStore extends EventTarget {
     ]);
   }
 
+  /** These sightings are about to be uploaded. Deleted from now on, they have to be deleted from the account too. */
+  sending(ids) {
+    for (const id of ids) this.sent.add(id);
+  }
+
   /** Records that these sightings, as they were when uploaded, are on the account. */
   async markPushed(uploaded) {
-    const tx = this.db.transaction(['sightings', 'tombstones'], 'readwrite');
+    const tx = this.db.transaction('sightings', 'readwrite');
     const marked = new Map();
-    const deletedMeanwhile = [];
     for (const was of uploaded) {
       const now = this.get(was.id);
-      if (!now) {
-        // Deleted while it was going up, so the account hasn't heard.
-        if (this.keepTombstones && !this.tombstones.some((t) => t.id === was.id)) {
-          const mark = { id: was.id, deletedAt: new Date().toISOString(), sighting: was };
-          tx.objectStore('tombstones').put(mark);
-          deletedMeanwhile.push(mark);
-        }
-        continue;
-      }
+      if (!now) continue; // deleted meanwhile
       const { restoredAt, ...next } = { ...now, pushedAt: stamp(was) }; // edited meanwhile: still pending
       tx.objectStore('sightings').put(next);
       marked.set(next.id, next);
     }
     await done(tx);
-    this.tombstones = [...this.tombstones, ...deletedMeanwhile];
     // No 'change' event: nothing the screens show has changed.
     this.sightings = this.sightings.map((s) => marked.get(s.id) ?? s);
     this.latest = new Map();
@@ -270,6 +266,7 @@ export class SightingStore extends EventTarget {
     tx.objectStore('tombstones').clear();
     await done(tx);
     this.tombstones = [];
+    this.sent.clear();
     this.#set(sightings);
   }
 
