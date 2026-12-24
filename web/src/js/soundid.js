@@ -1,21 +1,21 @@
 // BirdNET+ V3.0 sound identification in the browser, via LiteRT.js (WASM).
-// The models (~90 MB) download on first use and are kept in Cache Storage,
+// The models (~61 MB) download on first use and are kept in Cache Storage,
 // so after that it works offline. Models: Apache-2.0, the BirdNET Team.
 import { liteRt } from './litert-runtime.js';
-import { HOP, SAMPLE_RATE, WINDOW, amrFrom3gp, amrKind, findTwins, fixInputShape, isSilent, mapLabels, mergeTwins, mixToMono, parseLabels, resample, toLogits } from './soundid-core.js';
+import { HOP, SAMPLE_RATE, WINDOW, amrFrom3gp, amrKind, findTwins, isSilent, mapLabels, mergeTwins, mixToMono, parseLabels, resample, toLogits } from './soundid-core.js';
 
 // The service worker keeps models by URL and drops the folders of older ones
 // (sw.js): a new model needs a new folder.
 export const BIRDNET_DIR = 'birdnet-3.0';
 const file = (name) => new URL(`../models/${BIRDNET_DIR}/${name}`, import.meta.url).href;
-export const MODEL_URL = file('BirdNET_V3.0.tflite');
+export const MODEL_URL = file('BirdNET_V3.0_Australia_float32.tflite.gz');
 // How likely each bird is at a latitude, longitude and week of the year.
-const PLACES_URL = file('BirdNET_Geomodel_V4.0.tflite');
-export const LABELS_URL = file('BirdNET_V3.0_Labels.txt');
+const PLACES_URL = file('BirdNET_Geomodel_V4.0_Australia.tflite');
+export const LABELS_URL = file('australian-birds.txt');
 export const BIRDNET_LICENCE_URL = file('LICENSE-BirdNET.txt');
 export const CACHE_NAME = 'birdnet-v2.4'; // the first version it held; also holds the photo model
-export const MODEL_MB = 90;
-const PLACES_SHARE = 19 / MODEL_MB; // of the download
+export const MODEL_MB = 61;
+const PLACES_SHARE = 10 / MODEL_MB; // of the download
 const MAX_FILE_SECONDS = 10 * 60;
 
 async function cache() {
@@ -69,6 +69,13 @@ async function cachedBytes(url, onProgress) {
   return bytes;
 }
 
+/** The file inside a .gz, or the bytes as they are if the server already unpacked it. */
+async function unzip(bytes) {
+  if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return bytes;
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
 export class SoundID {
   /** Loads runtime, model and labels. `catalogSpecies` maps classes to field-guide codes. */
   static async load(catalogSpecies, onProgress) {
@@ -84,7 +91,7 @@ export class SoundID {
       // Not essential: without it, birds aren't weighed by place.
       cachedBytes(PLACES_URL, progress('places')).catch((err) => { console.warn('Place model not loaded:', err); return null; }),
     ]);
-    const model = await loadAndCompile(fixInputShape(modelBytes, [1, WINDOW]), { accelerator: 'wasm' });
+    const model = await loadAndCompile(await unzip(modelBytes), { accelerator: 'wasm' });
     const labels = parseLabels(new TextDecoder().decode(labelBytes));
     const places = placesBytes && await loadAndCompile(placesBytes, { accelerator: 'wasm' });
     return new SoundID(model, places, Tensor, labels, mapLabels(labels, catalogSpecies));
@@ -107,24 +114,20 @@ export class SoundID {
     return mergeTwins(toLogits(confidences), this.twins, -Infinity);
   }
 
-  /**
-   * Each class's chance (0–1) of being at a place in a week (1–48), or null
-   * without the place model. Classes that model doesn't know are left out (null).
-   */
+  /** Each class's chance (0–1) of being at a place in a week (1–48), or null without the place model. */
   async chances({ lat, lon }, week) {
     if (!this.places) return null;
-    const all = await this.#run(this.places, new Float32Array([lat, lon, week]), [1, 3]);
-    return mergeTwins(this.labels.map((l) => (l.place === null ? null : all[l.place])), this.twins, null);
+    const chances = await this.#run(this.places, new Float32Array([lat, lon, week]), [1, 3]);
+    return mergeTwins(chances, this.twins, 0);
   }
 
   async #run(model, values, shape) {
     const input = new this.Tensor(values, shape);
     try {
       const results = await model.run(input);
-      const output = await results[0].moveTo('wasm'); // BirdNET's second output isn't needed
+      const output = await results[0].moveTo('wasm');
       const numbers = Float32Array.from(output.toTypedArray());
       output.delete();
-      results.slice(1).forEach((r) => r.delete());
       return numbers;
     } finally {
       input.delete();

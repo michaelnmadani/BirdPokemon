@@ -1,11 +1,25 @@
 # Sound identification
 
 `fetch-model.sh` fetches [BirdNET+ V3.0](https://doi.org/10.5281/zenodo.24362980)
-(Apache-2.0): the sound model, its place model
+(Apache-2.0): the sound model, and its place model
 ([V4.0](https://github.com/birdnet-team/geomodel)), which gives each bird's
-chance of being at a latitude and longitude in a given week, and one small list
-of labels made from theirs. `fetch-tflite-ios.sh` fetches the runtime the
-iPhone app uses.
+chance of being at a latitude and longitude in a given week.
+`fetch-tflite-ios.sh` fetches the runtime the iPhone app uses.
+
+BirdNET knows 11,725 sounds from all over the world. `slim-model.py` keeps the
+1,130 birds in `australian-birds.txt`: every field-guide bird BirdNET has, and
+any other it expects in Australia, on its islands or just offshore
+(`choose-birds.py` makes the list). Their scores are exactly the same as in the
+full model, and it matters for phones:
+
+| In the browser | BirdNET 2.4 | 3.0, as released | 3.0, as used here |
+|---|---|---|---|
+| Download | 67 MB | 90 MB | 61 MB |
+| Memory | 272 MB | 862 MB | 262 MB |
+| Time per 3-second window, on the test computer | 0.1 s | 0.3 s | 0.4 s |
+
+Weights stored as 8-bit numbers would be smaller still, but found only 31 of 116
+birds that the full model did.
 
 > Lasseck, M., Eibl, M., Klinck, H., & Kahl, S. (2026). BirdNET+ V3.0 model
 > files (Version 3.0.1). Zenodo. https://doi.org/10.5281/zenodo.24362980

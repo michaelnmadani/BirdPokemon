@@ -126,7 +126,7 @@ What's left for you, roughly in order:
 10. **Category** Education, price **Free**, and fill in the age-rating
     questions. Encryption is already declared as none.
 
-- **App size**: the bundled BirdNET models add about 90 MB.
+- **App size**: the bundled BirdNET models add about 53 MB.
 - **Home-screen name**: iOS shows about 12 characters under the icon, so
   "Down Under Bird Collector" appears as "Down Under B…". To show something
   shorter, change `CFBundleDisplayName` in `project.yml`.

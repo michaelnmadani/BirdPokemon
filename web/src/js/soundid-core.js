@@ -8,15 +8,11 @@ export const HOP = 1.5 * SAMPLE_RATE;  // a new window starts this often, so the
 export const MIN_CONFIDENCE = 0.25;    // listed as heard
 export const POSSIBLE_CONFIDENCE = 0.1; // listed as "possibly heard" (BirdNET Analyzer's default threshold)
 
-/**
- * The class list made by scripts/birdnet/fetch-model.sh, one line per class:
- * scientific name, common name (empty when it isn't a bird) and the class's
- * place in the place model's output (empty when it isn't there), tab-separated.
- */
+/** The model's classes, from scripts/birdnet/australian-birds.txt: BirdNET's id, scientific and common name. */
 export function parseLabels(text) {
   return text.split(/\r?\n/).filter(Boolean).map((line) => {
-    const [sci, common, place] = line.split('\t');
-    return { sci, common: common || sci, isBird: Boolean(common), place: place ? Number(place) : null };
+    const [, sci, common] = line.split('\t');
+    return { sci, common };
   });
 }
 
@@ -50,9 +46,8 @@ export function mapLabels(labels, catalogSpecies) {
     bySci.set(s.scientificName.toLowerCase(), s.ebirdCode);
     byCommon.set(plain(s.commonName), s.ebirdCode);
   }
-  return labels.map(({ sci, common, isBird }) => (isBird
-    ? byCommon.get(plain(common)) ?? bySci.get(sci.toLowerCase()) ?? bySci.get(RENAMED[sci.toLowerCase()]) ?? null
-    : null));
+  return labels.map(({ sci, common }) => byCommon.get(plain(common))
+    ?? bySci.get(sci.toLowerCase()) ?? bySci.get(RENAMED[sci.toLowerCase()]) ?? null);
 }
 
 /** Classes that are the same field-guide bird, as [extra, first] pairs of indexes. */
@@ -87,32 +82,6 @@ export function toLogits(confidences) {
 /** Logits -> confidences in 0…1. */
 export function sigmoid(x) {
   return 1 / (1 + Math.exp(-Math.max(-15, Math.min(15, x))));
-}
-
-/**
- * BirdNET leaves the length of its input open (-1), which LiteRT.js can't
- * feed: write the size it will be given into the model file (a flatbuffer).
- * Changes `bytes`.
- */
-export function fixInputShape(bytes, shape) {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const follow = (at) => at + view.getUint32(at, true);
-  const field = (table, n) => { // where a table's nth field points, 0 if it has none
-    const vtable = table - view.getInt32(table, true);
-    const slot = 4 + 2 * n;
-    const offset = slot < view.getUint16(vtable, true) ? view.getUint16(vtable + slot, true) : 0;
-    return offset ? follow(table + offset) : 0;
-  };
-  const item = (vector, i) => follow(vector + 4 + 4 * i);
-  const graph = item(field(follow(0), 2), 0);                // Model.subgraphs[0]
-  const input = view.getInt32(field(graph, 1) + 4, true);    // SubGraph.inputs[0]
-  const tensor = item(field(graph, 0), input);               // SubGraph.tensors[input]
-  for (const vector of [field(tensor, 0), field(tensor, 7)]) { // Tensor.shape, .shape_signature
-    if (!vector) continue;
-    if (view.getUint32(vector, true) !== shape.length) throw new Error('Unexpected model input');
-    shape.forEach((size, i) => view.setInt32(vector + 4 + 4 * i, size, true));
-  }
-  return bytes;
 }
 
 /** Nothing but digital zeros: even a quiet room has some noise. */
@@ -197,9 +166,9 @@ export function combine(logits) {
  * Notes one window's logits in `heard`: Map<labelIndex, [{ at, logit }]>.
  * Kept unweighed, so results can be re-ranked when the location turns up.
  */
-export function noteWindow(heard, logits, atSeconds, allowed = () => true) {
+export function noteWindow(heard, logits, atSeconds) {
   for (let i = 0; i < logits.length; i++) {
-    if (logits[i] < KEEP_LOGIT || !allowed(i)) continue;
+    if (logits[i] < KEEP_LOGIT) continue;
     if (!heard.has(i)) heard.set(i, []);
     heard.get(i).push({ at: atSeconds, logit: logits[i] });
   }

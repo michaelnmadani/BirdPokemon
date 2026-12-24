@@ -1,12 +1,9 @@
 import Foundation
 
-/// One BirdNET class.
+/// One BirdNET class: a bird found in Australia.
 struct SoundLabel: Equatable {
     let scientificName: String
     let commonName: String
-    let isBird: Bool
-    /// Its position in the place model's output, if it's there.
-    let place: Int?
 }
 
 /// A class heard in one 3-second window.
@@ -80,16 +77,12 @@ enum SoundIDCore {
         "tyto javanica": "tyto alba",                        // Barn Owl
     ]
 
-    /// The class list made by `scripts/birdnet/fetch-model.sh`, one line per
-    /// class: scientific name, common name (empty when it isn't a bird) and its
-    /// position in the place model's output (empty when it isn't there),
-    /// tab-separated.
+    /// The model's classes, from `scripts/birdnet/australian-birds.txt`:
+    /// BirdNET's id, scientific and common name.
     static func parseLabels(_ text: String) -> [SoundLabel] {
-        text.split(whereSeparator: \.isNewline).map { line in
-            let parts = line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
-            let common = parts.count > 1 ? parts[1] : ""
-            return SoundLabel(scientificName: parts[0], commonName: common.isEmpty ? parts[0] : common,
-                              isBird: !common.isEmpty, place: parts.count > 2 ? Int(parts[2]) : nil)
+        text.split(whereSeparator: \.isNewline).compactMap { line in
+            let parts = line.split(separator: "\t").map(String.init)
+            return parts.count == 3 ? SoundLabel(scientificName: parts[1], commonName: parts[2]) : nil
         }
     }
 
@@ -108,7 +101,6 @@ enum SoundIDCore {
             byCommon[plain(s.commonName)] = s.ebirdCode
         }
         return labels.map { label in
-            guard label.isBird else { return nil }
             let sci = label.scientificName.lowercased()
             return byCommon[plain(label.commonName)] ?? bySci[sci] ?? renamed[sci].flatMap { bySci[$0] }
         }
@@ -228,9 +220,8 @@ enum SoundIDCore {
 
     /// Notes one window's logits in `heard`, unweighed, so results can be
     /// re-ranked when the location turns up.
-    static func noteWindow(_ heard: inout [Int: [SoundHearing]], _ logits: [Float], at seconds: Double,
-                           allowed: (Int) -> Bool = { _ in true }) {
-        for (i, logit) in logits.enumerated() where logit >= keepLogit && allowed(i) {
+    static func noteWindow(_ heard: inout [Int: [SoundHearing]], _ logits: [Float], at seconds: Double) {
+        for (i, logit) in logits.enumerated() where logit >= keepLogit {
             heard[i, default: []].append(SoundHearing(at: seconds, logit: logit))
         }
     }

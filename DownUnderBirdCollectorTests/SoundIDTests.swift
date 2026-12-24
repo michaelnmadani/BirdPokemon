@@ -5,24 +5,21 @@ import XCTest
 final class SoundIDCoreTests: XCTestCase {
     private lazy var catalog = SpeciesCatalog(bundle: Bundle(for: SpeciesCatalog.self))
 
-    func testParseLabelsFlagsNonBirds() {
-        XCTAssertEqual(SoundIDCore.parseLabels("Dacelo novaeguineae\tLaughing Kookaburra\t3024\nEngine\t\t\n"), [
-            SoundLabel(scientificName: "Dacelo novaeguineae", commonName: "Laughing Kookaburra", isBird: true, place: 3024),
-            SoundLabel(scientificName: "Engine", commonName: "Engine", isBird: false, place: nil),
-        ])
+    func testParseLabels() {
+        XCTAssertEqual(SoundIDCore.parseLabels("BN03311\tDacelo novaeguineae\tLaughing Kookaburra\n"),
+                       [SoundLabel(scientificName: "Dacelo novaeguineae", commonName: "Laughing Kookaburra")])
     }
 
     func testLabelsMapByCommonThenSciName() {
         let labels = SoundIDCore.parseLabels([
-            "Dacelo novaeguineae\tLaughing Kookaburra\t1",
-            "Zanda funerea\tYellow-tailed Black Cockatoo\t2",
-            "Spilopelia chinensis\tEastern Spotted Dove\t3",
-            "Cacatua leadbeateri\tPink Cockatoo\t4",
-            "Poecile atricapillus\tBlack-capped Chickadee\t5",
-            "Engine\t\t",
+            "x\tDacelo novaeguineae\tLaughing Kookaburra",
+            "x\tZanda funerea\tYellow-tailed Black Cockatoo",
+            "x\tSpilopelia chinensis\tEastern Spotted Dove",
+            "x\tCacatua leadbeateri\tPink Cockatoo",
+            "x\tPoecile atricapillus\tBlack-capped Chickadee",
         ].joined(separator: "\n"))
         XCTAssertEqual(SoundIDCore.mapLabels(labels, to: catalog.species(in: .australia)),
-                       ["laukoo1", "ytblco1", "spotd1", "majco1", nil, nil])
+                       ["laukoo1", "ytblco1", "spotd1", "majco1", nil])
     }
 
     func testTwoClassesOfTheSameBirdBecomeOne() {
@@ -117,50 +114,51 @@ final class SoundIDCoreTests: XCTestCase {
     func testRankCombinesWindowsAndPlace() {
         var heard: [Int: [SoundHearing]] = [:]
         let quiet: Float = -10
-        let windows: [([Float], Double)] = [([1, quiet, 9], 0), ([1, 1.2, 9], 1.5), ([1, quiet, 9], 3), ([1, quiet, 9], 30)]
-        for (logits, at) in windows { SoundIDCore.noteWindow(&heard, logits, at: at) { $0 != 2 } }
+        let windows: [([Float], Double)] = [([1, quiet], 0), ([1, 1.2], 1.5), ([1, quiet], 3), ([1, quiet], 30)]
+        for (logits, at) in windows { SoundIDCore.noteWindow(&heard, logits, at: at) }
         let plain = SoundIDCore.rank(heard)
         XCTAssertEqual(plain.map { [$0.index, $0.count] }, [[0, 3], [1, 1]])
         XCTAssertEqual(plain.first?.lastAt, 30)
         XCTAssertEqual(plain.contains { $0.unusual }, false)
 
-        let placed = SoundIDCore.rank(heard, chances: [0.0001, 0.8, 0.8], min: 0.1)
+        let placed = SoundIDCore.rank(heard, chances: [0.0001, 0.8], min: 0.1)
         XCTAssertEqual(placed.map(\.index), [1, 0])
         XCTAssertEqual(placed.map(\.unusual), [false, true])
     }
 }
 
-/// Runs the real BirdNET model with TensorFlow Lite on BirdNET's example
-/// recording. Reference scores come from the Python LiteRT interpreter.
+/// Runs the real BirdNET model with TensorFlow Lite on a kookaburra (6 s), then
+/// a raven. Reference scores come from the Python LiteRT interpreter.
 @MainActor
 final class BirdNETModelTests: XCTestCase {
-    func testIdentifiesTheExampleSoundscape() async throws {
+    func testIdentifiesTwoAustralianBirds() async throws {
         try XCTSkipUnless(SoundIdentifier.isAvailable, "BirdNET model not bundled (run scripts/birdnet/fetch-model.sh)")
-        let recording = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "soundscape", withExtension: "wav"),
-                                      "run scripts/birdnet/fetch-model.sh --example")
+        let recording = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "australian-birds", withExtension: "wav"))
         let catalog = SpeciesCatalog(bundle: Bundle(for: SpeciesCatalog.self))
         let identifier = try SoundIdentifier(species: catalog.species(in: .australia))
-        XCTAssertEqual(identifier.labels.count, 11_725)
-        XCTAssertGreaterThanOrEqual(Set(identifier.codes.compactMap { $0 }).count, 481)
+        XCTAssertEqual(identifier.labels.count, 1130)
+        XCTAssertEqual(Set(identifier.codes.compactMap { $0 }).count, 481)
 
         let (samples, sourceRate) = try SoundIdentifier.decode(url: recording)
-        XCTAssertEqual(samples.count, 120 * 32_000)
-        XCTAssertEqual(sourceRate, 48_000)
+        XCTAssertEqual(samples.count, 12 * 32_000)
+        XCTAssertEqual(sourceRate, 32_000)
         let windows = SoundIDCore.windows(samples)
-        let chickadee = try XCTUnwrap(identifier.labels.firstIndex { $0.commonName == "Black-capped Chickadee" })
-        let finch = try XCTUnwrap(identifier.labels.firstIndex { $0.commonName == "House Finch" })
+        let kookaburra = try XCTUnwrap(identifier.labels.firstIndex { $0.commonName == "Laughing Kookaburra" })
+        let raven = try XCTUnwrap(identifier.labels.firstIndex { $0.commonName == "Australian Raven" })
 
         let first = try await identifier.classify(windows[0].samples)
-        XCTAssertEqual(first.count, 11_725)
-        XCTAssertEqual(SoundIDCore.sigmoid(first[chickadee]), 0.920, accuracy: 0.02)
-        XCTAssertEqual(SoundIDCore.detections(first).first?.index, chickadee)
+        XCTAssertEqual(first.count, 1130)
+        XCTAssertEqual(SoundIDCore.sigmoid(first[kookaburra]), 0.842, accuracy: 0.02)
+        XCTAssertEqual(SoundIDCore.detections(first).map(\.index), [kookaburra])
 
-        let fourth = try await identifier.classify(windows[6].samples) // 9 s in
-        XCTAssertEqual(SoundIDCore.detections(fourth).first?.index, finch)
-        XCTAssertEqual(SoundIDCore.sigmoid(fourth[finch]), 0.834, accuracy: 0.02)
+        let later = try await identifier.classify(windows[5].samples) // 7.5 s in
+        XCTAssertEqual(SoundIDCore.sigmoid(later[raven]), 0.948, accuracy: 0.02)
+        XCTAssertEqual(SoundIDCore.detections(later).map(\.index), [raven])
+
+        let silence = try await identifier.classify([Float](repeating: 0, count: SoundIDCore.window))
+        XCTAssertTrue(SoundIDCore.detections(silence).isEmpty)
 
         // Kookaburras: at home in Sydney, not in Darwin. (Late December.)
-        let kookaburra = try XCTUnwrap(identifier.codes.firstIndex(of: "laukoo1"))
         let sydney = try await identifier.chances(latitude: -33.87, longitude: 151.2, week: 47)
         let darwin = try await identifier.chances(latitude: -12.4, longitude: 130.9, week: 47)
         XCTAssertEqual(try XCTUnwrap(sydney)[kookaburra], 0.949, accuracy: 0.02)

@@ -23,10 +23,10 @@ actor SoundIdentifier {
         }
     }
 
-    static let modelName = "BirdNET_V3.0"
-    static let labelsName = "BirdNET_V3.0_Labels"
+    static let modelName = "BirdNET_V3.0_Australia"
+    static let labelsName = "australian-birds"
     /// How likely each bird is at a latitude, longitude and week of the year.
-    static let placesName = "BirdNET_Geomodel_V4.0"
+    static let placesName = "BirdNET_Geomodel_V4.0_Australia"
     static let maxFileSeconds = 10.0 * 60
 
     static var isAvailable: Bool {
@@ -52,22 +52,17 @@ actor SoundIdentifier {
         let codes = SoundIDCore.mapLabels(labels, to: species)
         self.codes = codes
         self.twins = SoundIDCore.findTwins(codes)
-        self.interpreter = try TFLiteInterpreter(modelPath: modelURL.path, inputShape: [1, Int32(SoundIDCore.window)])
+        self.interpreter = try TFLiteInterpreter(modelPath: modelURL.path, outputCount: labels.count)
         self.places = bundle.url(forResource: Self.placesName, withExtension: "tflite").flatMap {
-            try? TFLiteInterpreter(modelPath: $0.path)
+            try? TFLiteInterpreter(modelPath: $0.path, outputCount: labels.count)
         }
     }
 
     /// Each class's chance (0...1) of being at a place in a week (1...48), or
-    /// nil if the place model isn't in this build. Classes that model doesn't
-    /// know count as likely (1).
+    /// nil if the place model isn't in this build.
     func chances(latitude: Double, longitude: Double, week: Int) throws -> [Float]? {
-        guard let all = try places?.run([Float(latitude), Float(longitude), Float(week)]) else { return nil }
-        var chances = labels.map { label -> Float in
-            guard let place = label.place, all.indices.contains(place) else { return 1 }
-            return all[place]
-        }
-        SoundIDCore.mergeTwins(&chances, twins, empty: 1)
+        guard var chances = try places?.run([Float(latitude), Float(longitude), Float(week)]) else { return nil }
+        SoundIDCore.mergeTwins(&chances, twins, empty: 0)
         return chances
     }
 
@@ -76,7 +71,6 @@ actor SoundIdentifier {
         // On pure digital silence BirdNET guesses at a few birds.
         if SoundIDCore.isSilent(samples) { return [Float](repeating: -.infinity, count: labels.count) }
         var logits = SoundIDCore.toLogits(try interpreter.run(samples))
-        guard logits.count == labels.count else { throw SoundIDError.modelFailed("output size") }
         SoundIDCore.mergeTwins(&logits, twins, empty: -.infinity)
         return logits
     }
@@ -107,14 +101,16 @@ actor SoundIdentifier {
 }
 
 /// Minimal wrapper over the TensorFlow Lite C API for a model with one float
-/// input, whose first output is wanted. Not thread-safe: `SoundIdentifier` serialises use.
+/// input and one float output. Not thread-safe: `SoundIdentifier` serialises use.
 final class TFLiteInterpreter {
     private let model: OpaquePointer
     private let options: OpaquePointer
     private let interpreter: OpaquePointer
+    private let outputCount: Int
 
-    /// `inputShape` is for models that leave the size of their input open.
-    init(modelPath: String, inputShape: [Int32]? = nil, threads: Int32 = 2) throws {
+    /// `outputCount` is the float output length for `run(_:)`; byte models
+    /// using `run(bytes:)` can leave it 0.
+    init(modelPath: String, outputCount: Int = 0, threads: Int32 = 2) throws {
         guard let model = TfLiteModelCreateFromFile(modelPath) else {
             throw SoundIdentifier.SoundIDError.modelFailed("load")
         }
@@ -131,11 +127,7 @@ final class TFLiteInterpreter {
         self.model = model
         self.options = options
         self.interpreter = interpreter
-        if let inputShape {
-            guard TfLiteInterpreterResizeInputTensor(interpreter, 0, inputShape, Int32(inputShape.count)) == kTfLiteOk else {
-                throw SoundIdentifier.SoundIDError.modelFailed("resize")
-            }
-        }
+        self.outputCount = outputCount
         guard TfLiteInterpreterAllocateTensors(interpreter) == kTfLiteOk else {
             throw SoundIdentifier.SoundIDError.modelFailed("allocate")
         }
@@ -158,10 +150,10 @@ final class TFLiteInterpreter {
             throw SoundIdentifier.SoundIDError.modelFailed("invoke")
         }
         guard let outputTensor = TfLiteInterpreterGetOutputTensor(interpreter, 0),
-              TfLiteTensorType(outputTensor) == kTfLiteFloat32 else {
-            throw SoundIdentifier.SoundIDError.modelFailed("output")
+              TfLiteTensorByteSize(outputTensor) == outputCount * MemoryLayout<Float>.stride else {
+            throw SoundIdentifier.SoundIDError.modelFailed("output size")
         }
-        var output = [Float](repeating: 0, count: Int(TfLiteTensorByteSize(outputTensor)) / MemoryLayout<Float>.stride)
+        var output = [Float](repeating: 0, count: outputCount)
         let status = output.withUnsafeMutableBytes { TfLiteTensorCopyToBuffer(outputTensor, $0.baseAddress, $0.count) }
         guard status == kTfLiteOk else { throw SoundIdentifier.SoundIDError.modelFailed("output") }
         return output

@@ -1,3 +1,17 @@
+The BirdNET models in this app
+==============================
+
+BirdNET+ V3.0 (https://doi.org/10.5281/zenodo.24362980) and the BirdNET+
+Geomodel V4.0 (https://github.com/birdnet-team/geomodel), by the BirdNET Team.
+
+Modified for this app: the models and their labels are cut down to birds found
+in Australia, and the copy for browsers has its weights stored as 32-bit
+numbers. The BirdNET Team doesn't endorse this app.
+
+Their licence follows.
+
+---
+
 # Apache License 2.0 — Model Weights
 
 Copyright (c) 2026 The BirdNET Team

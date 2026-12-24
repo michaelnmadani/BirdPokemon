@@ -51,7 +51,7 @@ Field Guide, Sightings) showing the collection exported from the app — see
 
 ```sh
 brew install xcodegen
-scripts/birdnet/fetch-model.sh        # BirdNET sound-ID models (90 MB, not in git)
+scripts/birdnet/fetch-model.sh        # BirdNET sound-ID models (not in git)
 scripts/birdnet/fetch-tflite-ios.sh   # TensorFlow Lite runtime it runs on
 xcodegen generate
 open DownUnderBirdCollector.xcodeproj
@@ -115,13 +115,13 @@ testing on a phone.
   free `XENO_CANTO_API_KEY` secret), else iNaturalist — and stores the link
   and credit in `taxonomy_AU.json`. Calls stream when played; they're not
   bundled.
-- **Sound ID**: BirdNET+ V3.0 (11,725 classes, 3-second windows at 32 kHz).
-  `scripts/birdnet/fetch-model.sh` downloads it (from the BirdNET team's own
-  releases, checked by SHA-256); CI does this automatically. BirdNET labels
+- **Sound ID**: BirdNET+ V3.0 (3-second windows at 32 kHz), cut down to the
+  1,130 birds found in Australia. `scripts/birdnet/fetch-model.sh` makes it from
+  the BirdNET team's own releases, checked by SHA-256; CI does this automatically. BirdNET labels
   are matched to field-guide species by common, then scientific, name — 481
   of the 500 Australian species. How well it does is in
   [`scripts/birdnet/README.md`](scripts/birdnet/README.md). The web app runs it with
-  LiteRT.js (WASM) and downloads the 90 MB of models on first use; iOS runs it with TensorFlow
+  LiteRT.js (WASM) and downloads the 61 MB of models on first use; iOS runs it with TensorFlow
   Lite and bundles it.
 - **Accounts and sync**: signing in keeps sightings in step between devices
   through Supabase, without photos. It's optional on iPhone and needed on the

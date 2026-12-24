@@ -70,7 +70,8 @@ for (const f of ['BirdPhotoClassifier.tflite', 'BirdPhotoClassifier_labels.txt',
 // BirdNET models (Apache-2.0), fetched by scripts/birdnet/fetch-model.sh. Their
 // folder is versioned too (BIRDNET_DIR in js/soundid.js).
 const birdnetDir = readFileSync(join(src, 'js/soundid.js'), 'utf8').match(/BIRDNET_DIR = '([\w.-]+)'/)[1];
-const birdnetFiles = ['BirdNET_V3.0.tflite', 'BirdNET_V3.0_Labels.txt', 'BirdNET_Geomodel_V4.0.tflite', 'LICENSE-BirdNET.txt'];
+const birdnetFiles = ['BirdNET_V3.0_Australia_float32.tflite.gz', 'BirdNET_Geomodel_V4.0_Australia.tflite',
+  'australian-birds.txt', 'LICENSE-BirdNET.txt'];
 const hasBirdnet = birdnetFiles.every((f) => existsSync(join(birdnet, f)));
 if (hasBirdnet) {
   mkdirSync(join(dist, 'models', birdnetDir), { recursive: true });

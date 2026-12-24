@@ -175,8 +175,7 @@ final class ListenViewModel: ObservableObject {
         do {
             let logits = try await identifier.classify(samples)
             // Keep every bird; the filters apply when showing results.
-            let labels = identifier.labels
-            SoundIDCore.noteWindow(&heard, logits, at: seconds) { labels[$0].isBird }
+            SoundIDCore.noteWindow(&heard, logits, at: seconds)
             secondsDone = max(secondsDone, seconds + Double(SoundIDCore.window) / SoundIDCore.sampleRate)
             rerank()
         } catch {

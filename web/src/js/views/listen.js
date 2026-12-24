@@ -54,15 +54,15 @@ async function ensureEngine(app, state, rerender) {
   }
 }
 
-/** Which classes to show: birds, optionally only field-guide species. */
+/** Which birds to show: all of them, or only field-guide species. */
 function allowed(state) {
-  return (i) => engine.labels[i].isBird && (!state.fieldGuideOnly || engine.codes[i] !== null);
+  return (i) => !state.fieldGuideOnly || engine.codes[i] !== null;
 }
 
 async function processWindow(state, samples, atSeconds) {
   const logits = await engine.classify(samples);
   // Keep every bird; the filters apply when showing results.
-  noteWindow(state.heard, logits, atSeconds, (i) => engine.labels[i].isBird);
+  noteWindow(state.heard, logits, atSeconds);
   state.windowsDone += 1;
   state.secondsDone = Math.max(state.secondsDone, atSeconds + WINDOW / SAMPLE_RATE);
 }
