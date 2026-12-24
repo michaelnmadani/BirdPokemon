@@ -22,14 +22,14 @@ async function cache() {
   return 'caches' in window ? caches.open(CACHE_NAME) : null;
 }
 
-/** Is the model part of this build? (false when the build skipped it) */
+/** Is the model part of this build? false when the build skipped it, null when there's no connection to find out. */
 export async function isAvailable() {
   if (await isDownloaded()) return true;
   try {
     const resp = await fetch(MODEL_URL, { method: 'HEAD' });
     return resp.ok;
   } catch {
-    return false;
+    return null;
   }
 }
 

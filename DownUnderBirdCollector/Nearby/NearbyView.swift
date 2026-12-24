@@ -210,7 +210,7 @@ struct NearbyView: View {
                                                 longitudinalMeters: NearbySummary.radiusKm * 2400))
             await loadReports()
         } catch {
-            locationError = error.localizedDescription
+            if !Task.isCancelled { locationError = error.localizedDescription }
         }
     }
 
@@ -250,8 +250,11 @@ struct NearbyView: View {
                 break
             }
         }
+        // Leaving the screen cancels the requests. That says nothing about the connection: load again next time.
+        if Task.isCancelled { return others = .idle }
         reports = found
-        lastLoad = Date()
+        // Without fresh reports, coming back to this screen tries again.
+        lastLoad = sources.isEmpty || cached ? nil : Date()
         let problem = problems.isEmpty ? nil : problems.joined(separator: " ")
         others = sources.isEmpty ? .failed(problem ?? "") : .loaded(sources: sources, fetchedAt: fetchedAt, cached: cached, problem: problem)
     }

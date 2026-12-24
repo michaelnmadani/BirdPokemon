@@ -178,6 +178,19 @@ struct SightingConfirmView: View {
         }
     }
 
+    /// Saved before the phone knew where it was: the place is added when it does.
+    private func addPlace(to id: String) {
+        Task { [store = store, location = location] in
+            guard let fix = try? await location.currentLocation(),
+                  let saved = store.sightings.first(where: { $0.id == id }), saved.coordinate == nil else { return }
+            try? store.update(id, SightingEdit(
+                capturedAt: saved.capturedAt,
+                location: .moved(fix.coordinate, accuracy: fix.horizontalAccuracy, source: .device),
+                notes: saved.notes ?? ""
+            ))
+        }
+    }
+
     private func save() async {
         isSaving = true
         defer { isSaving = false }
@@ -197,9 +210,13 @@ struct SightingConfirmView: View {
             draft.locationSource = source
         }
 
+        var isLocating = false
+        if case .locating = locationState { isLocating = true }
+
         let isNew = !store.isCaptured(species)
         do {
             let sighting = try await store.add(draft)
+            if isLocating { addPlace(to: sighting.id) }
             onSaved(sighting, isNew)
         } catch {
             errorMessage = error.localizedDescription

@@ -203,11 +203,11 @@ async function boot() {
     const app = new App(catalog, store);
     window.addEventListener('hashchange', () => app.go());
     store.addEventListener('change', () => {
-      // The capture flow manages its own updates; everything else re-renders.
-      if (app.route().name !== 'capture') {
-        app.keepScroll = true;
-        app.render();
-      }
+      // Redrawing would throw away what is being typed (or stop the microphone), so these screens look after themselves.
+      const { name, params } = app.route();
+      if (['capture', 'listen', 'people'].includes(name) || (name === 'sighting' && params[1] === 'edit')) return;
+      app.keepScroll = true;
+      app.render();
     });
     // Left by sw.js when it reloads a copy from before js/update.js.
     if (new URLSearchParams(location.search).has('updated')) history.replaceState(history.state, '', location.pathname + location.hash);

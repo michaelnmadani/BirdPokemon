@@ -9,6 +9,11 @@ let engine = null;        // loaded once per page session
 let engineLoading = null;
 let listener = null;
 
+// Draws whichever visit to this screen is showing: a download or a recording
+// being analysed carries on while the person looks at something else.
+let draw = null;
+const rerender = () => draw?.();
+
 function freshState() {
   return {
     mode: 'idle',           // 'idle' | 'loading' | 'listening' | 'analysing'
@@ -35,7 +40,7 @@ let meterTimer = null;
 const meter = { bar: null, label: null, orb: null };
 let lastLevel = 0;
 
-async function ensureEngine(app, state, rerender) {
+async function ensureEngine(app, state) {
   if (engine) return engine;
   state.mode = 'loading';
   state.progress = 0;
@@ -50,6 +55,7 @@ async function ensureEngine(app, state, rerender) {
     return engine;
   } catch (err) {
     engineLoading = null;
+    if (!navigator.onLine) throw new Error('sound ID has to be downloaded first, and you’re offline.');
     throw err;
   }
 }
@@ -85,7 +91,7 @@ async function findPlace(app) {
 }
 
 /** Works out each bird's chance of being here now; the results re-rank when it's known. */
-async function weighByPlace(app, state, rerender) {
+async function weighByPlace(app, state) {
   const place = await findPlace(app);
   try {
     state.chances = place && await engine.chances(place, week48(new Date()));
@@ -102,7 +108,7 @@ const ranked = (state) => rank(state.heard, state.byPlace ? state.chances : null
 export function listenView(app) {
   const state = app.viewState('listen', freshState);
   const root = h('section.view.listen');
-  const rerender = () => root.replaceChildren(...render(app, state, rerender).flat(3).filter(Boolean));
+  draw = () => root.replaceChildren(...render(app, state).flat(3).filter(Boolean));
 
   if (state.available === null) {
     Promise.all([isAvailable(), isDownloaded()]).then(([available, downloaded]) => {
@@ -124,7 +130,7 @@ function stopListening(state) {
 }
 
 /** Updates the level meter, and flags silence after a few quiet seconds. */
-function watchMicrophone(state, rerender) {
+function watchMicrophone(state) {
   clearInterval(meterTimer);
   meterTimer = setInterval(() => {
     if (!listener) return;
@@ -141,14 +147,24 @@ function watchMicrophone(state, rerender) {
   }, 150);
 }
 
-async function startListening(app, state, rerender) {
+async function startListening(app, state) {
   // Before anything else, while this still counts as the tap: phones only let
   // an audio engine start inside one.
   stopListening(state);
-  listener = new Listener();
-  listener.prepare();
+  const mine = new Listener();
+  listener = mine;
+  mine.prepare();
+  // Leaving the screen stops the listener, also one that is still getting ready.
+  const left = () => {
+    if (listener === mine) return false;
+    mine.stop();
+    state.mode = 'idle';
+    rerender();
+    return true;
+  };
   try {
-    await ensureEngine(app, state, rerender);
+    await ensureEngine(app, state);
+    if (left()) return;
     state.heard = new Map();
     state.windowsDone = 0;
     state.secondsDone = 0;
@@ -156,14 +172,16 @@ async function startListening(app, state, rerender) {
     state.note = '';
     state.source = 'mic';
     state.silent = false;
-    await listener.start(async (samples, at) => {
+    await mine.start(async (samples, at) => {
       await processWindow(state, samples, at);
       rerender();
     });
+    if (left()) return;
     state.mode = 'listening';
-    weighByPlace(app, state, rerender); // doesn't hold up listening
-    watchMicrophone(state, rerender);
+    weighByPlace(app, state); // doesn't hold up listening
+    watchMicrophone(state);
   } catch (err) {
+    if (left()) return;
     stopListening(state);
     state.mode = 'idle';
     state.error = err.name === 'NotAllowedError'
@@ -173,15 +191,15 @@ async function startListening(app, state, rerender) {
   rerender();
 }
 
-async function analyseFile(app, state, rerender, file) {
+async function analyseFile(app, state, file) {
   try {
-    await ensureEngine(app, state, rerender);
+    await ensureEngine(app, state);
     Object.assign(state, { mode: 'analysing', heard: new Map(), windowsDone: 0, secondsDone: 0, error: '', note: '', source: file.name, progress: 0 });
     rerender();
     const { samples, sourceRate } = await decodeFile(file);
     state.note = lowQualityNote(sourceRate);
     state.fileSeconds = samples.length / SAMPLE_RATE;
-    weighByPlace(app, state, rerender);
+    weighByPlace(app, state);
     const chunks = windows(samples);
     for (const [i, chunk] of chunks.entries()) {
       await processWindow(state, chunk.samples, chunk.start / SAMPLE_RATE);
@@ -208,8 +226,8 @@ export function lowQualityNote(sourceRate) {
 
 let restart = () => {};
 
-function render(app, state, rerender) {
-  restart = () => startListening(app, state, rerender);
+function render(app, state) {
+  restart = () => startListening(app, state);
   const header = h('header.top', backButton(app, 'capture', 'Capture'), h('h1', 'Identify by sound'));
   const credit = h('p.muted.small', 'Powered by ', h('a', { href: 'https://birdnet.cornell.edu', target: '_blank', rel: 'noopener' }, 'BirdNET+ 3.0'),
     ' (the BirdNET Team, Cornell Lab of Ornithology & Chemnitz University of Technology). Runs on your device — audio is never uploaded.');
@@ -226,7 +244,7 @@ function render(app, state, rerender) {
   fileInput.addEventListener('change', (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (file) analyseFile(app, state, rerender, file);
+    if (file) analyseFile(app, state, file);
   });
 
   const toggle = h('input', { type: 'checkbox', checked: state.fieldGuideOnly });
@@ -249,7 +267,7 @@ function render(app, state, rerender) {
 
   const listenButton = state.mode === 'listening'
     ? h('button.btn.danger.wide', { type: 'button', onclick: () => { stopListening(state); rerender(); } }, '■ Stop listening')
-    : h('button.btn.primary.wide', { type: 'button', disabled: busy, onclick: () => startListening(app, state, rerender) }, icon('mic'), 'Start listening');
+    : h('button.btn.primary.wide', { type: 'button', disabled: busy, onclick: () => startListening(app, state) }, icon('mic'), 'Start listening');
 
   return [
     header,

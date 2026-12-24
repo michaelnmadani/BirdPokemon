@@ -2,7 +2,7 @@ import { REGIONS } from '../model.js';
 import { getApiKey, setApiKey } from '../ebird.js';
 import { MODEL_MB, isAvailable, isDownloaded, removeDownload } from '../soundid.js';
 import { ACCOUNTS_ON, account } from '../account.js';
-import { lastBackupAt, saveBackup, unsaved } from '../backup.js';
+import { lastBackupAt, saveBackup, saveFile, unsaved } from '../backup.js';
 import { sync } from '../sync.js';
 import { installHelp, isInstalled } from '../install.js';
 import { backButton, confirmDialog, formatDate, h, toast } from '../ui.js';
@@ -12,7 +12,8 @@ const PHOTO_CACHE = 'species-photos';
 export function settingsView(app) {
   const species = app.catalog.species(app.region);
   const photoURLs = [...new Set(app.catalog.regions.flatMap((r) => app.catalog.species(r))
-    .flatMap((s) => [s.thumbnailURL, app.catalog.art.get(s.ebirdCode)?.url]).filter(Boolean))];
+    .flatMap((s) => [s.thumbnailURL, app.catalog.art.get(s.ebirdCode)?.url]).filter(Boolean)
+    .map((url) => new URL(url, document.baseURI).href))]; // in full, as the cache lists them
 
   const regionPicker = app.catalog.regions.length > 1
     ? (() => {
@@ -71,9 +72,12 @@ export function settingsView(app) {
     updateStatus();
   });
 
+  const deleteWarning = ACCOUNTS_ON
+    ? 'This removes every sighting and its photo from this device, from your account and from every other device you’re signed in on.'
+    : 'This removes every sighting and photo saved in this browser.';
   const deleteAll = async () => {
     if (!app.store.sightings.length) return toast('There are no sightings to delete.');
-    const ok = await confirmDialog({ title: 'Delete all sightings?', message: 'This removes every sighting and photo saved in this browser and can’t be undone.', confirm: 'Delete everything' });
+    const ok = await confirmDialog({ title: 'Delete all sightings?', message: `${deleteWarning} It can’t be undone. Save a backup first if you may want them again.`, confirm: 'Delete everything' });
     if (!ok) return;
     await app.store.deleteAll();
     toast('All sightings deleted.');
@@ -133,7 +137,7 @@ export function settingsView(app) {
       showcaseCard(app),
       h('h3', 'Start again'),
       h('div.card-list',
-        h('p.muted.small', 'Removes every sighting and photo saved in this browser. This can’t be undone.'),
+        h('p.muted.small', `${deleteWarning} It can’t be undone.`),
         h('button.btn.danger.wide', { type: 'button', onclick: deleteAll }, 'Delete all sightings')),
     ),
 
@@ -314,18 +318,7 @@ function showcaseCard(app) {
     button.disabled = true;
     try {
       const data = await app.store.exportShowcase();
-      const file = new File([JSON.stringify(data)], 'showcase.json', { type: 'application/json' });
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: 'Bird collection showcase' });
-      } else {
-        const url = URL.createObjectURL(file);
-        const link = h('a', { href: url, download: file.name });
-        document.body.append(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 10_000);
-        toast('Saved showcase.json to your downloads.');
-      }
+      await saveFile(new File([JSON.stringify(data)], 'showcase.json', { type: 'application/json' }), 'Bird collection showcase');
     } catch (err) {
       if (err.name !== 'AbortError') toast(`Couldn’t export: ${err.message}`);
     }
@@ -341,7 +334,7 @@ function soundCard(app) {
   const remove = h('button.btn.small', { type: 'button', hidden: true }, 'Remove download');
   const refresh = async () => {
     const [available, downloaded] = await Promise.all([isAvailable(), isDownloaded()]);
-    status.textContent = !available ? 'Not included in this build'
+    status.textContent = available === false ? 'Not included in this build'
       : downloaded ? '✓ Downloaded — works offline' : `Downloads on first use (${MODEL_MB} MB)`;
     remove.hidden = !downloaded;
   };

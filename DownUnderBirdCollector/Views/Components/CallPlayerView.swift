@@ -65,14 +65,15 @@ struct CallPlayerView: View {
         Task {
             try? await Task.sleep(nanoseconds: 4_000_000_000)
             if isPlaying, player?.currentItem?.status == .failed {
+                stop() // a player that failed never recovers: the next tap makes a new one
                 status = "Couldn't play this recording. Playing calls needs an internet connection."
-                isPlaying = false
             }
         }
     }
 
     private func stop() {
         player?.pause()
+        player = nil
         isPlaying = false
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
         endObserver = nil

@@ -105,10 +105,15 @@ final class ListenViewModel: ObservableObject {
             self.listener = listener
             sound.reset()
             listener.onLevel = { [weak self] level, silent in self?.sound.update(level, silent: silent) }
+            listener.onStop = { [weak self] in
+                self?.stopListening()
+                self?.errorMessage = "Listening stopped, because something else needed the microphone."
+            }
             try await listener.start { [weak self] samples, at in
                 await self?.process(samples, at: at, with: identifier)
             }
             mode = .listening
+            UIApplication.shared.isIdleTimerDisabled = true // a locked iPhone stops the microphone
         } catch {
             stopListening()
             mode = .idle
@@ -120,6 +125,7 @@ final class ListenViewModel: ObservableObject {
         listener?.stop()
         listener = nil
         sound.reset()
+        UIApplication.shared.isIdleTimerDisabled = false
         if mode == .listening { mode = .idle }
     }
 
@@ -213,6 +219,7 @@ struct ListenView: View {
     @EnvironmentObject private var location: LocationService
     @StateObject private var model = ListenViewModel()
     @State private var showImporter = false
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ScrollView {
@@ -264,6 +271,8 @@ struct ListenView: View {
             }
         }
         .onDisappear { model.stopListening() }
+        // iOS stops the microphone in the background, so don't go on saying "Listening".
+        .onChange(of: scenePhase) { _, phase in if phase == .background { model.stopListening() } }
     }
 
     private func listen() async {

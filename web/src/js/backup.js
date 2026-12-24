@@ -2,6 +2,7 @@
 // whose sightings exist only in this browser.
 import { ACCOUNTS_ON } from './account.js';
 import { SNOOZE_DAYS, reminderDue, unsavedCount } from './backup-core.js';
+import { isoDate } from './inat-core.js';
 import { h, toast } from './ui.js';
 
 const LAST = 'backup.lastAt';
@@ -31,6 +32,26 @@ export const unsaved = (store) => unsavedCount(atRisk(store), read(LAST));
 export const backupDue = (store) => reminderDue({ sightings: atRisk(store), lastBackupAt: read(LAST), snoozedUntil: read(SNOOZE) });
 export const snoozeReminder = () => write(SNOOZE, new Date(Date.now() + SNOOZE_DAYS * 86400000).toISOString());
 
+/** Hands a file to the phone's share sheet, or downloads it. Throws an AbortError when the person changes their mind. */
+export async function saveFile(file, title) {
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title });
+      return;
+    } catch (err) {
+      if (err.name === 'AbortError') throw err;
+      // Chrome on Android says it can share a .json file and then refuses to: download it.
+    }
+  }
+  const url = URL.createObjectURL(file);
+  const link = h('a', { href: url, download: file.name });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  toast(`Saved ${file.name} to your downloads.`);
+}
+
 /** Shares or downloads one file with every sighting. -> true when it was saved. */
 export async function saveBackup(app) {
   if (!app.store.sightings.length) {
@@ -39,19 +60,8 @@ export async function saveBackup(app) {
   }
   try {
     const data = await app.store.exportBackup();
-    const name = `bird-collection-backup-${data.exportedAt.slice(0, 10)}.json`;
-    const file = new File([JSON.stringify(data)], name, { type: 'application/json' });
-    if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: 'Bird collection backup' });
-    } else {
-      const url = URL.createObjectURL(file);
-      const link = h('a', { href: url, download: name });
-      document.body.append(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      toast(`Saved ${name} to your downloads.`);
-    }
+    const name = `bird-collection-backup-${isoDate(new Date())}.json`;
+    await saveFile(new File([JSON.stringify(data)], name, { type: 'application/json' }), 'Bird collection backup');
     write(LAST, data.exportedAt);
     return true;
   } catch (err) {
