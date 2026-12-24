@@ -56,7 +56,18 @@ are counted.
 Read these with care:
 
 - **BirdNET 3.0 was partly trained on iNaturalist recordings**, probably
-  including some of these, so its real gain is likely smaller.
+  including some of these. So the comparison was repeated on 568 iNaturalist
+  recordings of 198 species, all made and uploaded in Australia after 3.0 came
+  out on 12 January 2026. The gain held for hearing the bird, but not much of
+  it for ranking it first:
+
+  | | BirdNET 2.4 | BirdNET 3.0 |
+  |---|---|---|
+  | Labelled bird listed as heard | 62.2% | 81.0% |
+  | Labelled bird ranked first | 63.9% | 65.2% |
+  | Other birds listed, per recording | 0.44 | 1.49 |
+  | Birds not found there in that season, per 100 recordings | 2.5 | 1.6 |
+
 - **The other birds seem to be mostly real ones in the background**, which
   nobody labelled. With place left out of the scores, only 1% to 8% of the ones
   3.0 lists aren't found at that place, against 7% to 23% for 2.4. Random
