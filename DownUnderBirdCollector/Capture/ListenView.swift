@@ -65,6 +65,8 @@ final class ListenViewModel: ObservableObject {
     private static var sharedIdentifier: SoundIdentifier?
     private(set) var identifier: SoundIdentifier?
     private var listener: AudioListener?
+    /// False once the person has left or stopped, also while it is still getting ready.
+    private var isWanted = false
     let sound = SoundLevel()
     /// What each window heard, unweighed (see `SoundIDCore.rank`).
     private var heard: [Int: [SoundHearing]] = [:]
@@ -97,8 +99,10 @@ final class ListenViewModel: ObservableObject {
     }
 
     func startListening(species: [Species], findPlace: @escaping () async -> (CLLocationCoordinate2D, Place)?) async {
+        isWanted = true
         do {
             let identifier = try await load(species: species)
+            guard isWanted else { return mode = .idle }
             begin(source: nil)
             Task { await weighByPlace(findPlace, with: identifier) } // doesn't hold up listening
             let listener = AudioListener()
@@ -112,6 +116,10 @@ final class ListenViewModel: ObservableObject {
             try await listener.start { [weak self] samples, at in
                 await self?.process(samples, at: at, with: identifier)
             }
+            guard isWanted else {
+                listener.stop()
+                return mode = .idle
+            }
             mode = .listening
             UIApplication.shared.isIdleTimerDisabled = true // a locked iPhone stops the microphone
         } catch {
@@ -122,6 +130,7 @@ final class ListenViewModel: ObservableObject {
     }
 
     func stopListening() {
+        isWanted = false
         listener?.stop()
         listener = nil
         sound.reset()
