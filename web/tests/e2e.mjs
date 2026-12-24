@@ -495,6 +495,49 @@ try {
     await page.getByText(new RegExp(`2 of ${TOTAL} collected`)).waitFor();
   });
 
+  await step('A location that arrives late goes to the sighting it was for, and no other', async () => {
+    const fix = (lat, lon) => page.evaluate(([latitude, longitude]) => window.fixes.shift()({ coords: { latitude, longitude, accuracy: 9 } }), [lat, lon]);
+    await page.evaluate(() => {
+      window.fixes = [];
+      navigator.geolocation.getCurrentPosition = (ok) => window.fixes.push(ok);
+    });
+    const before = await page.evaluate(() => window.dubc.store.sightings.map((s) => s.id));
+    const added = () => page.evaluate((ids) => window.dubc.store.sightings.filter((s) => !ids.includes(s.id))
+      .map((s) => [s.latitude, s.longitude, s.locationSource]), before);
+
+    // Given up for a photo that knows where it was taken: the phone's own place must not replace that.
+    await go('Capture');
+    await page.getByRole('button', { name: 'Log without a photo' }).click();
+    await page.getByRole('button', { name: 'Discard' }).click();
+    await page.locator('#library-input').setInputFiles(fixture('bird-with-gps.jpg'));
+    await page.getByRole('searchbox').fill('emu');
+    await page.locator('.species-row', { hasText: 'Emu' }).first().click();
+    await fix(-12.46, 130.85);
+    await page.getByText('-27.46980, 153.02510').waitFor();
+    await page.getByRole('button', { name: 'Save sighting' }).click();
+    await page.getByRole('button', { name: 'Nice!' }).click();
+    assert.deepEqual(await added(), [[-27.4698, 153.0251, 'photo']]);
+
+    // Saved before the phone knows where it is: the place is added when it does.
+    await go('Capture');
+    await page.getByRole('button', { name: 'Log without a photo' }).click();
+    await page.getByRole('searchbox').fill('emu');
+    await page.locator('.species-row', { hasText: 'Emu' }).first().click();
+    await page.getByText('Getting your location…').waitFor();
+    await page.getByRole('button', { name: 'Save sighting' }).click();
+    await page.getByRole('button', { name: 'Nice!' }).click();
+    const second = async () => (await added()).filter((s) => s[2] !== 'photo');
+    assert.deepEqual(await second(), [[null, null, null]]);
+    await fix(-12.46, 130.85);
+    await page.waitForFunction(() => window.dubc.store.sightings.some((s) => s.latitude === -12.46));
+    assert.deepEqual(await second(), [[-12.46, 130.85, 'device']]);
+    await page.evaluate(async (ids) => {
+      delete navigator.geolocation.getCurrentPosition;
+      const { store } = window.dubc;
+      await store.delete(store.sightings.map((s) => s.id).filter((id) => !ids.includes(id)));
+    }, before);
+  });
+
   // iNaturalist taxon ids for the birds in the canned responses below.
   const inatTaxa = JSON.parse(readFileSync(resolve(root, '../DownUnderBirdCollector/Resources/Seeds/inat_AU.json'), 'utf8'));
   const taxonOf = (code) => Number(Object.keys(inatTaxa).find((id) => inatTaxa[id] === code));
@@ -556,10 +599,11 @@ try {
       route.fulfill({
         contentType: 'application/json',
         headers: { 'access-control-allow-origin': '*' },
+        // eBird's own codes, which aren't the field guide's.
         body: JSON.stringify([
-          { speciesCode: 'auwhib1', comName: 'Australian White Ibis', sciName: 'Threskiornis molucca', locName: 'The Domain', obsDt: '2026-10-19 16:40', howMany: 3, lat: -33.866, lng: 151.216 },
+          { speciesCode: 'ausibi1', comName: 'Australian White Ibis', sciName: 'Threskiornis molucca', locName: 'The Domain', obsDt: '2026-10-19 16:40', howMany: 3, lat: -33.866, lng: 151.216 },
           // Newer than the iNaturalist report of the same bird, so this one is shown.
-          { speciesCode: 'rainbowlor1', comName: 'Rainbow Lorikeet', sciName: 'Trichoglossus moluccanus', locName: 'Botanic Garden', obsDt: '2026-10-20 08:15', lat: -33.864, lng: 151.217 },
+          { speciesCode: 'railor5', comName: 'Rainbow Lorikeet', sciName: 'Trichoglossus moluccanus', locName: 'Botanic Garden', obsDt: '2026-10-20 08:15', lat: -33.864, lng: 151.217 },
           { speciesCode: 'noimin1', comName: 'Noisy Miner', sciName: 'Manorina melanocephala', locName: 'Far away', obsDt: '2026-10-19 09:00', lat: -27.47, lng: 153.02 },
         ]),
       });
@@ -671,6 +715,41 @@ try {
       await page.locator('.species-row', { hasText: 'Laughing Kookaburra' }).first().click();
       await page.getByText('Identified by sound with BirdNET (87%).').waitFor();
     });
+
+    await step('Sound ID copes with no signal, and with leaving while it downloads', async () => {
+      const context4 = await browser.newContext({ ...device, serviceWorkers: 'block', permissions: ['geolocation', 'microphone'] });
+      try {
+        await supabase.attach(context4);
+        const app = await context4.newPage();
+        app.setDefaultTimeout(20000);
+        await app.goto(base);
+        await signIn(app, OWNER);
+        await app.locator('dialog.welcome').getByRole('button', { name: 'Start collecting' }).click();
+        const start = app.getByRole('button', { name: /Start listening/ });
+        await context4.setOffline(true);
+        await app.goto(`${base}#/listen`);
+        await start.click();
+        await app.getByText('sound ID has to be downloaded first').waitFor();
+        assert.equal(await app.getByText('isn’t included').count(), 0);
+        await context4.setOffline(false);
+        let release;
+        const held = new Promise((ok) => { release = ok; });
+        await context4.route('**/*_float32.tflite.gz', async (route) => { await held; await route.continue(); });
+        await start.click();
+        await app.getByText(/Loading BirdNET/).waitFor();
+        await app.goto(`${base}#/sightings`);
+        await app.locator('h1', { hasText: 'Sightings' }).waitFor();
+        await app.goto(`${base}#/listen`);
+        await app.getByText(/Loading BirdNET/).waitFor();
+        release();
+        await app.getByText(/Loading BirdNET/).waitFor({ state: 'detached', timeout: 60_000 });
+        await start.click();
+        await app.getByRole('button', { name: /Stop listening/ }).waitFor({ timeout: 30_000 });
+        assert.equal(await app.getByText('Couldn’t start listening').count(), 0);
+      } finally {
+        await context4.close();
+      }
+    });
   } else {
     console.log('- skipped sound ID (run scripts/birdnet/fetch-model.sh, then build)');
   }
@@ -680,6 +759,16 @@ try {
     await page.getByRole('link', { name: 'Settings' }).click();
     await page.getByText('Ready to use offline').waitFor();
     if (hasBirdnet) await page.getByText('Downloaded — works offline').waitFor();
+
+    // Every picture is kept, the paintings too (their addresses are relative ones).
+    await context.route(/^https:\/\/[^/]*inaturalist[^/]*\/.*\.(jpe?g|png)/i, (route) => route.fulfill({
+      path: fixture('art/emu1.jpg'), contentType: 'image/jpeg', headers: { 'access-control-allow-origin': '*' },
+    }));
+    await page.getByRole('button', { name: /Download species photos/ }).click();
+    await page.getByText('All species photos saved for offline use.').waitFor();
+    await page.getByText(new RegExp(`${PHOTOS + 2} of ${PHOTOS + 2} species photos saved`)).waitFor();
+    assert.deepEqual(await page.evaluate(async () => (await (await caches.open('species-photos')).keys())
+      .map((r) => new URL(r.url).pathname).filter((p) => p.includes('/art/')).sort()), ['/art/AU/emu1.jpg', '/art/AU/laukoo1.jpg']);
   });
 
   await step('Sightings sync to the account, without their photos', async () => {
@@ -729,6 +818,15 @@ try {
       return { edited: Boolean(edited), keepsItsPhoto: Boolean(edited) && edited.hasPhoto !== false && Boolean(await store.photoURL(edited.id, 'full')), gotTheNewOne: Boolean(store.get(id)) };
     }, added);
     assert.deepEqual(first, { edited: true, keepsItsPhoto: true, gotTheNewOne: true });
+    // A change that arrives while something is being edited leaves the typing alone.
+    await page.goto(`${base}#/sighting/${added}/edit`);
+    await page.getByLabel('Notes').fill('Half a sentence');
+    await page2.evaluate(async (id) => window.dubc.store.update(id, { notes: 'Changed on the tablet' }), added);
+    await syncNow(page2);
+    await syncNow(page);
+    assert.equal(await page.evaluate((id) => window.dubc.store.get(id).notes, added), 'Changed on the tablet');
+    assert.equal(await page.getByLabel('Notes').inputValue(), 'Half a sentence');
+    await goGrid();
     // Delete it on the first device: it goes from the second too.
     await page.evaluate((id) => window.dubc.store.delete([id]), added);
     await syncNow(page);
@@ -816,6 +914,49 @@ try {
     await page.getByRole('heading', { name: 'Can sign in (1)' }).waitFor();
   });
 
+  await step('A big upload reaches other devices in full, and an old tab doesn\'t sign anyone out', async () => {
+    const MANY = { email: 'many@example.test', password: 'many-pass-1234' };
+    const { id: many } = supabase.addUser(MANY.email, MANY.password);
+    const row = (n, at) => ({
+      id: `00000000-0000-4000-a000-${String(n).padStart(12, '0')}`, user_id: many, species_code: 'galah', species_common_name: 'Galah', species_sci_name: 'Eolophus roseicapilla',
+      captured_at: '2026-11-01T00:00:00.000Z', created_at: '2026-11-01T00:00:00.000Z', client_updated_at: at, updated_at: at, has_photo: false, deleted_at: null,
+    });
+    // As many as the server can take in a few seconds: more than one page within the overlap that a sync re-reads.
+    const start = Date.parse('2026-11-02T00:00:00Z');
+    for (let n = 0; n < 1100; n++) supabase.sightings.set(row(n).id, row(n, new Date(start + n).toISOString()));
+    const context5 = await browser.newContext(device);
+    try {
+      await supabase.attach(context5);
+      const app = await context5.newPage();
+      app.setDefaultTimeout(20000);
+      await app.goto(base);
+      await signIn(app, MANY);
+      await app.waitForFunction(() => window.dubc?.store?.sightings.length === 1100);
+      const late = row(5000, '2026-11-03T00:00:00.000Z');
+      supabase.sightings.set(late.id, late);
+      assert.deepEqual(await syncNow(app), { state: 'idle', waiting: 0 });
+      assert.equal(await app.evaluate((id) => Boolean(window.dubc.store.get(id)), late.id), true, 'and later changes still arrive');
+
+      // Another tab renews the sign-in, twice; the token this one holds no longer works.
+      const tab2 = await context5.newPage();
+      await tab2.goto(base);
+      await tab2.waitForFunction(() => window.dubc?.store?.sightings.length === 1101);
+      await syncNow(tab2);
+      const renew = (onPage) => onPage.evaluate(async () => {
+        const { account } = await import('./js/account.js');
+        account.session.expires_at = 0;
+        await account.token();
+        return account.signedIn;
+      });
+      assert.deepEqual([await renew(tab2), await renew(tab2), await renew(app), await renew(tab2)], [true, true, true, true]);
+      assert.deepEqual(await syncNow(app), { state: 'idle', waiting: 0 });
+    } finally {
+      await context5.close();
+      for (const [id, r] of supabase.sightings) if (r.user_id === many) supabase.sightings.delete(id);
+      supabase.users.delete(MANY.email);
+    }
+  });
+
   await step('A reminder to back up photos appears once five are only on this phone', async () => {
     await goGrid();
     assert.equal(await page.getByText('Back up your photos').count(), 0, 'not for a handful');
@@ -885,15 +1026,132 @@ try {
       const rejected = await store.importBackup({ sightings: [] }).then(() => false, () => true);
       return { again, emptied, restored, photo: Boolean(photo), rejected, withPlace: backup.sightings.some((s) => s.latitude != null) };
     });
-    assert.deepEqual(result.again, { added: 0, skipped: before });
+    assert.deepEqual(result.again, { added: 0, photos: 0, skipped: before });
     assert.equal(result.emptied, 0);
-    assert.deepEqual(result.restored, { added: before, skipped: 0 });
+    assert.deepEqual(result.restored, { added: before, photos: 0, skipped: 0 });
     assert.ok(result.photo, 'photos come back');
     assert.ok(result.withPlace, 'locations are in the backup');
     assert.ok(result.rejected, 'other files are refused');
+
+    // They stay, here and on the account, also when it had already heard of the deletion.
+    const live = () => supabase.rowsOf(OWNER.email).filter((r) => !r.deleted_at).length;
+    const count = () => page.evaluate(() => window.dubc.store.sightings.length);
+    for (let i = 0; i < 3; i++) await syncNow(page);
+    assert.deepEqual([await count(), live()], [before, before]);
+    const backup = await page.evaluate(async () => {
+      const data = JSON.stringify(await window.dubc.store.exportBackup());
+      await window.dubc.store.deleteAll();
+      return data;
+    });
+    await syncNow(page);
+    assert.deepEqual([await count(), live()], [0, 0]);
+    await page.evaluate((data) => window.dubc.store.importBackup(JSON.parse(data)), backup);
+    for (let i = 0; i < 3; i++) assert.deepEqual(await syncNow(page), { state: 'idle', waiting: 0 });
+    assert.deepEqual([await count(), live()], [before, before]);
     await page.goto(`${base}#/settings`);
     await page.getByRole('button', { name: 'Save a backup' }).waitFor();
     await page.getByText('Restore from a backup').waitFor();
+
+    // Chrome on Android offers to share the file and then refuses: it is downloaded instead.
+    await page.evaluate(() => {
+      navigator.canShare = () => true;
+      navigator.share = () => Promise.reject(new DOMException('Permission denied', 'NotAllowedError'));
+    });
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save a backup' }).click()]);
+    assert.match(download.suggestedFilename(), /^bird-collection-backup-\d{4}-\d\d-\d\d\.json$/);
+    assert.equal(JSON.parse(readFileSync(await download.path(), 'utf8')).sightings.length, before);
+    await page.evaluate(() => { delete navigator.canShare; delete navigator.share; });
+
+    // On a new phone the sightings arrive from the account without photos: the backup brings those.
+    const newPhone = await browser.newContext(device);
+    try {
+      await supabase.attach(newPhone);
+      const app = await newPhone.newPage();
+      await app.goto(base);
+      await signIn(app, OWNER);
+      await app.waitForFunction((n) => window.dubc?.store?.sightings.length === n, before);
+      const photos = () => app.evaluate(() => window.dubc.store.sightings.filter((s) => s.hasPhoto).length);
+      assert.equal(await photos(), 0);
+      await app.goto(`${base}#/settings`);
+      const withPhotos = JSON.parse(backup).sightings.filter((s) => s.photo).length;
+      await app.locator('#restore-input').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(backup) });
+      await app.getByText(`Restored ${withPhotos} missing photo`).waitFor();
+      assert.equal(await photos(), withPhotos);
+      assert.ok(await app.evaluate(() => window.dubc.store.photoURL(window.dubc.store.sightings.find((s) => s.hasPhoto).id, 'full')));
+      assert.deepEqual(await syncNow(app), { state: 'idle', waiting: 0 });
+      assert.equal(live(), before);
+    } finally {
+      await newPhone.close();
+    }
+  });
+
+  await step('A backup from another person\'s account gets its own copy, and never blocks syncing', async () => {
+    const mine = () => supabase.rowsOf(OWNER.email).filter((r) => !r.deleted_at);
+    const before = mine().length;
+    const theirs = [1, 2].map((n) => ({ id: `00000000-0000-4000-9000-00000000000${n}`, speciesCode: 'galah1', speciesCommonName: 'Galah', speciesSciName: 'Eolophus roseicapilla',
+      capturedAt: `2026-11-0${n}T00:00:00.000Z`, createdAt: `2026-11-0${n}T00:00:00.000Z`, updatedAt: `2026-11-0${n}T00:00:00.000Z`, notes: 'Theirs', photo: null }));
+    for (const s of theirs) supabase.sightings.set(s.id, { id: s.id, user_id: 'someone-else', client_updated_at: s.updatedAt, updated_at: s.updatedAt, notes: 'Theirs' });
+    const restoreAndSync = async () => {
+      await page.evaluate((sightings) => window.dubc.store.importBackup({ kind: 'backup', sightings }), theirs);
+      assert.deepEqual(await syncNow(page), { state: 'idle', waiting: 0 });
+      return page.evaluate(() => window.dubc.store.sightings.filter((s) => s.notes === 'Theirs').map((s) => s.id).sort());
+    };
+    const ids = await restoreAndSync();
+    assert.equal(ids.length, 2);
+    assert.ok(theirs.every((s) => !ids.includes(s.id)), 'under new ids');
+    assert.equal(mine().length, before + 2);
+    assert.deepEqual(theirs.map((s) => supabase.sightings.get(s.id).user_id), ['someone-else', 'someone-else']);
+    assert.deepEqual(await restoreAndSync(), ids, 'restoring it again adds nothing');
+
+    // Deleted while it's being uploaded: the account hears of that too.
+    await page.evaluate(async ([id]) => {
+      const { account } = await import('./js/account.js');
+      const { store } = window.dubc;
+      const { api } = account;
+      account.api = async (path, options) => {
+        const answer = await api.call(account, path, options);
+        if (options?.method === 'POST' && path.includes('bird_sightings')) {
+          account.api = api;
+          await store.delete([id]);
+        }
+        return answer;
+      };
+      await store.forgetAccount(); // everything goes up again, as if new
+    }, ids);
+    for (let i = 0; i < 2; i++) await syncNow(page);
+    assert.equal(mine().length, before + 1);
+    assert.equal(await page.evaluate((id) => Boolean(window.dubc.store.get(id)), ids[0]), false);
+    await page.evaluate((id) => window.dubc.store.delete([id]), ids[1]);
+    assert.deepEqual(await syncNow(page), { state: 'idle', waiting: 0 });
+    assert.equal(mine().length, before);
+    assert.equal(supabase.sightings.get(ids[1]).notes, null, 'its notes are gone from the account');
+
+    // The upload arrived but the answer didn't, and then it's deleted: it stays deleted. One that isn't ours has nothing to delete.
+    const lost = await page.evaluate(async (foreign) => {
+      const { account } = await import('./js/account.js');
+      const { sync } = await import('./js/sync.js');
+      const { store, catalog } = window.dubc;
+      const { api } = account;
+      const { id } = await store.add({ species: catalog.get('emu1'), photo: null, capturedAt: new Date(), coordinate: null, notes: 'Patchy signal' });
+      account.api = async (path, options) => {
+        const answer = await api.call(account, path, options);
+        if (options?.method === 'POST' && path.includes('bird_sightings')) {
+          account.api = api;
+          throw Object.assign(new Error('The connection was lost'), { offline: true });
+        }
+        return answer;
+      };
+      await sync.now().catch(() => {});
+      await store.importBackup({ kind: 'backup', sightings: [foreign] });
+      store.sending([foreign.id]);
+      await store.delete([id, foreign.id]);
+      return id;
+    }, theirs[0]);
+    assert.equal(supabase.sightings.get(lost).deleted_at, null, 'the account has it');
+    for (let i = 0; i < 2; i++) assert.deepEqual(await syncNow(page), { state: 'idle', waiting: 0 });
+    assert.equal(await page.evaluate((id) => Boolean(window.dubc.store.get(id)), lost), false);
+    assert.equal(mine().length, before);
+    assert.deepEqual([supabase.sightings.get(theirs[0].id).user_id, supabase.sightings.get(theirs[0].id).notes], ['someone-else', 'Theirs']);
   });
 
   await step('Badges show milestones, rarity and group progress', async () => {
@@ -965,30 +1223,9 @@ try {
     try {
       await supabase.attach(phone);
       let app = await phone.newPage();
-      // Asked to hand over while it's fetching photos, the old service worker may only do so once the
-      // browser stops it for being idle (30 s). That never happens here, as Playwright debugs every
-      // worker, so this stops it instead. A new version that hasn't been told to take over still waits.
       const onBuild = async (build, ready = () => !!window.dubc) => {
-        const cdp = await app.context().newCDPSession(app);
-        const versions = new Map();
-        cdp.on('ServiceWorker.workerVersionUpdated', (e) => e.versions.forEach((v) => versions.set(v.versionId, v)));
-        await cdp.send('ServiceWorker.enable');
-        let waitingSince = 0;
-        const idle = setInterval(() => {
-          const all = [...versions.values()].filter((v) => v.runningStatus === 'running');
-          if (!all.some((v) => v.status === 'installed')) waitingSince = 0;
-          else if (!waitingSince) waitingSince = Date.now();
-          else if (Date.now() - waitingSince > 3000) {
-            for (const v of all) if (v.status === 'activated') cdp.send('ServiceWorker.stopWorker', { versionId: v.versionId }).catch(() => {});
-          }
-        }, 500);
-        try {
-          await app.waitForFunction((b) => document.documentElement.dataset.build === b, build, { timeout: 15000 });
-          await app.waitForFunction(ready, null, { timeout: 15000 });
-        } finally {
-          clearInterval(idle);
-          await cdp.detach().catch(() => {});
-        }
+        await app.waitForFunction((b) => document.documentElement.dataset.build === b, build, { timeout: 15000 });
+        await app.waitForFunction(ready, null, { timeout: 15000 });
       };
       const reopen = async (context = phone) => {
         await app.close();

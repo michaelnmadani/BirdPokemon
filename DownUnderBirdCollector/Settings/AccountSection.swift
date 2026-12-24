@@ -39,16 +39,21 @@ struct AccountSection: View {
         .confirmationDialog("Delete your account data?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete account data", role: .destructive) {
                 run {
+                    let secondPerson = appState.isSecondPerson
                     do {
                         try await appState.deleteAccountData()
-                        message = "Your account's sightings and your access to this app have been deleted. The sightings on this iPhone are still here."
+                        message = "Your account's sightings and your access to this app have been deleted."
+                            + (secondPerson ? "" : " The sightings on this iPhone are still here.")
                     } catch {
                         message = "Couldn't delete it: \(error.localizedDescription)"
                     }
                 }
             }
         } message: {
-            Text("This permanently deletes the copy of your sightings kept in your account and your access to sync. Sightings and photos on this iPhone stay until you delete them.")
+            Text("This permanently deletes the copy of your sightings kept in your account and your access to sync. "
+                 + (appState.isSecondPerson
+                    ? "Someone else's collection was on this iPhone first, so without your account you can't open yours here any more. Save a backup first if you want to keep it."
+                    : "Sightings and photos on this iPhone stay until you delete them."))
         }
     }
 

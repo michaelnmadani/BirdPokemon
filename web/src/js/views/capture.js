@@ -328,6 +328,7 @@ function confirmStep(app, state, rerender) {
     rerender();
     try {
       const photo = hasPhoto ? await processPhoto(state.file) : null;
+      const looking = state.location.status === 'locating' ? state.location : null;
       const loc = state.location.status === 'found' ? state.location : null;
       const sighting = await app.store.add({
         species: s,
@@ -343,6 +344,15 @@ function confirmStep(app, state, rerender) {
           ? { code: s.ebirdCode, confidence: state.soundConfidence }
           : (state.photoID?.suggestions?.[0] ?? null),
       });
+      if (looking) {
+        // Saved before the phone knew where it was: the place is added when it does.
+        const addPlace = ({ coordinate, accuracy, source }) => {
+          if (app.store.get(sighting.id)?.latitude !== null) return; // deleted, or placed by hand since
+          app.store.update(sighting.id, { coordinate, accuracy, locationSource: source }).catch(() => {});
+        };
+        if (state.location.status === 'found') addPlace(state.location);
+        else looking.onFix = addPlace;
+      }
       const total = app.catalog.species(app.region).length;
       const have = app.catalog.species(app.region).filter((x) => app.store.isCollected(x.ebirdCode)).length;
       reset(app, state);
@@ -422,19 +432,25 @@ function locate(state, rerender) {
     refresh();
     return;
   }
-  state.location = { status: 'locating' };
+  const looking = { status: 'locating', onFix: null };
+  state.location = looking;
   refresh();
+  // The answer can take a while: by then this capture may be saved (`onFix`), or given up for another one.
   navigator.geolocation.getCurrentPosition(
     (pos) => {
-      state.location = {
+      const fix = {
         status: 'found',
         coordinate: { lat: pos.coords.latitude, lon: pos.coords.longitude },
         accuracy: pos.coords.accuracy,
         source: 'device',
       };
+      looking.onFix?.(fix);
+      if (state.location !== looking) return;
+      state.location = fix;
       refresh();
     },
     (err) => {
+      if (state.location !== looking) return;
       state.location = {
         status: 'error',
         message: err.code === err.PERMISSION_DENIED ? 'Location permission is off.' : 'Couldn’t get a location fix.',

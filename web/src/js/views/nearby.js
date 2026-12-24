@@ -2,6 +2,7 @@
 // available, even offline) plus what other people reported in the last 30
 // days — from iNaturalist (no key needed) and, with an API key, eBird.
 import { getApiKey, recentNearby as ebirdNearby } from '../ebird.js';
+import { toGuideReports } from '../ebird-core.js';
 import { recentNearby as inatNearby } from '../inat.js';
 import { RADIUS_KM, daysAgo, parseEbirdDate, summarizeNearby } from '../nearby.js';
 import { formatDate, h, speciesImage } from '../ui.js';
@@ -113,9 +114,11 @@ export function nearbyView(app) {
     render();
     const { lat, lon } = state.center;
     // iNaturalist always; eBird too when there's a key. Either can fail without losing the other.
+    const lookup = (code) => app.catalog.get(code);
     const asked = [
-      ['iNaturalist', inatNearby({ lat, lon }, { km: RADIUS_KM, taxonToCode: app.catalog.inatTaxa, lookup: (code) => app.catalog.get(code) })],
-      ...(getApiKey() ? [['eBird', ebirdNearby({ lat, lon }, { km: RADIUS_KM })]] : []),
+      ['iNaturalist', inatNearby({ lat, lon }, { km: RADIUS_KM, taxonToCode: app.catalog.inatTaxa, lookup })],
+      ...(getApiKey() ? [['eBird', ebirdNearby({ lat, lon }, { km: RADIUS_KM })
+        .then((found) => ({ ...found, reports: toGuideReports(found.reports, app.catalog.ebirdCodes, lookup) }))]] : []),
     ];
     const settled = await Promise.allSettled(asked.map(([, promise]) => promise));
     const good = settled.map((r, i) => (r.status === 'fulfilled' ? { name: asked[i][0], ...r.value } : null)).filter(Boolean);

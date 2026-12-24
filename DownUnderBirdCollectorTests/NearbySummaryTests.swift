@@ -50,6 +50,27 @@ final class NearbySummaryTests: XCTestCase {
         XCTAssertNil(entries.first?.species)
     }
 
+    /// A bird outside the field guide is one entry, whoever reported it.
+    func testBirdsOutsideTheGuideAreJoinedByScientificName() {
+        func report(_ code: String, _ sciName: String, _ date: String) -> NearbyReport {
+            NearbyReport(speciesCode: code, comName: code, sciName: sciName, locName: nil,
+                         obsDt: date, howMany: nil, lat: -33.87, lng: 151.2)
+        }
+        let entries = NearbySummary.entries(
+            center: sydney,
+            mine: [],
+            reports: [
+                report("inat-1", "Pavo cristatus", "2027-01-11"),
+                report("ebird-compea", "Pavo cristatus", "2027-01-12"),
+                report("inat-2", "Gallus gallus", "2027-01-10"),
+                report("inat-3", "Gallus gallus domesticus", "2027-01-09"),
+            ],
+            lookup: { _ in nil }
+        )
+        XCTAssertEqual(entries.map(\.scientificName), ["Pavo cristatus", "Gallus gallus"])
+        XCTAssertEqual(entries.first?.report?.speciesCode, "ebird-compea")
+    }
+
     func testDecodesEBirdResponse() throws {
         let json = """
         [{"speciesCode":"rainbowlor1","comName":"Rainbow Lorikeet","sciName":"Trichoglossus moluccanus",
@@ -66,6 +87,21 @@ final class NearbySummaryTests: XCTestCase {
         XCTAssertEqual(components.day, 18)
         XCTAssertEqual(components.hour, 8)
         XCTAssertEqual(Calendar.current.component(.day, from: reports[1].observedAt), 19)
+    }
+
+    /// The same cases as `web/tests/unit/ebird.test.js`.
+    func testMatchesEBirdReportsThroughEBirdsOwnCodes() {
+        let little = TestFixtures.species(code: "litwat1", name: "Little Wattlebird")
+        let western = TestFixtures.species(code: "weswat1", name: "Western Wattlebird")
+        let galah = TestFixtures.species(code: "galah1", name: "Galah")
+        let reports = EBirdClient.guideReports(
+            ["litwat1", "litwat2", "galah1"].map { report($0, lat: -33.87, lng: 151.2, date: "2026-12-01 08:00") },
+            ebirdToCode: ["litwat1": "weswat1", "litwat2": "litwat1"],
+            species: ["litwat1": little, "weswat1": western, "galah1": galah]
+        )
+        XCTAssertEqual(reports.map(\.speciesCode), ["weswat1", "litwat1", "ebird-galah1"])
+        XCTAssertEqual(reports.map(\.comName), ["Western Wattlebird", "Little Wattlebird", "Galah1"])
+        XCTAssertEqual(reports[0].locName, "Park")
     }
 
     /// The same shapes as `web/tests/unit/inat.test.js`.

@@ -96,8 +96,9 @@ final class SightingStore: ObservableObject {
         }
     }
 
-    func deleteAll() async throws {
-        try backend?.delete(ids: Set(sightings.map(\.id)))
+    /// `onlyHere`: the account, if there is one, keeps its copy.
+    func deleteAll(onlyHere: Bool = false) async throws {
+        try backend?.delete(ids: Set(sightings.map(\.id)), onlyHere: onlyHere)
         onLocalChange?()
     }
 
@@ -107,8 +108,10 @@ final class SightingStore: ObservableObject {
         try backend?.applyRemote(upserts: upserts, deletes: deletes)
     }
 
+    func sending(_ ids: [String]) { backend?.sending(ids) }
     func markPushed(_ uploaded: [Sighting]) throws { try backend?.markPushed(uploaded) }
     func clearTombstones(_ ids: Set<String>) throws { try backend?.clearTombstones(ids) }
+    func changeIds(_ ids: [String: String]) throws { try backend?.changeIds(ids) }
     func forgetAccount() throws { try backend?.forgetAccount() }
 
     // MARK: - Backup
@@ -130,7 +133,7 @@ final class SightingStore: ObservableObject {
         }.value
     }
 
-    func restoreBackup(from url: URL) async throws -> (added: Int, skipped: Int) {
+    func restoreBackup(from url: URL) async throws -> (added: Int, photos: Int, skipped: Int) {
         guard let backend else { throw StoreError.notReady }
         let entries = try await Task.detached(priority: .userInitiated) {
             try BackupFile.entries(from: Data(contentsOf: url, options: .mappedIfSafe))

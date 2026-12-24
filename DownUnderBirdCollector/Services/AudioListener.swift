@@ -26,6 +26,10 @@ final class AudioListener {
     /// read near 0; a bird close by, over a half. `silent`: the microphone is
     /// giving nothing at all, as when another app has hold of it.
     var onLevel: (@MainActor (_ level: Double, _ silent: Bool) -> Void)?
+    /// The system took the microphone away, as for a call or Siri. No sound
+    /// comes after this; `start` has to be called again.
+    var onStop: (@MainActor () -> Void)?
+    private var observers: [NSObjectProtocol] = []
 
     /// `onWindow(samples, startSeconds)` runs off the main thread.
     func start(onWindow: @escaping ([Float], Double) async -> Void) async throws {
@@ -49,9 +53,28 @@ final class AudioListener {
         }
         engine.prepare()
         try engine.start()
+
+        let center = NotificationCenter.default
+        observers = [
+            center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
+                let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+                if type == AVAudioSession.InterruptionType.began.rawValue { self?.reportStop() }
+            },
+            // Another microphone was plugged in, say. The engine only stops for some of these changes.
+            center.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
+                if let self, !self.engine.isRunning { self.reportStop() }
+            },
+        ]
+    }
+
+    private func reportStop() {
+        guard let onStop else { return }
+        Task { @MainActor in onStop() }
     }
 
     func stop() {
+        observers.forEach { NotificationCenter.default.removeObserver($0) }
+        observers = []
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)

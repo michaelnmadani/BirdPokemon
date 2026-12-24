@@ -8,7 +8,7 @@
 # rare (3) and the rest very rare (4). Species with no reliable Australian
 # count get no tier rather than a wrong "very rare": none recorded at all, or
 # almost none while common worldwide — usually a bird iNaturalist files under
-# a different species in Australia (e.g. Cattle Egret, Barn Owl).
+# a different species in Australia, which then belongs in AUSTRALIAN in taxa.py.
 # Also lists every ranked species, commonest first (`order`), which the app
 # uses to show the birds people are most likely to see first; `common` is the
 # first 30 of it.

@@ -76,8 +76,8 @@
   "url": "https://en.wikipedia.org/wiki/Australian_pelican"
  },
  "auspit1": {
-  "text": "The New Zealand pipit (Anthus novaeseelandiae) is a fairly small passerine bird of open country in New Zealand and outlying islands. It belongs to the pipit genus Anthus in the family Motacillidae.",
-  "url": "https://en.wikipedia.org/wiki/New_Zealand_pipit"
+  "text": "The Australian pipit (Anthus australis) is a fairly small passerine bird of open country in Australia and New Guinea. It belongs to the pipit genus Anthus in the family Motacillidae.",
+  "url": "https://en.wikipedia.org/wiki/Anthus_australis"
  },
  "auspra1": {
   "text": "The Australian pratincole (Glareola isabella) is a species of bird in the family Glareolidae. It breeds in Australia's interior and winters in northern and eastern parts of the continent, Indonesia and New Guinea. It is a medium-sized nomadic shorebird but is commonly found in arid inland Australia.",
@@ -144,8 +144,8 @@
   "url": "https://en.wikipedia.org/wiki/Barking_owl"
  },
  "baro1": {
-  "text": "The western barn owl (Tyto alba) is a species of barn owl native to Europe, southwestern Asia, and Africa. It was formerly considered a subspecies group together with barn owls native to other parts of the world, but this classification was found to be paraphyletic with respect to some other members of the genus.",
-  "url": "https://en.wikipedia.org/wiki/Western_barn_owl"
+  "text": "The eastern barn owl (Tyto javanica) is usually considered a subspecies group and together with the American barn owl group, the western barn owl group, and sometimes the Andaman masked owl make up the barn owl. The eastern barn owl is native to southeast Asia and Australasia.",
+  "url": "https://en.wikipedia.org/wiki/Eastern_barn_owl"
  },
  "barsdo1": {
   "text": "The bar-shouldered dove (Geopelia humeralis) is a species of long tailed dove native to Australia and Southern New Guinea. It is protected under the National Parks and Wildlife Act 1974. It is a medium-sized pigeon varying in size from 26–30 cm (10–12 in).",
@@ -308,8 +308,8 @@
   "url": "https://en.wikipedia.org/wiki/Blue-winged_parrot"
  },
  "blwsti1": {
-  "text": "The black-winged stilt (Himantopus himantopus) is a widely distributed, very long-legged wader in the avocet and stilt family Recurvirostridae. Its scientific name is sometimes used to generalize a single, almost cosmopolitan species.",
-  "url": "https://en.wikipedia.org/wiki/Black-winged_stilt"
+  "text": "The white-headed stilt (Himantopus leucocephalus) is a bird in the family Recurvirostridae. It is sometimes considered a subspecies of the black-winged stilt (H. himantopus).",
+  "url": "https://en.wikipedia.org/wiki/Himantopus_leucocephalus"
  },
  "bnhhon1": {
   "text": "The brown-headed honeyeater (Melithreptus brevirostris) is a species of passerine bird in the family Meliphagidae. It is endemic to Australia. Its natural habitats are temperate forests and Mediterranean-type shrubby vegetation.",
@@ -436,8 +436,8 @@
   "url": "https://en.wikipedia.org/wiki/Caspian_tern"
  },
  "categ1": {
-  "text": "The western cattle egret is a species of heron found in the tropics, subtropics and warm temperate zones. Formerly, most taxonomic authorities lumped this species and the eastern cattle egret together, but the two cattle egrets are now treated as separate species.",
-  "url": "https://en.wikipedia.org/wiki/Western_cattle_egret"
+  "text": "The eastern cattle egret (Ardea coromanda) is a species of heron (family Ardeidae) found in the tropics, subtropics and warm temperate zones.",
+  "url": "https://en.wikipedia.org/wiki/Eastern_cattle_egret"
  },
  "chbcu1": {
   "text": "The channel-billed cuckoo (Scythrops novaehollandiae) is a species of cuckoo in the family Cuculidae. It is monotypic within the genus Scythrops. The species is the largest brood parasite in the world, and the largest cuckoo.",
@@ -492,8 +492,8 @@
   "url": "https://en.wikipedia.org/wiki/Cockatiel"
  },
  "colkin1": {
-  "text": "The collared kingfisher (Todiramphus chloris) is a medium-sized kingfisher belonging to the subfamily Halcyoninae, the tree kingfishers. It is also known as the white-collared kingfisher, black-masked kingfisher or mangrove kingfisher. It has a wide range extending from the Red Sea across southern Asia to Melanesia.",
-  "url": "https://en.wikipedia.org/wiki/Collared_kingfisher"
+  "text": "The Torresian kingfisher (Todiramphus sordidus) is a species of bird in the family Alcedinidae. It is found in southern New Guinea and in Australia. Its natural habitats are subtropical or tropical moist lowland forests and plantations.",
+  "url": "https://en.wikipedia.org/wiki/Todiramphus_sordidus"
  },
  "colspa1": {
   "text": "The collared sparrowhawk (Tachyspiza cirrocephala) is a small, slim bird of prey in the family Accipitridae found in Australia, New Guinea and nearby smaller islands. It was formerly placed in the genus Accipiter. As its name implies the collared sparrowhawk is a specialist in hunting small birds.",
@@ -652,8 +652,8 @@
   "url": "https://en.wikipedia.org/wiki/Eastern_yellow_robin"
  },
  "eclpar1": {
-  "text": "The Moluccan eclectus (Eclectus roratus) is a parrot native to the Maluku Islands (Moluccas). It is unusual in the parrot order for its extreme sexual dimorphism of the colours of the plumage; the male having a mostly bright emerald green plumage and the female a mostly bright red and purple/blue plumage.",
-  "url": "https://en.wikipedia.org/wiki/Moluccan_eclectus"
+  "text": "The Papuan eclectus, red-sided eclectus, or New Guinea eclectus (Eclectus polychloros) is a parrot species which is native to New Guinea. Larger than the Moluccan eclectus, the green plumage of the male only has a slight yellow tinge and the tail is tipped with a half-inch yellow band.",
+  "url": "https://en.wikipedia.org/wiki/Eclectus_polychloros"
  },
  "elepar1": {
   "text": "The elegant parrot (Neophema elegans) is a species of parrot in the family Psittaculidae. It is endemic to Australia.",
@@ -944,8 +944,8 @@
   "url": "https://en.wikipedia.org/wiki/Inland_thornbill"
  },
  "integ1": {
-  "text": "The medium egret (Ardea intermedia), median egret, smaller egret or intermediate egret, is a medium-sized heron. Some taxonomists put the species in the genus Egretta or Mesophoyx. It is a resident breeder in southern and eastern Asia.",
-  "url": "https://en.wikipedia.org/wiki/Medium_egret"
+  "text": "The plumed egret (Ardea plumifera) is a species of heron native to Australia and Oceania. Previously this species was regarded as a subspecies of the intermediate egret (Ardea intermedia sensu lato) alongside the Asian intermediate egret (A. (i.) intermedia) and the African yellow-billed egret (A. (i.) brachyrhyncha).",
+  "url": "https://en.wikipedia.org/wiki/Ardea_plumifera"
  },
  "jacwin1": {
   "text": "The jacky winter (Microeca fascinans) is a small grey-brown robin found commonly throughout Australia and also in Papua New Guinea. The jacky winter acquired its name due to rapid and strong vocalisations, which sound like jacky-jacky winter-winter.",
@@ -1252,8 +1252,8 @@
   "url": "https://en.wikipedia.org/wiki/Olive-backed_oriole"
  },
  "olbsun1": {
-  "text": "The garden sunbird (Cinnyris jugularis), previously known as the olive-backed sunbird, is a species of passerine bird in the family Nectariniidae that is found in the Philippines except on the Palawan island group.",
-  "url": "https://en.wikipedia.org/wiki/Garden_sunbird"
+  "text": "The Sahul sunbird (Cinnyris frenatus) is a species of bird in the sunbird family Nectariniidae that is endemic to Sulawesi eastwards to New Guinea and the Soloman Islands. It is also found in northeast Australia.",
+  "url": "https://en.wikipedia.org/wiki/Cinnyris_frenatus"
  },
  "olivwhi1": {
   "text": "The olive whistler (Pachycephala olivacea) or olivaceous whistler, is a species of bird in the family Pachycephalidae, the whistlers, that is native to southeastern Australia.",
@@ -1812,8 +1812,8 @@
   "url": "https://en.wikipedia.org/wiki/Striated_grasswren"
  },
  "strher1": {
-  "text": "The striated heron also known as mangrove heron or little green heron, is a small heron, about 44 cm tall. It is mostly sedentary and noted for some interesting behavioural traits. The breeding habitat is in South America and the Caribbean.",
-  "url": "https://en.wikipedia.org/wiki/Striated_heron"
+  "text": "The little heron (Butorides atricapilla) is a small heron, about 44 cm tall. It is mostly sedentary and frequents both fresh and salt water habitats. It is found in the Old World tropics from west Africa to Japan and Australia.",
+  "url": "https://en.wikipedia.org/wiki/Little_heron"
  },
  "strihon1": {
   "text": "The striped honeyeater (Plectorhyncha lanceolata) is a passerine bird of the honeyeater family, Meliphagidae, found in Australia.1 in) in length. Both sexes are a light greyish brown with dark brown centres to the feathers, which give the appearance of stripes.",

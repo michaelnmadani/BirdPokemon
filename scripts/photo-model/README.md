@@ -18,10 +18,10 @@ S3=https://inaturalist-open-data.s3.amazonaws.com
 
 # 1. Which iNaturalist taxa are which field-guide species (prints any it can't map)
 curl -sSO $S3/taxa.csv.gz
-$PY taxa.py taxa.csv.gz $GUIDE tid2code.json
+$PY taxa.py taxa.csv.gz $GUIDE tid2code.json photo_tid2code.json
 
 # 2. Pick up to 220 observations per species, then their photos (streams ~35 GB, ~1 h)
-curl -sS $S3/observations.csv.gz | zcat | $PY sample.py observations tid2code.json obs2code.json
+curl -sS $S3/observations.csv.gz | zcat | $PY sample.py observations photo_tid2code.json obs2code.json
 curl -sS $S3/photos.csv.gz | zcat | $PY sample.py photos obs2code.json $GUIDE photos.tsv
 
 # 3. Download them (~100,000 photos, 2.6 GB, ~20 min) and the field guide's own photos
@@ -67,6 +67,19 @@ seen (up to 6 per species, each from a different person):
 The birds it already knew lost about one point on the first guess, as there are
 58 more birds to choose between. On 750 more such photos, 30 each of the 25 birds
 seen most, the two were level: 65.5% for November's and 65.6% for this one.
+
+Later in December nine birds were retrained on photos of the birds that live in
+Australia: iNaturalist has split them from the overseas species whose name the
+field guide uses (`AUSTRALIAN` in `taxa.py`), and the photos above were nearly all
+overseas ones. Eight now use only photos taken in Australia; the Eclectus Parrot
+has few, so it keeps some overseas ones. Tested on photos taken in Australia by
+people whose photos weren't used:
+
+| | Before | After |
+| --- | --- | --- |
+| The nine birds (340 photos): first guess right / in top 3 | 48% / 71% | 70% / 83% |
+| The nine birds: sure (≥ 50%) but wrong | 15% | 6% |
+| All the others (the 2,718 photos above): first guess right / in top 3 | 58% / 74% | 59% / 74% |
 
 A hidden layer and stronger label smoothing were tried in November and didn't
 beat the plain softmax layer.

@@ -1,9 +1,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { normalizeColor, normalizeSpecies, bucketSize } from "./bundle.ts";
+import { normalizeColor, normalizeSpecies, bucketSize, newToGuide, realEbirdCode } from "./bundle.ts";
 import { cleanAttribution, photoCreditFor, photoSize } from "./inat.ts";
 import { parseCsv } from "./csv.ts";
 import { licenceFromUrl } from "../fetch-calls.ts";
+
+test("birds already in the guide are recognised by eBird's own code", () => {
+  const bird = (speciesCode: string) => ({ speciesCode });
+  // eBird's "litwat2" is in the guide as "litwat1"; "litwat1" is a different bird there.
+  const { fresh, blocked } = newToGuide([bird("litwat2"), bird("comnod1"), bird("litwat1")], new Set(["litwat1"]), { litwat2: "litwat1" });
+  assert.deepEqual(fresh.map((b) => b.speciesCode), ["comnod1"]);
+  assert.deepEqual(blocked.map((b) => b.speciesCode), ["litwat1"]);
+  assert.equal(realEbirdCode({ ebirdURL: "https://ebird.org/species/litwat2" }), "litwat2");
+});
 
 test("colour aliases fold onto the app palette", () => {
   assert.equal(normalizeColor("Rufous"), "orange");

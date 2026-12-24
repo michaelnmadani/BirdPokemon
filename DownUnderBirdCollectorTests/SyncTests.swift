@@ -79,6 +79,54 @@ final class SyncTests: XCTestCase {
         XCTAssertTrue(store.sightings.isEmpty)
     }
 
+    /// The upload arrived but the answer didn't: deleted now, it doesn't come back.
+    func testDeletionAfterALostAnswer() async throws {
+        let saved = try await store.add(draft())
+        server.losesAnswers = true
+        await sync.now()
+        server.losesAnswers = false
+        XCTAssertEqual(server.rows.map(\.id), [saved.id])
+        await store.delete(ids: [saved.id])
+        for _ in 0..<2 { await sync.now() }
+        XCTAssertTrue(store.sightings.isEmpty)
+        XCTAssertNotNil(server.rows.first?.deleted_at)
+        XCTAssertEqual(sync.waiting, 0)
+    }
+
+    /// Signed out, "Delete all" only empties this phone. Signing in brings the account's copy back.
+    func testDeletingEverythingSignedOutLeavesTheAccountAlone() async throws {
+        let saved = try await store.add(draft())
+        await sync.now()
+        let user = try XCTUnwrap(account.session?.userId)
+        await account.signOut()
+        try await store.deleteAll(onlyHere: true)
+        sync.forget(user: user)
+        XCTAssertTrue(store.sightings.isEmpty)
+        XCTAssertTrue(store.tombstones.isEmpty)
+        let since = try await store.add(draft("galah")) // so the phone isn't empty when they come back
+        try await account.signIn(email: "me@example.com", password: "right")
+        await sync.now()
+        XCTAssertEqual(Set(store.sightings.map(\.id)), [saved.id, since.id])
+        XCTAssertEqual(server.rows.compactMap(\.deleted_at), [])
+    }
+
+    /// More than a page of sightings, uploaded within the few seconds that a sync re-reads.
+    func testABigUploadReachesOtherDevicesInFull() async throws {
+        server.secondsBetweenRows = 0.001
+        var template = TestFixtures.sighting(code: "galah", at: Date(timeIntervalSince1970: 1_700_000_000))
+        template.updatedAt = "2026-01-01T00:00:00.000Z"
+        for _ in 0..<1100 {
+            template.id = UUID().uuidString.lowercased()
+            server.put(SyncCore.row(for: template))
+        }
+        await sync.now()
+        XCTAssertEqual(store.sightings.count, 1100)
+        template.id = UUID().uuidString.lowercased()
+        server.put(SyncCore.row(for: template))
+        await sync.now()
+        XCTAssertEqual(store.sightings.count, 1101)
+    }
+
     func testBringsInSightingsFromElsewhereAndTheirDeletion() async throws {
         var elsewhere = TestFixtures.sighting(code: "galah", at: Date(timeIntervalSince1970: 1_700_000_000))
         elsewhere.updatedAt = "2026-01-01T00:00:00.000Z"
@@ -137,6 +185,113 @@ final class SyncTests: XCTestCase {
             _ = try await other.restoreBackup(from: file)
             XCTFail("restored")
         } catch { XCTAssertEqual(error.localizedDescription, "That file isn't a bird collection backup.") }
+    }
+
+    /// The account remembers deletions. A sighting deleted and then restored
+    /// comes back there too, instead of being deleted again by the next sync.
+    func testRestoredSightingsStayAfterSyncing() async throws {
+        let synced = try await store.add(draft())
+        let waiting = try await store.add(draft("galah"))
+        await sync.now()
+        let file = directory.appendingPathComponent("backup.json")
+        try await store.exportBackup(to: file)
+        await store.delete(ids: [synced.id])
+        await sync.now()
+        XCTAssertNotNil(server.rows.first { $0.id == synced.id }?.deleted_at)
+        await store.delete(ids: [waiting.id]) // the account hasn't heard of this one yet
+
+        let result = try await store.restoreBackup(from: file)
+        XCTAssertEqual(result.added, 2)
+        for _ in 0..<3 { await sync.now() }
+        XCTAssertEqual(Set(store.sightings.map(\.id)), [synced.id, waiting.id])
+        XCTAssertEqual(server.rows.compactMap(\.deleted_at), [])
+        XCTAssertEqual(sync.waiting, 0)
+        XCTAssertTrue(SyncCore.restored(store.sightings).isEmpty)
+
+        // Deleting it again still works.
+        await store.delete(ids: [synced.id])
+        await sync.now()
+        XCTAssertEqual(store.sightings.map(\.id), [waiting.id])
+        XCTAssertNotNil(server.rows.first { $0.id == synced.id }?.deleted_at)
+    }
+
+    /// On a new phone the sightings arrive from the account without photos: the backup brings those.
+    func testBackupBringsMissingPhotos() async throws {
+        let withPhoto = SightingDraft(species: TestFixtures.species(code: "galah"),
+                                      photo: CapturedPhoto(image: TestFixtures.image(width: 300, height: 200), source: .camera),
+                                      capturedAt: Date(timeIntervalSince1970: 1_700_000_000))
+        let saved = try await store.add(withPhoto)
+        try await store.add(draft())
+        await sync.now()
+        let file = directory.appendingPathComponent("backup.json")
+        try await store.exportBackup(to: file)
+
+        let newPhone = SightingStore(backend: LocalSightingBackend(directory: directory.appendingPathComponent("new", isDirectory: true)))
+        let newDefaults = try XCTUnwrap(UserDefaults(suiteName: "SyncTests.new"))
+        newDefaults.removePersistentDomain(forName: "SyncTests.new")
+        let newSync = SyncService(account: account, store: newPhone, defaults: newDefaults)
+        await newSync.now()
+        XCTAssertEqual(newPhone.sightings.filter(\.hasPhoto).count, 0)
+        let result = try await newPhone.restoreBackup(from: file)
+        XCTAssertEqual([result.added, result.photos, result.skipped], [0, 1, 1])
+        let copy = try XCTUnwrap(newPhone.sightings.first { $0.id == saved.id })
+        XCTAssertNotNil(UIImage(contentsOfFile: try XCTUnwrap(newPhone.photoURL(for: copy)).path))
+        XCTAssertNil(copy.photoElsewhere)
+        XCTAssertEqual(newSync.waiting, 0)
+    }
+
+    /// A backup from someone else's account: the server refuses their ids, and
+    /// with them everything else in the upload. They get ids of our own.
+    func testBackupFromAnotherAccountGetsItsOwnCopy() async throws {
+        let id = "ab0d3f1e-0000-4000-8000-00000000000a"
+        XCTAssertEqual(SyncCore.ownId(user: "U1", id: id), "f81f8412-f694-83cd-8781-2449a2b8b28a", "as in the web app (sync.test.js)")
+        var theirs = TestFixtures.sighting(code: "galah", at: Date(timeIntervalSince1970: 1_700_000_000))
+        theirs.id = id
+        theirs.updatedAt = "2026-01-01T00:00:00.000Z"
+        server.othersIds = [id]
+        let file = directory.appendingPathComponent("backup.json")
+        let photo = try XCTUnwrap(TestFixtures.image(width: 30, height: 20).jpegData(compressionQuality: 0.8))
+        try BackupFile.write([theirs], to: file) { _ in BackupFile.Photo(full: BackupFile.dataURL(photo), thumb: nil) }
+        let mine = try await store.add(draft())
+
+        for _ in 0..<2 { // restoring it again adds nothing
+            _ = try await store.restoreBackup(from: file)
+            await sync.now()
+            XCTAssertEqual(sync.state, .idle)
+            XCTAssertEqual(sync.waiting, 0)
+            let expected: Set<String> = [mine.id, "f81f8412-f694-83cd-8781-2449a2b8b28a"]
+            XCTAssertEqual(Set(store.sightings.map(\.id)), expected)
+            XCTAssertEqual(Set(server.rows.map(\.id)), expected)
+        }
+        let copy = try XCTUnwrap(store.sightings.first { $0.id != mine.id })
+        XCTAssertNotNil(UIImage(contentsOfFile: try XCTUnwrap(store.photoURL(for: copy)).path))
+
+        // Someone removed from the app is told so; nothing is renamed.
+        server.isMember = false
+        server.othersIds = [mine.id]
+        var edited = try XCTUnwrap(store.sightings.first { $0.id == mine.id })
+        edited.updatedAt = ISOTime.string(Date().addingTimeInterval(60))
+        try store.applyRemote(upserts: [edited], deletes: [])
+        await sync.now()
+        XCTAssertNotEqual(sync.state, .idle)
+        XCTAssertTrue(store.sightings.contains { $0.id == mine.id })
+    }
+
+    /// A backup is old: an edit made since, on any device, is kept.
+    func testRestoringNeverUndoesANewerEdit() async throws {
+        var old = TestFixtures.sighting(code: "galah", at: Date(timeIntervalSince1970: 1_700_000_000))
+        old.updatedAt = "2026-01-01T00:00:00.000Z"
+        old.notes = "Old"
+        var edited = old
+        edited.updatedAt = "2026-02-01T00:00:00.000Z"
+        edited.notes = "Edited on the tablet"
+        server.put(SyncCore.row(for: edited))
+        let file = directory.appendingPathComponent("backup.json")
+        try BackupFile.write([old], to: file) { _ in nil }
+        _ = try await store.restoreBackup(from: file)
+        await sync.now()
+        XCTAssertEqual(store.sightings.map(\.notes), ["Edited on the tablet"])
+        XCTAssertEqual(server.rows.map(\.notes), ["Edited on the tablet"])
     }
 
     /// Sightings of a field-guide entry that was a duplicate move to the bird
@@ -211,13 +366,18 @@ private final class FakeServer {
     var isMember = true
     var isOffline = false
     var refusesTokens = false
+    /// Sightings of another account, which the database won't let us write.
+    var othersIds: Set<String> = []
+    /// Uploads arrive, but the connection is gone before the answer.
+    var losesAnswers = false
+    var secondsBetweenRows = 60.0
     private var clock = 0
 
     /// Saves a row the way the database does, stamping when it changed.
     func put(_ row: SightingRow) {
         clock += 1
         var row = row
-        row.updated_at = ISOTime.string(Date(timeIntervalSince1970: 1_800_000_000 + Double(clock) * 60))
+        row.updated_at = ISOTime.string(Date(timeIntervalSince1970: 1_800_000_000 + Double(clock) * secondsBetweenRows))
         rows.removeAll { $0.id == row.id }
         rows.append(row)
     }
@@ -243,13 +403,18 @@ private final class FakeServer {
             return reply(401)
         case "/rest/v1/bird_sightings" where request.httpMethod == "POST":
             uploads += 1
-            for row in try JSONDecoder().decode([SightingRow].self, from: request.httpBody ?? Data()) { put(row) }
+            let sent = try JSONDecoder().decode([SightingRow].self, from: request.httpBody ?? Data())
+            if sent.contains(where: { othersIds.contains($0.id) }) { return reply(403) }
+            sent.forEach(put)
+            if losesAnswers { throw URLError(.networkConnectionLost) }
             return reply(201)
         case "/rest/v1/bird_sightings":
             let query = URLComponents(url: url, resolvingAgainstBaseURL: true)?.queryItems ?? []
             let since = query.first { $0.name == "updated_at" }?.value?.replacingOccurrences(of: "gt.", with: "") ?? ""
             // The app never uploads the server's own columns, so they are added here.
-            let answer = try rows.filter { ($0.updated_at ?? "") > since }.map { row -> [String: Any] in
+            let limit = query.first { $0.name == "limit" }?.value.flatMap(Int.init) ?? 1000
+            let page = rows.filter { ($0.updated_at ?? "") > since }.sorted { ($0.updated_at ?? "") < ($1.updated_at ?? "") }.prefix(limit)
+            let answer = try page.map { row -> [String: Any] in
                 var fields = try JSONSerialization.jsonObject(with: JSONEncoder().encode(row)) as? [String: Any] ?? [:]
                 fields["updated_at"] = row.updated_at
                 fields["user_id"] = "u1"

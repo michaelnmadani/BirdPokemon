@@ -76,6 +76,24 @@ enum EBirdClient {
         return (bundled?.isEmpty == false && bundled?.hasPrefix("$(") == false) ? bundled : nil
     }
 
+    /// eBird's reports under the field guide's species codes and names. Many
+    /// field-guide codes aren't eBird's, and a few are eBird's code for a
+    /// different bird, so a report's code is only ever looked up in
+    /// `ebirdToCode`. Birds outside the field guide get a code of their own
+    /// ("ebird-<code>"). Mirrors `web/src/js/ebird-core.js`.
+    static func guideReports(_ reports: [NearbyReport], ebirdToCode: [String: String], species: [String: Species]) -> [NearbyReport] {
+        reports.map { report in
+            let known = ebirdToCode[report.speciesCode].flatMap { species[$0] }
+            return NearbyReport(
+                speciesCode: known?.ebirdCode ?? "ebird-\(report.speciesCode)",
+                comName: known?.commonName ?? report.comName,
+                sciName: known?.scientificName ?? report.sciName,
+                locName: report.locName, obsDt: report.obsDt, howMany: report.howMany,
+                lat: report.lat, lng: report.lng, source: report.source
+            )
+        }
+    }
+
     static func recentNearby(latitude: Double, longitude: Double, km: Double, days: Int = 30,
                              session: URLSession = .shared, defaults: UserDefaults = .standard) async throws -> Result {
         guard let key = apiKey(defaults: defaults) else { throw EBirdError.missingKey }

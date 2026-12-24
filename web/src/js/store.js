@@ -34,6 +34,7 @@ export class SightingStore extends EventTarget {
     this.keepTombstones = keepTombstones;
     this.merged = merged;
     this.tombstones = [];          // [{ id, deletedAt, sighting }]
+    this.sent = new Set();         // ids the account may have, whether or not its answer arrived
     this.db = null;
     this.sightings = [];
     this.collected = new Set();
@@ -162,9 +163,9 @@ export class SightingStore extends EventTarget {
 
   async delete(ids) {
     const deletedAt = new Date().toISOString();
-    // Only sightings the account knows about need their deletion passed on.
+    // Only sightings the account may know about need their deletion passed on.
     const marks = this.keepTombstones
-      ? this.sightings.filter((s) => ids.includes(s.id) && s.pushedAt).map((sighting) => ({ id: sighting.id, deletedAt, sighting }))
+      ? this.sightings.filter((s) => ids.includes(s.id) && (s.pushedAt || this.sent.has(s.id))).map((sighting) => ({ id: sighting.id, deletedAt, sighting }))
       : [];
     const tx = this.db.transaction(['sightings', 'photos', 'tombstones'], 'readwrite');
     for (const id of ids) {
@@ -201,6 +202,11 @@ export class SightingStore extends EventTarget {
     ]);
   }
 
+  /** These sightings are about to be uploaded. Deleted from now on, they have to be deleted from the account too. */
+  sending(ids) {
+    for (const id of ids) this.sent.add(id);
+  }
+
   /** Records that these sightings, as they were when uploaded, are on the account. */
   async markPushed(uploaded) {
     const tx = this.db.transaction('sightings', 'readwrite');
@@ -208,7 +214,7 @@ export class SightingStore extends EventTarget {
     for (const was of uploaded) {
       const now = this.get(was.id);
       if (!now) continue; // deleted meanwhile
-      const next = { ...now, pushedAt: stamp(was) }; // edited meanwhile: still pending
+      const { restoredAt, ...next } = { ...now, pushedAt: stamp(was) }; // edited meanwhile: still pending
       tx.objectStore('sightings').put(next);
       marked.set(next.id, next);
     }
@@ -226,6 +232,32 @@ export class SightingStore extends EventTarget {
     this.tombstones = this.tombstones.filter((t) => !ids.includes(t.id));
   }
 
+  /** Gives sightings new ids: [old, new] pairs. One that's already here under its new id only leaves its photo, if that's missing. */
+  async changeIds(pairs) {
+    if (!pairs.length) return;
+    const photos = new Map();
+    for (const [old] of pairs) photos.set(old, await request(this.db.transaction('photos').objectStore('photos').get(old)));
+    const ids = new Map(pairs);
+    const tx = this.db.transaction(['sightings', 'photos'], 'readwrite');
+    const list = new Map(this.sightings.filter((s) => !ids.has(s.id)).map((s) => [s.id, s]));
+    for (const s of this.sightings.filter((x) => ids.has(x.id))) {
+      const id = ids.get(s.id);
+      const here = list.get(id);
+      const photo = here?.hasPhoto === false || !here ? photos.get(s.id) : null;
+      tx.objectStore('sightings').delete(s.id);
+      tx.objectStore('photos').delete(s.id);
+      if (here && !photo) continue;
+      const next = here ? { ...here, hasPhoto: true, photoElsewhere: false }
+        : { ...s, id, pushedAt: null, restoredAt: s.restoredAt ?? new Date().toISOString() };
+      tx.objectStore('sightings').put(next);
+      if (photo) tx.objectStore('photos').put({ ...photo, id });
+      list.set(id, next);
+    }
+    await done(tx);
+    for (const [old] of pairs) this.#revoke(old);
+    this.#set([...list.values()]);
+  }
+
   /** The account's copy is gone: everything here is new to it again. */
   async forgetAccount() {
     const sightings = this.sightings.map((s) => ({ ...s, pushedAt: null }));
@@ -234,6 +266,7 @@ export class SightingStore extends EventTarget {
     tx.objectStore('tombstones').clear();
     await done(tx);
     this.tombstones = [];
+    this.sent.clear();
     this.#set(sightings);
   }
 
@@ -293,26 +326,38 @@ export class SightingStore extends EventTarget {
   /**
    * Adds the sightings from a backup that aren't here already (matched by
    * id), so restoring twice or onto a phone with newer sightings is safe.
-   * -> { added, skipped }
+   * Sightings that came from the account without their photos get them back.
+   * -> { added, photos, skipped }
    */
   async importBackup(data) {
     if (data?.kind !== 'backup' || !Array.isArray(data.sightings)) throw new Error('That file isn’t a bird collection backup.');
-    const have = new Set(this.sightings.map((s) => s.id));
-    const fresh = data.sightings.filter((s) => s?.id && s.speciesCode && s.capturedAt && !have.has(s.id));
+    const usable = data.sightings.filter((s) => s?.id && s.speciesCode && s.capturedAt);
+    const isHere = (s) => Boolean(this.get(s.id));
+    const missingPhoto = (s) => s.photo?.full && this.get(s.id)?.hasPhoto === false;
     // Decode photos before opening the transaction (it closes if left idle).
     const photos = new Map();
-    for (const s of fresh) {
+    for (const s of usable.filter((s) => !isHere(s) || missingPhoto(s))) {
       if (!s.photo?.full) continue;
       photos.set(s.id, { id: s.id, full: await dataURLToBlob(s.photo.full), thumb: s.photo.thumb ? await dataURLToBlob(s.photo.thumb) : undefined });
     }
     // A restored sighting must be uploaded again, whatever account the backup came from.
-    const records = fresh.map(({ photo, pushedAt, photoElsewhere, ...sighting }) => moveMerged({ ...sighting, hasPhoto: photos.has(sighting.id) }, this.merged));
-    const tx = this.db.transaction(['sightings', 'photos'], 'readwrite');
-    for (const r of records) tx.objectStore('sightings').put(r);
-    for (const p of photos.values()) tx.objectStore('photos').put(p);
+    // `restoredAt`: it was wanted back then, even if the account has it as deleted (see sync-core.js).
+    const restoredAt = new Date().toISOString();
+    const fresh = usable.filter((s) => !isHere(s)); // looked up again: a sync may have added some meanwhile
+    const records = fresh.map(({ photo, pushedAt, photoElsewhere, ...sighting }) => moveMerged({ ...sighting, restoredAt, hasPhoto: photos.has(sighting.id) }, this.merged));
+    const ids = new Set(records.map((r) => r.id));
+    const filled = new Map(this.sightings.filter((s) => s.hasPhoto === false && photos.has(s.id))
+      .map((s) => [s.id, { ...s, hasPhoto: true, photoElsewhere: false }]));
+    const tx = this.db.transaction(['sightings', 'photos', 'tombstones'], 'readwrite');
+    for (const r of [...records, ...filled.values()]) {
+      tx.objectStore('sightings').put(r);
+      if (photos.has(r.id)) tx.objectStore('photos').put(photos.get(r.id));
+    }
+    for (const id of ids) tx.objectStore('tombstones').delete(id); // no longer to be deleted from the account
     await done(tx);
-    this.#set([...this.sightings, ...records]);
-    return { added: records.length, skipped: data.sightings.length - records.length };
+    this.tombstones = this.tombstones.filter((t) => !ids.has(t.id));
+    this.#set([...this.sightings.map((s) => filled.get(s.id) ?? s), ...records]);
+    return { added: records.length, photos: filled.size, skipped: data.sightings.length - records.length - filled.size };
   }
 
   #revoke(id) {

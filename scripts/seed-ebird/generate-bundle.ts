@@ -12,6 +12,9 @@
  * region (AU has ~550 LGAs) and score each species by how many of them
  * reported it in the last 30 days — a decent proxy for "likely to be seen".
  *
+ * Species already in the bundle are recognised through ebird_<REGION>.json, as
+ * many of their codes aren't eBird's; new ones are added to it.
+ *
  * Merging is non-destructive: species already in the bundle keep their
  * hand-curated colours, sizes and photos, and are never dropped. New species
  * get a size guessed from their taxonomic order and empty colours, to be
@@ -20,7 +23,7 @@
 import "dotenv/config";
 import pLimit from "p-limit";
 import {
-  bundleExists, hasFlag, parseArg, readBundle, writeBundle,
+  bundleExists, hasFlag, newToGuide, parseArg, readBundle, readEbirdCodes, realEbirdCode, writeBundle, writeEbirdCodes,
   type BundledSpecies, type SizeCategory,
 } from "./lib/bundle.ts";
 
@@ -133,27 +136,35 @@ async function main() {
   const scores = await frequencyScores();
   const taxonOrder = new Map(taxonomy.map((t, i) => [t.speciesCode, i]));
   const byCode = new Map(existing.map((s) => [s.ebirdCode, s]));
+  const ebirdCodes = readEbirdCodes(region);
 
-  const ranked = [...candidates].sort((a, b) => (scores.get(b.speciesCode) ?? 0) - (scores.get(a.speciesCode) ?? 0));
+  const { fresh, blocked } = newToGuide(candidates, new Set(byCode.keys()), ebirdCodes);
+  for (const t of blocked) console.warn(`Not added: ${t.comName}. The guide uses its code, ${t.speciesCode}, for another bird; add it by hand under a new one.`);
+  const ranked = fresh.sort((a, b) => (scores.get(b.speciesCode) ?? 0) - (scores.get(a.speciesCode) ?? 0));
   const chosen = new Map(byCode);
   for (const t of ranked) {
     if (chosen.size >= count) break;
-    if (!chosen.has(t.speciesCode)) chosen.set(t.speciesCode, fromTaxonomy(t));
+    chosen.set(t.speciesCode, fromTaxonomy(t));
+    ebirdCodes[t.speciesCode] = t.speciesCode;
   }
 
-  // Refresh names/taxonomy from eBird but keep curated fields.
+  // Refresh names/taxonomy from eBird but keep curated fields. Only for birds with
+  // eBird's own code: the others keep the names chosen for them.
   const taxonByCode = new Map(candidates.map((t) => [t.speciesCode, t]));
   const merged = [...chosen.values()].map((s) => {
     const t = taxonByCode.get(s.ebirdCode);
-    if (!t) return s;
+    if (!t || realEbirdCode(s) !== s.ebirdCode) return s;
     return { ...s, commonName: t.comName, scientificName: t.sciName, order: t.order,
              family: t.familySciName ?? s.family, familyCommonName: t.familyComName ?? s.familyCommonName };
   });
-  merged.sort((a, b) => (taxonOrder.get(a.ebirdCode) ?? 1e9) - (taxonOrder.get(b.ebirdCode) ?? 1e9));
+  merged.sort((a, b) => (taxonOrder.get(realEbirdCode(a)) ?? 1e9) - (taxonOrder.get(realEbirdCode(b)) ?? 1e9));
 
   const added = merged.length - existing.length;
   console.log(`\n${merged.length} species (${added} new). New species need colours: run enrich.ts and fetch-thumbnails.ts.`);
-  if (!dryRun) console.log(`Wrote ${writeBundle(region, merged)}`);
+  if (!dryRun) {
+    console.log(`Wrote ${writeBundle(region, merged)}`);
+    writeEbirdCodes(region, ebirdCodes);
+  }
 }
 
 main().catch((err) => {

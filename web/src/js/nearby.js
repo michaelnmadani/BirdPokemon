@@ -26,10 +26,11 @@ export function sightingsWithin(sightings, center, km = RADIUS_KM) {
 export function summarizeNearby({ mine, reports, center, km = RADIUS_KM, lookup }) {
   const entries = new Map();
   const entry = (code, name, sciName) => {
-    if (!entries.has(code)) {
-      entries.set(code, { code, name, sciName, species: lookup(code), mine: [], report: null, lastSeen: new Date(0) });
-    }
-    return entries.get(code);
+    const species = lookup(code);
+    // Birds outside the field guide have a different code in each source, so their (two-word) scientific name joins them.
+    const key = species ? code : sciName?.toLowerCase().split(' ').slice(0, 2).join(' ') || code;
+    if (!entries.has(key)) entries.set(key, { code, name, sciName, species, mine: [], report: null, lastSeen: new Date(0) });
+    return entries.get(key);
   };
   for (const s of sightingsWithin(mine, center, km)) {
     const e = entry(s.speciesCode, s.speciesCommonName, s.speciesSciName);

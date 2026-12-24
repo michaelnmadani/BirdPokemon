@@ -1,7 +1,7 @@
 // BirdNET+ V3.0 sound identification in the browser, via LiteRT.js (WASM).
 // The models (~61 MB) download on first use and are kept in Cache Storage,
 // so after that it works offline. Models: Apache-2.0, the BirdNET Team.
-import { liteRt } from './litert-runtime.js';
+import { importOnline, liteRt } from './litert-runtime.js';
 import { HOP, SAMPLE_RATE, WINDOW, amrFrom3gp, amrKind, findTwins, isSilent, mapLabels, mergeTwins, mixToMono, parseLabels, resample, toLogits } from './soundid-core.js';
 
 // The service worker keeps models by URL and drops the folders of older ones
@@ -22,14 +22,14 @@ async function cache() {
   return 'caches' in window ? caches.open(CACHE_NAME) : null;
 }
 
-/** Is the model part of this build? (false when the build skipped it) */
+/** Is the model part of this build? false when the build skipped it, null when there's no connection to find out. */
 export async function isAvailable() {
   if (await isDownloaded()) return true;
   try {
     const resp = await fetch(MODEL_URL, { method: 'HEAD' });
     return resp.ok;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -147,7 +147,7 @@ export async function decodeFile(file) {
   // AMR (raw, or inside the 3GP/3GA files Android recorders make) — browsers can't decode it.
   const amr = amrKind(bytes) ? bytes : (/\.(3gp|3ga|3gpp)$/i.test(file.name) || isIsoMedia(bytes)) ? amrFrom3gp(bytes) : null;
   if (amr) {
-    const { default: decodeAmr } = await import('../vendor/amr/decode-amr.js');
+    const { default: decodeAmr } = await importOnline(new URL('../vendor/amr/decode-amr.js', import.meta.url).href);
     const { channelData, sampleRate } = await decodeAmr(amr);
     if (!channelData.length) throw new Error('The AMR recording has no audio in it.');
     if (channelData[0].length / sampleRate > MAX_FILE_SECONDS) throw new Error(TOO_LONG);

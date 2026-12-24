@@ -210,7 +210,7 @@ struct NearbyView: View {
                                                 longitudinalMeters: NearbySummary.radiusKm * 2400))
             await loadReports()
         } catch {
-            locationError = error.localizedDescription
+            if !Task.isCancelled { locationError = error.localizedDescription }
         }
     }
 
@@ -221,7 +221,8 @@ struct NearbyView: View {
         others = .loading
         let km = NearbySummary.radiusKm
         let taxa = catalog.taxonToCode
-        let species = Dictionary(uniqueKeysWithValues: Set(taxa.values).compactMap { code in catalog.species(code: code).map { (code, $0) } })
+        let ebirdCodes = catalog.ebirdToCode
+        let species = Dictionary(uniqueKeysWithValues: Set(taxa.values).union(ebirdCodes.values).compactMap { code in catalog.species(code: code).map { (code, $0) } })
         async let inat = Self.attempt {
             let result = try await INatClient.recentNearby(latitude: center.latitude, longitude: center.longitude, km: km,
                                                            taxonToCode: taxa, species: species)
@@ -229,7 +230,7 @@ struct NearbyView: View {
         }
         async let ebird = EBirdClient.apiKey() == nil ? nil : Self.attempt {
             let result = try await EBirdClient.recentNearby(latitude: center.latitude, longitude: center.longitude, km: km)
-            return (result.reports, result.fetchedAt, result.cached)
+            return (EBirdClient.guideReports(result.reports, ebirdToCode: ebirdCodes, species: species), result.fetchedAt, result.cached)
         }
         var found: [NearbyReport] = []
         var sources: [String] = []
@@ -249,8 +250,11 @@ struct NearbyView: View {
                 break
             }
         }
+        // Leaving the screen cancels the requests. That says nothing about the connection: load again next time.
+        if Task.isCancelled { return others = .idle }
         reports = found
-        lastLoad = Date()
+        // Without fresh reports, coming back to this screen tries again.
+        lastLoad = sources.isEmpty || cached ? nil : Date()
         let problem = problems.isEmpty ? nil : problems.joined(separator: " ")
         others = sources.isEmpty ? .failed(problem ?? "") : .loaded(sources: sources, fetchedAt: fetchedAt, cached: cached, problem: problem)
     }

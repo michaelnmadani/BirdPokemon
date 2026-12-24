@@ -11,8 +11,31 @@ export const stamp = (s) => s.updatedAt ?? s.createdAt ?? s.capturedAt;
 /** Sightings changed here since they were last uploaded. */
 export const pending = (sightings) => sightings.filter((s) => s.pushedAt !== stamp(s));
 
-/** Local sighting -> row for the server (every column, so nothing is left stale). */
+/**
+ * Restored from a backup and not on the account yet. The account may know it
+ * as deleted, or have a newer edit, so its copy has to be read first.
+ */
+export const restored = (sightings) => sightings.filter((s) => s.restoredAt);
+
+/**
+ * The id this account uses for a sighting whose own id belongs to someone
+ * else's account (their backup was restored here). Always the same one, so
+ * restoring that backup again doesn't add everything twice.
+ */
+export async function ownId(userId, id) {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${userId}:${id}`.toLowerCase())));
+  digest[6] = (digest[6] & 0x0f) | 0x80; // a UUID of version 8: made its own way
+  digest[8] = (digest[8] & 0x3f) | 0x80;
+  const hex = [...digest.subarray(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+}
+
+/**
+ * Local sighting -> row for the server (every column, so nothing is left stale).
+ * A deleted sighting's place and notes are wiped from the account too.
+ */
 export function toRow(s, deletedAt = null) {
+  const kept = deletedAt ? {} : s;
   return {
     id: s.id,
     species_code: s.speciesCode,
@@ -21,11 +44,12 @@ export function toRow(s, deletedAt = null) {
     captured_at: s.capturedAt,
     created_at: s.createdAt ?? s.capturedAt,
     client_updated_at: deletedAt ?? stamp(s),
-    latitude: s.latitude ?? null,
-    longitude: s.longitude ?? null,
-    location_accuracy: s.locationAccuracy ?? null,
-    location_source: s.locationSource ?? null,
-    notes: s.notes ?? null,
+    latitude: kept.latitude ?? null,
+    longitude: kept.longitude ?? null,
+    location_accuracy: kept.locationAccuracy ?? null,
+    location_source: kept.locationSource ?? null,
+    // One the server finds too long would hold up everything else. The whole text stays here.
+    notes: kept.notes ? [...kept.notes].slice(0, 4000).join('') : null,
     ml_top_prediction: s.mlTopPrediction ?? null,
     ml_top_confidence: s.mlTopConfidence ?? null,
     identified_by: s.identifiedBy ?? null,
@@ -84,7 +108,9 @@ export function mergeRemote(localSightings, rows) {
     const remoteAt = iso(row.client_updated_at);
     if (local && stamp(local) > remoteAt) continue; // this device has the newer edit
     if (row.deleted_at) {
-      if (local) deletes.push(row.id);
+      // Restored from a backup since it was deleted: it stays, and just newer than the deletion so the account takes it back.
+      if (local?.restoredAt > remoteAt) upserts.push({ ...local, updatedAt: new Date(Date.parse(remoteAt) + 1).toISOString() });
+      else if (local) deletes.push(row.id);
       continue;
     }
     if (local && stamp(local) === remoteAt && local.pushedAt === remoteAt) continue; // already in step

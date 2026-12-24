@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fromRow, mergeRemote, pending, stamp, toRow } from '../../src/js/sync-core.js';
+import { fromRow, mergeRemote, ownId, pending, stamp, toRow } from '../../src/js/sync-core.js';
 
 const local = (over = {}) => ({
   id: 'a', userId: 'local', speciesCode: 'emu1', speciesCommonName: 'Emu', speciesSciName: 'Dromaius novaehollandiae',
@@ -26,6 +26,15 @@ test('rows carry every detail except the photo itself', () => {
   assert.equal(toRow(local({ hasPhoto: false, photoElsewhere: true })).has_photo, true, 'a photo on another device is not forgotten');
   const gone = toRow(local(), '2026-12-05T00:00:00.000Z');
   assert.deepEqual([gone.deleted_at, gone.client_updated_at], ['2026-12-05T00:00:00.000Z', '2026-12-05T00:00:00.000Z']);
+  assert.deepEqual([gone.latitude, gone.longitude, gone.location_accuracy, gone.location_source, gone.notes], [null, null, null, null, null], 'a deletion wipes the place and notes');
+  assert.equal(toRow(local({ notes: '🦜'.repeat(5000) })).notes, '🦜'.repeat(4000), 'the server takes at most 4000 characters');
+});
+
+test('a sighting from someone else\'s backup always gets the same new id', async () => {
+  const id = await ownId('U1', 'AB0D3F1E-0000-4000-8000-00000000000A');
+  assert.equal(id, 'f81f8412-f694-83cd-8781-2449a2b8b28a', 'as in the iPhone app (SyncTests.swift)');
+  assert.equal(await ownId('u1', 'ab0d3f1e-0000-4000-8000-00000000000a'), id);
+  assert.notEqual(await ownId('u2', 'ab0d3f1e-0000-4000-8000-00000000000a'), id);
 });
 
 test('a sighting from another device arrives without its photo', () => {
@@ -50,6 +59,22 @@ test('the newest edit wins, in both directions', () => {
   assert.deepEqual(mergeRemote([editedHere], [newer]), { upserts: [], deletes: [] }, 'the local edit is newer and stays');
 
   assert.deepEqual(mergeRemote([mine], [{ ...toRow(mine), client_updated_at: '2026-12-01T01:00:05+00:00' }]), { upserts: [], deletes: [] }, 'already in step');
+});
+
+test('a sighting restored from a backup beats an earlier deletion, but not a newer edit or a later deletion', () => {
+  const back = local({ restoredAt: '2026-12-10T00:00:00.000Z' });
+  const deleted = toRow(local(), '2026-12-06T00:00:00.000Z');
+  const { upserts, deletes } = mergeRemote([back], [deleted]);
+  assert.deepEqual(deletes, []);
+  assert.deepEqual(upserts, [{ ...back, updatedAt: '2026-12-06T00:00:00.001Z' }]);
+  assert.equal(pending(upserts).length, 1, 'goes back up');
+
+  const edited = { ...toRow(local()), notes: 'Edited since', client_updated_at: '2026-12-05T00:00:00.000Z' };
+  const kept = mergeRemote([back], [edited]).upserts[0];
+  assert.deepEqual([kept.notes, kept.hasPhoto, kept.restoredAt], ['Edited since', true, undefined]);
+
+  const later = toRow(local(), '2026-12-11T00:00:00.000Z');
+  assert.deepEqual(mergeRemote([back], [later]), { upserts: [], deletes: ['a'] });
 });
 
 test('deletions and new sightings carry across', () => {

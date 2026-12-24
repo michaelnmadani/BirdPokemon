@@ -32,6 +32,9 @@ enum BackupReminder {
 
     /// A dated file name in the temporary folder.
     static func newFile() -> URL {
-        FileManager.default.temporaryDirectory.appendingPathComponent("bird-collection-backup-\(ISOTime.string(Date()).prefix(10)).json")
+        let day = DateFormatter()
+        day.locale = Locale(identifier: "en_US_POSIX")
+        day.dateFormat = "yyyy-MM-dd" // here, not in Greenwich
+        return FileManager.default.temporaryDirectory.appendingPathComponent("bird-collection-backup-\(day.string(from: Date())).json")
     }
 }

@@ -47,7 +47,7 @@ struct CaptureFlowView: View {
         }
         .fullScreenCover(isPresented: $showCamera) {
             CameraView { image in
-                photo = CapturedPhoto(image: image, source: .camera)
+                photo = CapturedPhoto(image: image, source: .camera, takenAt: Date())
                 showCamera = false
             } onCancel: {
                 showCamera = false

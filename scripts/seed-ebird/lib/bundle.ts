@@ -74,6 +74,40 @@ export function bundlePath(region: string): string {
   return resolve(SEEDS_DIR, `taxonomy_${region.toUpperCase()}.json`);
 }
 
+/** ebird_<REGION>.json: eBird's own species code -> `ebirdCode`, which is often different. */
+export function ebirdCodesPath(region: string): string {
+  return resolve(SEEDS_DIR, `ebird_${region.toUpperCase()}.json`);
+}
+
+export function readEbirdCodes(region: string): Record<string, string> {
+  const path = ebirdCodesPath(region);
+  return existsSync(path) ? (JSON.parse(readFileSync(path, "utf-8")) as Record<string, string>) : {};
+}
+
+export function writeEbirdCodes(region: string, codes: Record<string, string>): void {
+  const sorted = Object.fromEntries(Object.entries(codes).sort(([a], [b]) => (a < b ? -1 : 1)));
+  writeFileSync(ebirdCodesPath(region), JSON.stringify(sorted));
+}
+
+/** The species' code on eBird, from its page there. */
+export function realEbirdCode(species: Pick<BundledSpecies, "ebirdURL">): string {
+  return species.ebirdURL.split("/").pop() ?? "";
+}
+
+/**
+ * eBird species that aren't in the field guide yet. One whose code the guide
+ * already uses for another bird can't be added under it, so it's `blocked`.
+ */
+export function newToGuide<T extends { speciesCode: string }>(
+  candidates: T[], guideCodes: Set<string>, ebirdCodes: Record<string, string>,
+): { fresh: T[]; blocked: T[] } {
+  const unknown = candidates.filter((c) => !(c.speciesCode in ebirdCodes));
+  return {
+    fresh: unknown.filter((c) => !guideCodes.has(c.speciesCode)),
+    blocked: unknown.filter((c) => guideCodes.has(c.speciesCode)),
+  };
+}
+
 export function bundleExists(region: string): boolean {
   return existsSync(bundlePath(region));
 }

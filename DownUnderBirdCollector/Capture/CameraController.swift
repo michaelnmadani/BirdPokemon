@@ -13,6 +13,8 @@ final class CameraController: UIViewController, AVCapturePhotoCaptureDelegate {
     private let photoOutput = AVCapturePhotoOutput()
     private var device: AVCaptureDevice?
     private let previewLayer = AVCaptureVideoPreviewLayer()
+    /// Knows which way up the phone is held (the screen itself stays upright).
+    private var rotation: AVCaptureDevice.RotationCoordinator?
     private var isConfigured = false
 
     /// `videoZoomFactor` that corresponds to the main wide lens ("1x").
@@ -128,6 +130,7 @@ final class CameraController: UIViewController, AVCapturePhotoCaptureDelegate {
                 if let connection = self.previewLayer.connection, connection.isVideoRotationAngleSupported(90) {
                     connection.videoRotationAngle = 90
                 }
+                self.rotation = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: self.previewLayer)
                 self.shutterButton.isEnabled = true
                 self.zoomButton.isHidden = maxFactor <= wide
                 self.updateZoomLabel(factor: wide)
@@ -255,6 +258,11 @@ final class CameraController: UIViewController, AVCapturePhotoCaptureDelegate {
         shutterButton.isEnabled = false
         let settings = AVCapturePhotoSettings()
         settings.photoQualityPrioritization = .quality
+        // Taken with the phone on its side, the photo is saved that way round.
+        if let angle = rotation?.videoRotationAngleForHorizonLevelCapture,
+           let connection = photoOutput.connection(with: .video), connection.isVideoRotationAngleSupported(angle) {
+            connection.videoRotationAngle = angle
+        }
         photoOutput.capturePhoto(with: settings, delegate: self)
     }
 
