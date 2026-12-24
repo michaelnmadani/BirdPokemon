@@ -11,11 +11,26 @@ const CHECK_EVERY = 5 * 60 * 1000;
 // as it is, and the update carries on in the background.
 const CHECK_MS = 4000; // since the page started
 const DOWNLOAD_MS = 12000;
+// The old version hands over once it's idle. A request that reaches it just then
+// starts it up again, and the browser waits 30 s or more before it retries. So
+// it's asked when the page has requested nothing for a moment.
+const QUIET_MS = 400;
+const QUIET_LIMIT_MS = 4000; // ask anyway after this
 const UPDATED = 'updated'; // in sessionStorage, across the reload
 // Screens with nothing half-done on them to lose.
 const BROWSING = ['collection', 'guide', 'species', 'groups', 'group', 'sightings', 'badges', 'map', 'nearby', 'credits'];
 
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+/** Resolves when nothing has finished loading for a moment. */
+async function quiet() {
+  const start = performance.now();
+  let last = start;
+  const loads = new PerformanceObserver(() => { last = performance.now(); });
+  loads.observe({ type: 'resource' });
+  while (performance.now() - last < QUIET_MS && performance.now() - start < QUIET_LIMIT_MS) await wait(50);
+  loads.disconnect();
+}
 
 /** Has it just moved to a new version? True once. */
 export function justUpdated() {
@@ -64,6 +79,7 @@ function follow(registration, getApp, hadVersion) {
   const sw = navigator.serviceWorker;
   let asked = false; // tapped "Update now"
   let reloading = false;
+  let handingOver = false;
   let replaced = false; // the new version already runs (e.g. started from another tab)
   let lastCheck = Date.now();
 
@@ -78,9 +94,18 @@ function follow(registration, getApp, hadVersion) {
   };
   const safeNow = () => splashShowing() || (safeToReload(getApp()) && (!touched || document.hidden));
   const pending = () => replaced || !!registration.waiting;
-  const apply = () => {
-    if (replaced) reload();
-    else registration.waiting?.postMessage('take-over'); // then controllerchange, below
+  const apply = async () => {
+    if (replaced) {
+      reload();
+      return;
+    }
+    if (handingOver) return;
+    handingOver = true;
+    // In the background there's nothing to wait for, and a phone may soon pause the page.
+    if (!document.hidden) await quiet();
+    handingOver = false;
+    if (asked || safeNow()) registration.waiting?.postMessage('take-over'); // then controllerchange, below
+    else offer();
   };
   const offer = () => {
     if (!hadVersion || !pending()) return;
