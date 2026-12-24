@@ -22,7 +22,8 @@ const fixture = (name) => resolve(root, 'tests/fixtures', name);
 const TAXONOMY = JSON.parse(readFileSync(resolve(root, '../DownUnderBirdCollector/Resources/Seeds/taxonomy_AU.json'), 'utf8'));
 const TOTAL = TAXONOMY.length;
 const PHOTOS = TAXONOMY.filter((s) => s.thumbnailURL).length;
-const port = 5000 + Math.floor(Math.random() * 1000);
+// Above every port browsers refuse to open (5060, 6000 and others).
+const port = 20000 + Math.floor(Math.random() * 1000);
 const base = `http://127.0.0.1:${port}/`;
 const shots = process.env.SCREENSHOTS ? resolve(root, 'test-results') : null;
 if (shots) mkdirSync(shots, { recursive: true });
@@ -964,7 +965,31 @@ try {
     try {
       await supabase.attach(phone);
       let app = await phone.newPage();
-      const onBuild = (build) => app.waitForFunction((b) => document.documentElement.dataset.build === b && window.dubc, build, { timeout: 15000 });
+      // Asked to hand over while it's fetching photos, the old service worker may only do so once the
+      // browser stops it for being idle (30 s). That never happens here, as Playwright debugs every
+      // worker, so this stops it instead. A new version that hasn't been told to take over still waits.
+      const onBuild = async (build, ready = () => !!window.dubc) => {
+        const cdp = await app.context().newCDPSession(app);
+        const versions = new Map();
+        cdp.on('ServiceWorker.workerVersionUpdated', (e) => e.versions.forEach((v) => versions.set(v.versionId, v)));
+        await cdp.send('ServiceWorker.enable');
+        let waitingSince = 0;
+        const idle = setInterval(() => {
+          const all = [...versions.values()].filter((v) => v.runningStatus === 'running');
+          if (!all.some((v) => v.status === 'installed')) waitingSince = 0;
+          else if (!waitingSince) waitingSince = Date.now();
+          else if (Date.now() - waitingSince > 3000) {
+            for (const v of all) if (v.status === 'activated') cdp.send('ServiceWorker.stopWorker', { versionId: v.versionId }).catch(() => {});
+          }
+        }, 500);
+        try {
+          await app.waitForFunction((b) => document.documentElement.dataset.build === b, build, { timeout: 15000 });
+          await app.waitForFunction(ready, null, { timeout: 15000 });
+        } finally {
+          clearInterval(idle);
+          await cdp.detach().catch(() => {});
+        }
+      };
       const reopen = async (context = phone) => {
         await app.close();
         app = await context.newPage();
@@ -1064,7 +1089,7 @@ try {
         await app.waitForFunction(() => navigator.serviceWorker.ready.then(() => !!navigator.serviceWorker.controller));
         publish('v7');
         await reopen(signedOut);
-        await app.waitForFunction(() => document.documentElement.dataset.build === 'v7', null, { timeout: 15000 });
+        await onBuild('v7', () => true);
         await app.getByRole('button', { name: 'Sign in' }).waitFor();
         assert.equal(await app.locator('#update-bar').count(), 0);
       } finally {
