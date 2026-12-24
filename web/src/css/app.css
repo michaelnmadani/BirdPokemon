@@ -853,6 +853,10 @@ dialog.hatch[open] { display: grid; place-items: center; animation: fade-in 0.25
 .splash-title { margin: 44px 0 0; text-align: center; font: 400 2.7rem/1 var(--display); display: grid; text-shadow: 0 3px 0 rgb(37 23 56 / 0.45); }
 .splash-title span { animation: title-in 0.5s var(--spring) 1.4s backwards; }
 .splash-title span + span { animation-delay: 1.52s; }
+#splash.noted { animation: none; }
+.splash-note { position: absolute; inset: auto 0 calc(28px + env(safe-area-inset-bottom)); margin: 0; text-align: center; color: #251738; font-weight: 600; animation: note-in 0.3s; }
+.splash-note small { display: block; margin-top: 4px; font-weight: 400; }
+@keyframes note-in { from { opacity: 0; } }
 @keyframes title-in { from { transform: translateY(46px) scale(0.7); opacity: 0; } }
 
 /* Narrow phones: the tabs keep their words and drop the counts. */

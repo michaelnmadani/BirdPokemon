@@ -1,26 +1,45 @@
 // Clears the start-up splash (markup in index.html, animation in app.css) once
-// its animation has played and the app behind it is ready. It shows once per
+// its animation has played, the app behind it is ready and js/update.js has
+// looked for a new version. It shows once per
 // launch: reloading within a session skips it.
 import { motionOK } from './motion.js';
+import { h } from './ui.js';
 
 const PLAY_MS = 2300;
 const STILL_MS = 800; // reduced motion: a still picture, briefly
 const splash = document.getElementById('splash');
 
-let skip = () => {};
-const played = splash
-  ? new Promise((resolve) => {
-    skip = resolve;
-    // Counted from when the page started, not from when this script loaded.
-    setTimeout(resolve, Math.max(0, (motionOK() ? PLAY_MS : STILL_MS) - performance.now()));
-  })
-  : Promise.resolve();
-splash?.addEventListener('pointerdown', () => skip(), { once: true });
+let showing = !!splash?.isConnected;
+let holding = Promise.resolve();
+// Counted from when the page started, not from when this script loaded.
+const played = new Promise((resolve) => {
+  setTimeout(resolve, Math.max(0, (motionOK() ? PLAY_MS : STILL_MS) - performance.now()));
+});
+const skipped = new Promise((resolve) => {
+  splash?.addEventListener('pointerdown', resolve, { once: true });
+});
+
+/** Is it still covering the app? */
+export const splashShowing = () => showing;
+
+/** Keeps it up until `promise` settles, unless it's tapped. */
+export function holdSplash(promise) {
+  holding = promise.catch(() => {});
+}
+
+/** A line of text under the title. */
+export function splashNote(text) {
+  if (!showing) return;
+  splash.classList.add('noted'); // js is running: no need to give up
+  splash.append(h('p.splash-note', text, h('small', 'Tap to skip')));
+}
 
 /** Resolves when the splash has gone. Call once the first screen is in place. */
 export async function clearSplash({ now = false } = {}) {
-  if (!splash?.isConnected) return;
-  if (!now) await played;
+  if (!showing) return;
+  if (!now) await Promise.race([skipped, Promise.all([played, holding])]);
+  if (!showing) return;
+  showing = false;
   try {
     sessionStorage.setItem('splashed', '1');
   } catch {
