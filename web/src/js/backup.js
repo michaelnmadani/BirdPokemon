@@ -33,7 +33,7 @@ export const backupDue = (store) => reminderDue({ sightings: atRisk(store), last
 export const snoozeReminder = () => write(SNOOZE, new Date(Date.now() + SNOOZE_DAYS * 86400000).toISOString());
 
 /** Hands a file to the phone's share sheet, or downloads it. Throws an AbortError when the person changes their mind. */
-export async function saveFile(file, title) {
+async function saveFile(file, title) {
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title });

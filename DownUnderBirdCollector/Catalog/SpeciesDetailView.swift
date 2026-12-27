@@ -4,12 +4,12 @@ import SwiftUI
 struct SpeciesDetailView: View {
     let species: Species
 
-    private enum Picture { case mine, painting, photo }
+    private enum Picture { case mine, photo }
 
     @EnvironmentObject private var store: SightingStore
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var catalog: SpeciesCatalog
-    /// nil: your own photo if you have one, else the Settings choice.
+    /// nil: your own photo if you have one, else the field guide's.
     @State private var picture: Picture?
     /// Logging a sighting of this bird without a photo, straight from its page.
     @State private var isLogging = false
@@ -57,21 +57,16 @@ struct SpeciesDetailView: View {
 
     // MARK: - Picture
 
-    /// Your own photo leads once you have one; the field guide's pictures are a tap away.
+    /// Your own photo leads once you have one; the field guide's picture is a tap away.
     private var heroPicture: some View {
         let own = store.sightings(of: species.ebirdCode).first { $0.hasPhoto }
-        let artwork = catalog.artwork(for: species)
-        let guide: Picture = artwork != nil && catalog.pictureStyle == .watercolour ? .painting : .photo
-        let shown = picture ?? (own != nil ? .mine : guide)
+        let shown = picture ?? (own != nil ? .mine : .photo)
         let url: URL?
         let credit: String?
         switch shown {
         case .mine:
             url = own.flatMap(store.photoURL(for:))
             credit = own.map { "Your photo · \($0.capturedAt.formatted(date: .abbreviated, time: .omitted))" }
-        case .painting:
-            url = artwork?.url
-            credit = artwork?.art.credit
         case .photo:
             url = species.thumbnail
             credit = species.photoCredit.map { "Photo: \($0) via iNaturalist" }
@@ -87,10 +82,7 @@ struct SpeciesDetailView: View {
                 Spacer(minLength: 0)
                 Group {
                     if own != nil && shown != .mine { Button("Show your photo") { picture = .mine } }
-                    if shown == .mine { Button("Show field guide picture") { picture = guide } }
-                    if artwork != nil && shown != .mine {
-                        Button(shown == .painting ? "Show photo" : "Show watercolour") { picture = shown == .painting ? .photo : .painting }
-                    }
+                    if shown == .mine { Button("Show field guide picture") { picture = .photo } }
                 }
                 .fontWeight(.semibold)
             }

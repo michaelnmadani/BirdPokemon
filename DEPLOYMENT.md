@@ -141,7 +141,6 @@ most species photos and bird calls are licensed for non-commercial use.
 | BirdNET 3.0 (sound ID) | Apache-2.0 | Allowed, credited, with a copy of the licence (in Credits). Don't suggest the BirdNET team endorses the app |
 | Species photos | Mostly CC BY-NC; some CC BY-NC-SA, CC BY, CC BY-SA, CC0 | Free app, credited |
 | Bird calls (streamed, not bundled) | Mostly CC BY-NC; 72 species have none | Free app, credited |
-| Watercolours | Same as the photo each was painted from | Free app, credited |
 | Descriptions (Wikipedia) | CC BY-SA 4.0 | Credited and linked |
 | Photo identifier | Apache-2.0 model, trained on photos including non-commercial ones | Free app |
 | eBird names and optional Nearby | eBird's terms | Read them and confirm your use is allowed |

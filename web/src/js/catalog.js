@@ -10,8 +10,6 @@ export class Catalog {
     this.groupDefinitions = [];
     this.groupCache = new Map();
     this.numbers = new Map(); // region -> Map(code -> place in the list)
-    this.art = new Map();          // species code -> painting (url + credits)
-    this.pictureStyle = readStyle();
     this.rarity = new Map();       // species code -> 1 (common) … 4 (very rare)
     this.common = [];              // the most often recorded species, commonest first
     this.rank = new Map();         // species code -> 0 for the most often recorded, 1 for the next…
@@ -39,7 +37,6 @@ export class Catalog {
       } catch (err) {
         this.issues.push(`${code}: couldn't load species list (${err.message})`);
       }
-      await this.loadArt(code);
       await this.loadRarity(code);
       await this.loadOptional(`data/facts_${code}.json`, this.facts);
       await this.loadOptional(`data/descriptions_${code}.json`, this.descriptions);
@@ -48,20 +45,6 @@ export class Catalog {
       await this.loadOptional(`data/merged_${code}.json`, this.merged);
     }
     return this;
-  }
-
-  /** Watercolours made by scripts/artwork/watercolour.py, if this build has them. */
-  async loadArt(region) {
-    try {
-      const resp = await fetch(`data/art_${region}.json`);
-      if (!resp.ok) return;
-      const manifest = await resp.json();
-      for (const [code, entry] of Object.entries(manifest.species ?? {})) {
-        if (entry?.file) this.art.set(code, { ...entry, url: `art/${region}/${entry.file}` });
-      }
-    } catch {
-      // No paintings in this build — photos are used everywhere.
-    }
   }
 
   /** How often each species is recorded (scripts/photo-model/rarity.py), if this build has it. */
@@ -89,27 +72,9 @@ export class Catalog {
     }
   }
 
-  get hasArt() {
-    return this.art.size > 0;
-  }
-
-  setPictureStyle(style) {
-    this.pictureStyle = style;
-    try {
-      localStorage.setItem('pictures', style);
-    } catch {
-      // Private mode etc. — just won't persist.
-    }
-  }
-
-  /** The picture to show for a species: its watercolour (when chosen and available) or photo. */
+  /** The field guide picture for a species (null when it has none). */
   picture(species) {
-    if (!species) return null;
-    if (this.pictureStyle === 'watercolour') {
-      const art = this.art.get(species.ebirdCode);
-      if (art) return art.url;
-    }
-    return species.thumbnailURL;
+    return species?.thumbnailURL ?? null;
   }
 
   get regions() {
@@ -141,13 +106,5 @@ export class Catalog {
 
   group(region, id) {
     return this.groupsFor(region).groups.find((g) => g.id === id) ?? null;
-  }
-}
-
-function readStyle() {
-  try {
-    return localStorage.getItem('pictures') === 'photo' ? 'photo' : 'watercolour';
-  } catch {
-    return 'watercolour';
   }
 }

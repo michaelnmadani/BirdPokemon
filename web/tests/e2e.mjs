@@ -13,8 +13,8 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { mockSupabase } from './mock-supabase.mjs';
 
-// Let page.route() see the service worker's requests too (the watercolour
-// fixtures are fetched through it once it controls the page).
+// Let page.route() see the service worker's requests too (species photos are
+// fetched through it once it controls the page).
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS ??= '1';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const fixture = (name) => resolve(root, 'tests/fixtures', name);
@@ -81,11 +81,6 @@ await context.route('**/data/taxonomy_AU.json', async (route) => {
   await route.fulfill({ response: resp, json: species });
 });
 await context.route('https://calls.test/**', (route) => route.fulfill({ path: fixture('call.wav'), contentType: 'audio/wav' }));
-// Watercolours for two species (whatever paintings this checkout has are ignored).
-await context.route('**/data/art_AU.json', (route) => route.fulfill({ path: fixture('art_AU.json'), contentType: 'application/json' }));
-await context.route('**/art/AU/*.jpg', (route) => route.fulfill({
-  path: fixture(`art/${new URL(route.request().url()).pathname.split('/').pop()}`), contentType: 'image/jpeg',
-}));
 const page = await context.newPage();
 page.setDefaultTimeout(20000);
 const errors = [];
@@ -283,38 +278,18 @@ try {
     await page.getByRole('heading', { name: 'Laughing Kookaburra' }).waitFor();
   });
 
-  await step('Watercolour shows with its credit and flips to the photo', async () => {
-    const hero = page.locator('.hero-picture');
-    assert.match(await hero.locator('img').getAttribute('src'), /art\/AU\/laukoo1\.jpg$/);
-    await hero.getByText('Watercolour after a photo by © Kooka Photographer · CC BY-SA via iNaturalist').waitFor();
-    await hero.getByRole('button', { name: 'Show photo' }).click();
-    assert.match(await hero.locator('img').getAttribute('src'), /inaturalist/);
-    await hero.getByText(/^Photo: .* via iNaturalist$/).waitFor();
-    await hero.getByRole('button', { name: 'Show watercolour' }).click();
-    assert.match(await hero.locator('img').getAttribute('src'), /laukoo1\.jpg$/);
-  });
-
-  await step('Pictures can switch to photos, and every credit is listed', async () => {
+  await step('Every photo and recording is credited', async () => {
     await goGrid();
     await page.getByRole('searchbox').fill(''); // the search carries over from the list
-    const emu = page.locator('.card', { has: page.getByText('Emu', { exact: true }) }).locator('img');
-    // Not collected yet, so the card shows the field-guide picture: the watercolour (in greyscale).
-    assert.match(await emu.getAttribute('src'), /art\/AU\/emu1\.jpg$/);
     await page.getByRole('link', { name: 'Settings' }).click();
-    await page.getByRole('radio', { name: 'Photo' }).click();
-    await goGrid();
-    assert.match(await page.locator('.card', { has: page.getByText('Emu', { exact: true }) }).locator('img').getAttribute('src'), /inaturalist/);
-    await page.getByRole('link', { name: 'Settings' }).click();
-    await page.getByRole('radio', { name: 'Watercolour' }).click();
-    await page.getByRole('link', { name: 'Photo, painting & sound credits' }).click();
+    await page.getByRole('link', { name: 'Photo & sound credits' }).click();
     await page.getByRole('heading', { name: 'Credits' }).waitFor();
-    await page.getByText(new RegExp(`${PHOTOS} species photos by iNaturalist contributors, .* and 2 watercolours`)).waitFor();
+    await page.getByText(new RegExp(`${PHOTOS} species photos and \\d+ recordings by iNaturalist contributors`)).waitFor();
     await page.getByRole('searchbox', { name: 'Search credits' }).fill('kookaburra');
     const kooka = page.locator('.credit-entry', { hasText: 'Laughing Kookaburra' });
-    await kooka.getByText('Watercolour:').waitFor();
-    await kooka.getByRole('link', { name: 'CC BY-SA' }).waitFor();
+    await kooka.getByText('Photo:').waitFor();
+    await kooka.getByRole('link', { name: /^CC / }).first().waitFor();
     await kooka.getByRole('link', { name: '© Test Recordist via xeno-canto' }).waitFor();
-    await kooka.getByText('Watercolour: adapted from the photo above').waitFor();
     await kooka.getByRole('link', { name: 'Laughing Kookaburra' }).click();
     await page.getByRole('heading', { name: 'Laughing Kookaburra' }).waitFor();
   });
@@ -760,15 +735,12 @@ try {
     await page.getByText('Ready to use offline').waitFor();
     if (hasBirdnet) await page.getByText('Downloaded — works offline').waitFor();
 
-    // Every picture is kept, the paintings too (their addresses are relative ones).
     await context.route(/^https:\/\/[^/]*inaturalist[^/]*\/.*\.(jpe?g|png)/i, (route) => route.fulfill({
-      path: fixture('art/emu1.jpg'), contentType: 'image/jpeg', headers: { 'access-control-allow-origin': '*' },
+      path: fixture('kookaburra.jpg'), contentType: 'image/jpeg', headers: { 'access-control-allow-origin': '*' },
     }));
     await page.getByRole('button', { name: /Download species photos/ }).click();
     await page.getByText('All species photos saved for offline use.').waitFor();
-    await page.getByText(new RegExp(`${PHOTOS + 2} of ${PHOTOS + 2} species photos saved`)).waitFor();
-    assert.deepEqual(await page.evaluate(async () => (await (await caches.open('species-photos')).keys())
-      .map((r) => new URL(r.url).pathname).filter((p) => p.includes('/art/')).sort()), ['/art/AU/emu1.jpg', '/art/AU/laukoo1.jpg']);
+    await page.getByText(new RegExp(`${PHOTOS} of ${PHOTOS} species photos saved`)).waitFor();
   });
 
   await step('Sightings sync to the account, without their photos', async () => {
@@ -1164,42 +1136,11 @@ try {
     await page.getByRole('heading', { name: /Bird groups completed \(0 of/ }).waitFor();
   });
 
-  await step('Read-only showcase shows an exported collection and nothing can be changed', async () => {
-    const exported = await page.evaluate(() => window.dubc.store.exportShowcase());
-    assert.ok(exported.sightings.length >= 2);
-    assert.ok(exported.sightings.some((s) => s.thumb?.startsWith('data:image/')), 'photos are exported as thumbnails');
-    assert.ok(exported.sightings.every((s) => !('latitude' in s) && !('notes' in s)), 'no locations or notes');
-    const collectedSpecies = new Set(exported.sightings.map((s) => s.speciesCode)).size;
-    await context.route('**/view/data/showcase.json', (route) => route.fulfill({ json: exported }));
-
-    await page.goto(`${base}view/`);
-    await page.getByText(new RegExp(`${collectedSpecies} of ${TOTAL} collected`)).waitFor();
-    await page.getByText(/A read-only look at a Down Under Bird Collector collection, updated /).waitFor();
-    assert.deepEqual(await page.locator('#tabbar a').allTextContents(), ['Birds', 'Sightings', 'Badges']);
-    assert.equal(await page.getByRole('link', { name: 'Settings' }).count(), 0);
-    assert.equal(await page.locator('.card.collected').count(), collectedSpecies);
-
-    await tab('Sightings').click();
-    await page.locator('h1', { hasText: 'Sightings' }).waitFor();
-    assert.equal(await page.locator('.species-row').count(), exported.sightings.length);
-    await page.locator('.species-row').first().click();
-    await page.locator('section.detail h1').waitFor();
-    assert.equal(await page.getByRole('button', { name: 'Delete sighting' }).count(), 0);
-
-    // Capture, Nearby and Settings don't exist here: their addresses fall back to the collection.
-    for (const route of ['capture', 'nearby', 'settings', 'listen']) {
-      await page.goto(`${base}view/#/${route}`);
-      await page.locator('h1', { hasText: 'Birds' }).waitFor();
-    }
-    await page.getByRole('link', { name: 'Credits' }).click();
-    await page.getByRole('heading', { name: 'Credits' }).waitFor();
-  });
-
   await step('Installed copies update themselves, without interrupting a capture', async () => {
     // A copy of the built app whose version can be changed while it's "installed".
     const site = mkdtempSync(join(tmpdir(), 'birds-'));
     const publish = (build, change = {}) => {
-      cpSync(resolve(root, 'dist'), site, { recursive: true, filter: (src) => !/[\\/]dist[\\/](models|view)([\\/]|$)/.test(src) });
+      cpSync(resolve(root, 'dist'), site, { recursive: true, filter: (src) => !/[\\/]dist[\\/]models([\\/]|$)/.test(src) });
       for (const [file, edit] of Object.entries({
         'index.html': (text) => text.replace(/data-build="[^"]*"/, `data-build="${build}"`),
         'sw.js': (text) => text.replace(/const VERSION = '[^']*'/, `const VERSION = '${build}'`),

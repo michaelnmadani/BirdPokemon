@@ -57,7 +57,7 @@ self.addEventListener('activate', (event) => {
     if (!fromOldCopy) return; // js/update.js reloads its own page
     for (const client of await openWindows()) {
       const url = new URL(client.url);
-      if (url.pathname !== new URL(self.registration.scope).pathname) continue; // e.g. the read-only page
+      if (url.pathname !== new URL(self.registration.scope).pathname) continue; // e.g. the privacy policy
       url.searchParams.set('updated', VERSION); // same address with a #route wouldn't reload
       client.navigate(url.href).catch(() => {}); // not allowed here: it opens new next time
     }
@@ -71,9 +71,6 @@ self.addEventListener('fetch', (event) => {
 
   if (url.origin === self.location.origin && /\/(models|vendor\/litert)\//.test(url.pathname)) {
     event.respondWith(onDemand(request));
-  } else if (url.origin === self.location.origin && /\/art\//.test(url.pathname)) {
-    // Watercolours: kept like species photos once seen (or all at once from Settings).
-    event.respondWith(speciesPhoto(request));
   } else if (url.origin === self.location.origin) {
     event.respondWith(appShell(request));
   } else if (PHOTO_HOSTS.includes(url.hostname) && request.destination === 'image') {

@@ -1,5 +1,4 @@
 // Milestones, completed bird groups and rarity counts.
-import { READ_ONLY } from '../mode.js';
 import { RARITY, groupProgress, milestonesFor, progress } from '../rewards.js';
 import { eggSVG } from '../egg.js';
 import { markup } from '../motion.js';
@@ -66,6 +65,6 @@ export function badgesView(app) {
         h('strong', g.name),
         h('progress', { max: g.total, value: g.have }),
         h('span.muted.small', `${g.have} of ${g.total}`))))),
-    READ_ONLY ? null : h('p.muted.small', 'Badges are worked out from your sightings, so deleting a sighting can take one away.'),
+    h('p.muted.small', 'Badges are worked out from your sightings, so deleting a sighting can take one away.'),
   );
 }

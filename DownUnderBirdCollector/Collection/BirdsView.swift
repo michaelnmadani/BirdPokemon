@@ -341,7 +341,7 @@ struct PerchView: View {
 /// A bird as a collectable card: its frame is coloured by rarity once collected.
 struct BirdCardCell: View {
     let species: Species
-    /// Field guide picture (watercolour or photo).
+    /// Field guide picture.
     let picture: URL?
     let isCaptured: Bool
     let myPhoto: URL?

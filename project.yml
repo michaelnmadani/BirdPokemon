@@ -32,13 +32,6 @@ targets:
     platform: iOS
     sources:
       - path: DownUnderBirdCollector
-        excludes:
-          - Resources/Art
-      # Watercolours from scripts/artwork/watercolour.py, kept as a folder so the
-      # bundle has Art/art_<REGION>.json and Art/<REGION>/<code>.jpg.
-      - path: DownUnderBirdCollector/Resources/Art
-        type: folder
-        buildPhase: resources
       # BirdNET sound ID model — fetched by scripts/birdnet/fetch-model.sh.
       - path: models/birdnet/BirdNET_V3.0_Australia.tflite
         optional: true

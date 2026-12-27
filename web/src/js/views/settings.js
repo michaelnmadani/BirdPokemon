@@ -2,7 +2,7 @@ import { REGIONS } from '../model.js';
 import { getApiKey, setApiKey } from '../ebird.js';
 import { MODEL_MB, isAvailable, isDownloaded, removeDownload } from '../soundid.js';
 import { ACCOUNTS_ON, account } from '../account.js';
-import { lastBackupAt, saveBackup, saveFile, unsaved } from '../backup.js';
+import { lastBackupAt, saveBackup, unsaved } from '../backup.js';
 import { sync } from '../sync.js';
 import { installHelp, isInstalled } from '../install.js';
 import { backButton, confirmDialog, formatDate, h, toast } from '../ui.js';
@@ -12,7 +12,7 @@ const PHOTO_CACHE = 'species-photos';
 export function settingsView(app) {
   const species = app.catalog.species(app.region);
   const photoURLs = [...new Set(app.catalog.regions.flatMap((r) => app.catalog.species(r))
-    .flatMap((s) => [s.thumbnailURL, app.catalog.art.get(s.ebirdCode)?.url]).filter(Boolean)
+    .map((s) => s.thumbnailURL).filter(Boolean)
     .map((url) => new URL(url, document.baseURI).href))]; // in full, as the cache lists them
 
   const regionPicker = app.catalog.regions.length > 1
@@ -106,8 +106,6 @@ export function settingsView(app) {
 
     multiRegion ? [h('h2', 'Region'), regionCard] : null,
 
-    app.catalog.hasArt ? [h('h2', 'Bird pictures'), pictureStyleCard(app)] : null,
-
     h('h2', 'Use without signal'),
     h('div.card-list',
       h('div.item', h('span', 'App'), offlineStatus),
@@ -133,8 +131,6 @@ export function settingsView(app) {
       ebirdKeyCard(),
       h('h3', 'Storage'),
       h('div.card-list', h('div.item', h('span', 'Used on this device'), storageStatus)),
-      h('h3', 'Public showcase page'),
-      showcaseCard(app),
       h('h3', 'Start again'),
       h('div.card-list',
         h('p.muted.small', `${deleteWarning} It can’t be undone.`),
@@ -142,30 +138,12 @@ export function settingsView(app) {
     ),
 
     h('h2', 'About'),
-    h('a.btn.wide', { href: '#/credits' }, 'Photo, painting & sound credits'),
+    h('a.btn.wide', { href: '#/credits' }, 'Photo & sound credits'),
     h('a.btn.wide', { href: 'privacy.html', target: '_blank', rel: 'noopener' }, 'Privacy policy'),
     h('p.muted.small', 'This is the web test version of Down Under Bird Collector. Species data from eBird (Cornell Lab of Ornithology). Species photos by iNaturalist contributors, credited on each species page. Map © OpenStreetMap contributors. Bird calls from xeno-canto and iNaturalist recordists, credited under each player. Photo suggestions by a MobileNet V2 model trained on iNaturalist photos (Google, Apache-2.0), retrained for Australian birds. Sound ID by BirdNET+ V3.0 (the BirdNET Team, Cornell Lab of Ornithology & Chemnitz University of Technology), licensed Apache-2.0.'),
     app.catalog.issues.length ? h('ul.issues', app.catalog.issues.map((i) => h('li', i))) : null,
     h('p.muted.small', `Build ${document.documentElement.dataset.build ?? 'dev'}`),
   );
-}
-
-function pictureStyleCard(app) {
-  const options = [['watercolour', 'Watercolour'], ['photo', 'Photo']];
-  const group = h('div.segmented.two', { role: 'radiogroup', 'aria-label': 'Bird pictures' }, options.map(([id, label]) =>
-    h('button', {
-      type: 'button', role: 'radio', 'aria-checked': String(app.catalog.pictureStyle === id), 'aria-selected': String(app.catalog.pictureStyle === id),
-      onclick: () => {
-        app.catalog.setPictureStyle(id);
-        group.querySelectorAll('button').forEach((b, i) => {
-          b.setAttribute('aria-checked', String(options[i][0] === id));
-          b.setAttribute('aria-selected', String(options[i][0] === id));
-        });
-      },
-    }, label)));
-  return h('div.card-list',
-    group,
-    h('p.muted.small', `Watercolours of ${app.catalog.art.size} species, painted from the field guide photos. Species without one show the photo. Your own sightings always show your photos.`));
 }
 
 /** Who is signed in, whether everything is synced, and the way out. */
@@ -308,25 +286,6 @@ function backupCard(app) {
     status,
     save,
     h('label.btn.wide', { for: 'restore-input' }, 'Restore from a backup'), input);
-}
-
-/** Export the collection for the public read-only page (web/showcase in the repo). */
-function showcaseCard(app) {
-  const button = h('button.btn.wide', { type: 'button' }, 'Export my collection');
-  button.addEventListener('click', async () => {
-    if (!app.store.sightings.length) return toast('There are no sightings to export yet.');
-    button.disabled = true;
-    try {
-      const data = await app.store.exportShowcase();
-      await saveFile(new File([JSON.stringify(data)], 'showcase.json', { type: 'application/json' }), 'Bird collection showcase');
-    } catch (err) {
-      if (err.name !== 'AbortError') toast(`Couldn’t export: ${err.message}`);
-    }
-    button.disabled = false;
-  });
-  return h('div.card-list',
-    h('p.muted.small', 'Makes the file for your public read-only page: each sighting’s bird, date and a small photo. Locations and notes are not included.'),
-    button);
 }
 
 function soundCard(app) {

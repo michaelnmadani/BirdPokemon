@@ -3,9 +3,8 @@
 // is no sign-up. The session is kept in this browser so the app opens — and
 // works offline — without signing in again.
 import { SUPABASE } from './config.js';
-import { READ_ONLY } from './mode.js';
 
-export const ACCOUNTS_ON = !READ_ONLY && Boolean(SUPABASE.url);
+export const ACCOUNTS_ON = Boolean(SUPABASE.url);
 
 const SESSION = 'account.session';
 const DB_OWNER = 'account.dbOwner';

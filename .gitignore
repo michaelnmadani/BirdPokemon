@@ -42,4 +42,3 @@ web/test-results/
 # BirdNET model (fetched by scripts/birdnet/fetch-model.sh)
 models/
 Vendor/
-scripts/artwork/review_*.html
