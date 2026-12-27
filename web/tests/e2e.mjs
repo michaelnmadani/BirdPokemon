@@ -653,14 +653,27 @@ try {
 
     await step('Listen through the microphone: sound level, and birds heard live', async () => {
       await context.grantPermissions(['microphone']);
+      // A stand-in for the screen lock (this test browser refuses real ones), to see it is held only while listening.
+      await page.evaluate(() => {
+        window.screenLocks = 0;
+        Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: {
+          request: async () => {
+            window.screenLocks += 1;
+            const lock = { released: false, release: async () => { if (!lock.released) { lock.released = true; window.screenLocks -= 1; } } };
+            return lock;
+          },
+        } });
+      });
       await page.getByRole('button', { name: /Start listening/ }).click();
       await page.getByText('Hearing sound').waitFor({ timeout: 30_000 });
+      await page.waitForFunction(() => window.screenLocks === 1);
       assert.ok(parseFloat(await page.locator('.level-bar').evaluate((e) => e.style.width)) > 10, 'the level meter moves');
       for (const name of ['Laughing Kookaburra', 'Australian Raven']) {
         await page.locator('.species-row', { hasText: name }).waitFor({ timeout: 60_000 });
       }
       assert.equal(await page.getByText('No sound is reaching the app').count(), 0);
       await page.getByRole('button', { name: /Stop listening/ }).click();
+      await page.waitForFunction(() => window.screenLocks === 0);
     });
 
     await step('Voice-recorder AMR files (raw and 3GP) are analysed, with a quality warning', async () => {
