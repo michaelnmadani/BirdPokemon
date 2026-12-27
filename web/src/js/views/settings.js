@@ -97,7 +97,9 @@ export function settingsView(app) {
       h('div.item', h('span', 'Species collected'), h('strong', `${species.filter((s) => app.store.isCollected(s.ebirdCode)).length} of ${species.length}`)),
       h('div.item', h('span', 'Sightings'), h('strong', String(app.store.sightings.length))),
       h('p.muted.small', ACCOUNTS_ON
-        ? 'Sighting details are saved to your account and follow you to other devices. Photos stay on the device that took them — a backup file keeps those safe.'
+        ? (sync.keepsPhotos
+          ? 'Sighting details and a smaller copy of each photo are saved to your account and follow you to other devices. A backup file keeps the full-size photos.'
+          : 'Sighting details are saved to your account and follow you to other devices. Photos stay on the device that took them — a backup file keeps those safe.')
         : 'Your sightings are saved on this device, in this browser only. Save a backup now and then so you can’t lose them.'),
     ),
 
@@ -157,15 +159,47 @@ function accountCard(app) {
           : waiting ? `${waiting} change${waiting === 1 ? '' : 's'} waiting to upload`
             : sync.lastSyncedAt ? `✓ Synced ${formatDate(sync.lastSyncedAt)}` : 'Not synced yet';
   };
-  showStatus();
-  sync.addEventListener('change', showStatus);
+  const photoStatus = h('span.muted');
+  const showPhotos = () => {
+    const { total, copied, missing } = sync.photos;
+    photoStatus.textContent = !sync.keepsPhotos ? 'Off — photos stay on this device'
+      : [total || !missing ? `${copied} of ${total} in your account` : null,
+        missing ? `${missing} not on this device yet` : null].filter(Boolean).join(' · ');
+  };
+  const showAll = () => {
+    showStatus();
+    showPhotos();
+  };
+  showAll();
+  sync.addEventListener('change', showAll);
+
+  const keepPhotos = h('input', { type: 'checkbox', checked: sync.keepsPhotos });
+  keepPhotos.addEventListener('change', async () => {
+    if (keepPhotos.checked) return sync.keepPhotos(true);
+    const ok = await confirmDialog({
+      title: 'Stop keeping photo copies?',
+      message: 'The copies in your account are deleted, and new photos stay on this device only. Photos already on a device stay there.',
+      confirm: 'Delete the copies',
+    });
+    keepPhotos.checked = !ok;
+    if (!ok) return;
+    keepPhotos.disabled = true;
+    try {
+      await sync.keepPhotos(false);
+      toast('Photo copies deleted from your account.');
+    } catch (err) {
+      keepPhotos.checked = true;
+      toast(err.offline ? 'Deleting the copies needs a connection.' : `Couldn’t delete the copies: ${err.message}`);
+    }
+    keepPhotos.disabled = false;
+  });
 
   const syncNow = h('button.btn.small', { type: 'button' }, 'Sync now');
   syncNow.addEventListener('click', async () => {
     syncNow.disabled = true;
     await sync.now().catch(() => {});
     syncNow.disabled = false;
-    showStatus();
+    showAll();
   });
 
   const changePassword = async () => {
@@ -211,7 +245,7 @@ function accountCard(app) {
   const deleteData = async () => {
     const ok = await confirmDialog({
       title: 'Delete your account data?',
-      message: 'This permanently deletes the copy of your sightings kept in your account, and your access to this app. You’ll be signed out. '
+      message: 'This permanently deletes the copy of your sightings and photos kept in your account, and your access to this app. You’ll be signed out. '
         + 'Save a backup first if you want to keep your collection.',
       confirm: 'Delete account data',
     });
@@ -219,6 +253,7 @@ function accountCard(app) {
     const userId = account.user.id;
     await sync.stop();
     try {
+      await sync.removePhotoCopies(); // first: afterwards this account can't reach them
       await account.rpc('bird_delete_my_data');
     } catch (err) {
       sync.resume();
@@ -235,6 +270,9 @@ function accountCard(app) {
   return h('div.card-list',
     h('div.item', h('span', 'Signed in as'), h('strong.account-email', account.user?.email ?? '')),
     h('div.item', h('span', 'Sync'), status),
+    h('div.item', h('span', 'Photo copies'), photoStatus),
+    h('label.check.inline', keepPhotos, h('span', 'Keep a copy of my photos in my account')),
+    h('p.muted.small', 'A smaller copy of each photo (about 200 KB) is kept with your account, so your photos come back if this phone is lost or its saved data is cleared. Only your account can open them.'),
     h('div.row.account-actions',
       syncNow,
       h('button.btn.small', { type: 'button', onclick: changePassword }, 'Change password'),

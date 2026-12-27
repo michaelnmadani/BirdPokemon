@@ -43,11 +43,13 @@ struct Sighting: Identifiable, Codable, Hashable {
     /// How the species was identified, when it wasn't by eye or photo.
     var identifiedBy: Identification? = nil
 
-    // Photos live only on this device (file names inside the store's photo folder).
+    // The photo on this device (file names inside the store's photo folder).
     var localPhotoFile: String?
     var localThumbnailFile: String?
-    /// The photo exists, but on the device that took it.
+    /// The photo exists, but not on this device (yet).
     var photoElsewhere: Bool? = nil
+    /// The account has a copy of this device's photo. Known to this device only.
+    var photoCopied: Bool? = nil
 
     var hasPhoto: Bool { localPhotoFile != nil }
 
@@ -84,6 +86,7 @@ extension Sighting {
         localPhotoFile = try? c.decode(String.self, forKey: .localPhotoFile)
         localThumbnailFile = try? c.decode(String.self, forKey: .localThumbnailFile)
         photoElsewhere = try? c.decode(Bool.self, forKey: .photoElsewhere)
+        photoCopied = try? c.decode(Bool.self, forKey: .photoCopied)
     }
 }
 

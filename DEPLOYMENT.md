@@ -109,9 +109,10 @@ What's left for you, roughly in order:
    | Email address, User ID | Yes | Only if they sign in |
    | Precise location | Yes | Sightings synced after signing in |
    | Other user content (bird, time, notes) | Yes | Sightings synced after signing in |
+   | Photos or videos | Yes | A smaller copy of each sighting's photo, after signing in, unless switched off |
    | Coarse location | No | Nearby search, rounded to about 1 km |
 
-   Photos and audio never leave the phone, so they aren't declared.
+   Audio never leaves the phone, so it isn't declared.
 7. **Demo account for review**: sign-in exists, so reviewers need one. Add a
    person for them on the web app's People screen and put the email and
    password in *App Review Information*.

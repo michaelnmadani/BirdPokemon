@@ -7,8 +7,9 @@
 	<key>NSPrivacyTrackingDomains</key>
 	<array/>
 	<!-- What leaves the phone: with the optional sign-in, an email address and
-	     user ID, and each sighting's bird, time, place and notes (never photos);
-	     and the Nearby tab's search, a location rounded to about 1 km.
+	     user ID, each sighting's bird, time, place and notes, and a smaller copy
+	     of its photo (unless that is switched off); and the Nearby tab's search,
+	     a location rounded to about 1 km.
 	     Keep in step with App Privacy in App Store Connect (DEPLOYMENT.md). -->
 	<key>NSPrivacyCollectedDataTypes</key>
 	<array>
@@ -51,6 +52,18 @@
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeOtherUserContent</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypePhotosorVideos</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key>
 			<true/>
 			<key>NSPrivacyCollectedDataTypeTracking</key>

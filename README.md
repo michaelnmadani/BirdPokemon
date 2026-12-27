@@ -28,9 +28,9 @@ saw it. Fill the album one species at a time — 554 Australian birds to find.
   key. Filter to the ones you haven't collected.
 - **Sightings & Map** — your log, with every sighting pinned on a map.
 - **Accounts and sync (web)** — the web app needs a sign-in; people are added
-  by an admin (no sign-up). Sighting details sync to a Supabase project and
-  follow each person between devices; photos stay on the device that took
-  them. See [`supabase/README.md`](supabase/README.md) for the setup and how
+  by an admin (no sign-up). Sighting details and a smaller copy of each photo sync to a
+  Supabase project and follow each person between devices (the photo copies
+  can be switched off in Settings). See [`supabase/README.md`](supabase/README.md) for the setup and how
   to add people.
 
 Everything works offline. On iPhone it all stays on the phone, with no account.

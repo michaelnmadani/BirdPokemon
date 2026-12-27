@@ -1,6 +1,6 @@
 // A stand-in for the app's Supabase project, for the browser tests: sign-in,
-// membership, the sightings table (with the server's "newest edit wins" rule)
-// and the admin functions. Attach it to each browser context; they all share
+// membership, the sightings table (with the server's "newest edit wins" rule),
+// the private store of photo copies and the admin functions. Attach it to each browser context; they all share
 // one state, so two contexts behave like two devices on one account.
 //
 // The real project was checked by hand against the same calls; this mirrors
@@ -10,6 +10,7 @@ export function mockSupabase(url) {
   const users = new Map();        // email -> { id, email, password, member, admin, lastSignIn }
   const sessions = new Map();     // access or refresh token -> email
   const sightings = new Map();    // id -> row
+  const photos = new Map();       // '<user id>/<sighting id>.jpg' -> Buffer: the bird-photos bucket
   const calls = [];               // "METHOD /path" of every request, for assertions
   let clock = Date.parse('2026-10-20T00:00:00Z');
   let counter = 0;
@@ -80,6 +81,39 @@ export function mockSupabase(url) {
       return json(route, 200, { access_removed: !onlyAdmin });
     }
 
+    // ── Photo copies: a private bucket where members reach only their own folder ──
+    const STORE = '/storage/v1/object/';
+    if (pathname.startsWith(STORE)) {
+      const refused = () => json(route, 400, { statusCode: '403', error: 'Unauthorized', message: 'new row violates row-level security policy' });
+      const rest = decodeURIComponent(pathname.slice(STORE.length));
+      if (rest === 'list/bird-photos' && method === 'POST') {
+        const folder = `${String(body?.prefix ?? '').replace(/\/$/, '')}/`;
+        const names = me.member && folder === `${me.id}/` ? [...photos.keys()].filter((k) => k.startsWith(folder)).map((k) => k.slice(folder.length)).sort() : [];
+        const from = Number(body?.offset ?? 0);
+        return json(route, 200, names.slice(from, from + Number(body?.limit ?? 100)).map((name) => ({ name, id: `object-${name}`, metadata: { size: photos.get(folder + name).length } })));
+      }
+      if (rest === 'bird-photos' && method === 'DELETE') {
+        const gone = (body?.prefixes ?? []).filter((k) => me.member && k.startsWith(`${me.id}/`) && photos.delete(k));
+        return json(route, 200, gone.map((name) => ({ name, bucket_id: 'bird-photos' })));
+      }
+      const read = rest.match(/^authenticated\/bird-photos\/(.+)$/);
+      if (read && method === 'GET') {
+        const file = me.member && read[1].startsWith(`${me.id}/`) ? photos.get(read[1]) : null;
+        if (!file) return json(route, 400, { statusCode: '404', error: 'not_found', message: 'Object not found' });
+        return route.fulfill({ status: 200, headers: cors, contentType: 'image/jpeg', body: file });
+      }
+      const write = rest.match(/^bird-photos\/(.+)$/);
+      if (write && method === 'POST') {
+        const file = request.postDataBuffer() ?? Buffer.alloc(0);
+        if (!me.member || !new RegExp(`^${me.id}/[0-9a-f-]{36}\\.jpg$`).test(write[1])) return refused();
+        if (request.headers()['content-type'] !== 'image/jpeg') return json(route, 400, { statusCode: '415', error: 'invalid_mime_type', message: 'mime type not supported' });
+        if (file.length > 1048576) return json(route, 400, { statusCode: '413', error: 'Payload too large', message: 'The object exceeded the maximum allowed size' });
+        if (photos.has(write[1]) && request.headers()['x-upsert'] !== 'true') return json(route, 400, { statusCode: '409', error: 'Duplicate', message: 'The resource already exists' });
+        photos.set(write[1], file);
+        return json(route, 200, { Key: `bird-photos/${write[1]}` });
+      }
+    }
+
     // ── Sightings (own rows, members only) ──
     if (pathname === '/rest/v1/bird_sightings' && method === 'GET') {
       if (!me.member) return json(route, 200, []);
@@ -135,8 +169,10 @@ export function mockSupabase(url) {
   }
 
   return {
-    users, sightings, calls, addUser,
+    users, sightings, photos, calls, addUser,
     attach: (context) => context.route(`${url}/**`, handle),
     rowsOf: (email) => [...sightings.values()].filter((r) => r.user_id === users.get(email)?.id),
+    /** The sighting ids whose photo has a copy in this person's account. */
+    photosOf: (email) => [...photos.keys()].filter((k) => k.startsWith(`${users.get(email)?.id}/`)).map((k) => k.split('/')[1].replace(/\.jpg$/, '')),
   };
 }

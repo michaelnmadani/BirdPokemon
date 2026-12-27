@@ -113,6 +113,8 @@ final class SightingStore: ObservableObject {
     func clearTombstones(_ ids: Set<String>) throws { try backend?.clearTombstones(ids) }
     func changeIds(_ ids: [String: String]) throws { try backend?.changeIds(ids) }
     func forgetAccount() throws { try backend?.forgetAccount() }
+    func markPhotosCopied(_ ids: Set<String>, copied: Bool = true) throws { try backend?.markPhotosCopied(ids, copied: copied) }
+    func addPhoto(_ photo: ProcessedPhoto, to id: String) throws { try backend?.addPhoto(photo, to: id) }
 
     // MARK: - Backup
 

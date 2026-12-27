@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fromRow, mergeRemote, ownId, pending, stamp, toRow } from '../../src/js/sync-core.js';
+import { fromRow, mergeRemote, ownId, pending, photoPath, photosToFetch, photosToSend, stamp, toRow } from '../../src/js/sync-core.js';
 
 const local = (over = {}) => ({
   id: 'a', userId: 'local', speciesCode: 'emu1', speciesCommonName: 'Emu', speciesSciName: 'Dromaius novaehollandiae',
@@ -45,6 +45,25 @@ test('a sighting from another device arrives without its photo', () => {
   assert.deepEqual(pending([arrived]), []);
   const kept = fromRow(row, local());
   assert.deepEqual([kept.hasPhoto, kept.photoElsewhere], [true, false], 'this device keeps its own photo');
+});
+
+test('a photo goes to the account after its sighting, and comes back where it is missing', () => {
+  const at = '2026-12-01T01:00:05.000Z';
+  const sightings = [
+    local({ id: 'new' }),                                                     // its sighting isn't in the account yet
+    local({ id: 'waiting', pushedAt: at }),
+    local({ id: 'copied', pushedAt: at, photoCopied: true }),
+    local({ id: 'elsewhere', pushedAt: at, hasPhoto: false, photoElsewhere: true }),
+    local({ id: 'none', pushedAt: at, hasPhoto: false }),
+  ];
+  assert.deepEqual(photosToSend(sightings).map((s) => s.id), ['waiting']);
+  assert.deepEqual(photosToFetch(sightings).map((s) => s.id), ['elsewhere']);
+  assert.equal(photoPath('user-1', 'sighting-1'), 'user-1/sighting-1.jpg', 'each person has their own folder');
+  // An edit made on another device doesn't send the photo again.
+  const row = { ...toRow(local()), user_id: 'u1', client_updated_at: '2026-12-03T00:00:00+00:00', notes: 'Edited elsewhere' };
+  assert.equal(fromRow(row, local({ photoCopied: true })).photoCopied, true);
+  assert.equal(fromRow(row, local()).photoCopied, false);
+  assert.equal(fromRow(row).photoCopied, false, 'a photo that isn’t here has no copy made here');
 });
 
 test('the newest edit wins, in both directions', () => {

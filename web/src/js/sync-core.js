@@ -1,9 +1,21 @@
 // Sync rules between this device and the account's copy of the sightings.
 // Pure, so it runs under `node --test`.
 //
-// Photos never leave the device that took them: a row only says whether a
-// photo exists somewhere (`has_photo`). The newest edit of a sighting wins,
-// judged by when a device last changed it.
+// A row holds a sighting's details and says whether it has a photo
+// (`has_photo`). The photo itself is not in the row: a smaller copy is kept in
+// the account's file storage, at `photoPath`, unless that is switched off.
+// The newest edit of a sighting wins, judged by when a device last changed it.
+
+export const PHOTO_BUCKET = 'bird-photos';
+
+/** Where the account keeps the copy of a sighting's photo. */
+export const photoPath = (userId, id) => `${userId}/${id}.jpg`;
+
+/** Photos on this device with no copy in the account yet. A sighting goes up before its photo. */
+export const photosToSend = (sightings) => sightings.filter((s) => s.hasPhoto !== false && !s.photoCopied && Boolean(s.pushedAt));
+
+/** Sightings whose photo isn't on this device. */
+export const photosToFetch = (sightings) => sightings.filter((s) => s.hasPhoto === false && s.photoElsewhere === true);
 
 /** When this device last changed a sighting. */
 export const stamp = (s) => s.updatedAt ?? s.createdAt ?? s.capturedAt;
@@ -90,6 +102,7 @@ export function fromRow(row, local = null) {
     userOverrode: Boolean(row.user_overrode),
     hasPhoto: hasLocalPhoto,
     photoElsewhere: !hasLocalPhoto && Boolean(row.has_photo),
+    photoCopied: hasLocalPhoto && Boolean(local.photoCopied), // known only to this device
   };
 }
 

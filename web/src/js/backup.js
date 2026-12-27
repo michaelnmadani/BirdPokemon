@@ -3,6 +3,7 @@
 import { ACCOUNTS_ON } from './account.js';
 import { SNOOZE_DAYS, reminderDue, unsavedCount } from './backup-core.js';
 import { isoDate } from './inat-core.js';
+import { sync } from './sync.js';
 import { h, toast } from './ui.js';
 
 const LAST = 'backup.lastAt';
@@ -24,8 +25,10 @@ function write(key, value) {
   }
 }
 
-// With an account, sighting details are synced; only photos live solely on this device.
-const atRisk = (store) => (ACCOUNTS_ON ? store.sightings.filter((s) => s.hasPhoto !== false) : store.sightings);
+// With an account, sighting details are synced; only photos without a copy in the account live solely on this device.
+const atRisk = (store) => (ACCOUNTS_ON
+  ? store.sightings.filter((s) => s.hasPhoto !== false && !(sync.keepsPhotos && s.photoCopied))
+  : store.sightings);
 
 export const lastBackupAt = () => read(LAST);
 export const unsaved = (store) => unsavedCount(atRisk(store), read(LAST));

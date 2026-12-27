@@ -57,7 +57,7 @@ export function maybeWelcome(app, startedEmpty) {
       h('li', 'Each new bird hatches from its own egg and lights up in your collection.'),
       h('li', 'It identifies birds on your phone and works without signal.'),
       h('li', ACCOUNTS_ON
-        ? 'Sighting details are saved to your account; photos stay on this phone.'
+        ? 'Sighting details and a smaller copy of each photo are saved to your account. You can keep photos on this phone only, in Settings.'
         : 'Your collection is saved on this phone only — nothing is uploaded.')),
     help ? h('div.welcome-install',
       h('strong', 'Add it to your home screen'),

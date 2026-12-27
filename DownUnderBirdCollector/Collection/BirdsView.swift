@@ -26,6 +26,7 @@ struct BirdsView: View {
     @EnvironmentObject private var account: Account
     @EnvironmentObject private var catalog: SpeciesCatalog
     @EnvironmentObject private var store: SightingStore
+    @EnvironmentObject private var sync: SyncService
     @StateObject private var filterState = FilterState()
     @State private var show: Show = .all
     @State private var showSettings = false
@@ -106,7 +107,7 @@ struct BirdsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(account.isSignedIn ? "Back up your photos" : "Back up your collection").font(.headline)
                 Text(account.isSignedIn
-                     ? "Sighting details are in your account, but photos are only on this iPhone. A backup file keeps them safe if it's lost."
+                     ? "Sighting details are in your account, but some photos are only on this iPhone. A backup file keeps them safe if it's lost."
                      : "Your sightings are saved only on this iPhone. A backup file keeps them safe if it's lost.")
                     .font(.subheadline).foregroundStyle(Theme.muted)
                 HStack {
@@ -124,7 +125,10 @@ struct BirdsView: View {
     }
 
     private func checkBackup() {
-        let atRisk = account.isSignedIn ? store.sightings.filter(\.hasPhoto) : store.sightings
+        // Signed in, only photos without a copy in the account live solely on this iPhone.
+        let atRisk = account.isSignedIn
+            ? store.sightings.filter { $0.hasPhoto && !(sync.keepsPhotos && $0.photoCopied == true) }
+            : store.sightings
         isBackupDue = BackupReminder.isDue(atRisk, lastBackupAt: BackupReminder.lastBackupAt, snoozedUntil: BackupReminder.snoozedUntil)
     }
 
