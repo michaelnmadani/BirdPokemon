@@ -69,7 +69,7 @@ struct SettingsView: View {
                     NavigationLink("Photo & sound credits") { CreditsView() }
                     Link("Privacy policy", destination: AppLinks.privacy)
                     Link("Help and contact", destination: AppLinks.support)
-                    Text("Species data from eBird (Cornell Lab of Ornithology). Species photos and bird calls by iNaturalist contributors, credited on each species page and under Credits. Photo suggestions by a MobileNet V2 model trained on iNaturalist photos (Google, Apache-2.0), retrained for Australian birds. Sound ID by BirdNET+ V3.0 (the BirdNET Team, Cornell Lab of Ornithology & Chemnitz University of Technology), licensed Apache-2.0; runs with TensorFlow Lite (Apache 2.0).")
+                    Text("Species data from eBird (Cornell Lab of Ornithology). Species photos and bird calls by iNaturalist contributors, credited on each species page and under Credits. Photo suggestions by a MobileNet V2 model trained on iNaturalist photos (Google, Apache-2.0), retrained for Australian birds, and weighed by place and time of year with BirdNET’s place model. Sound ID by BirdNET+ V3.0 (the BirdNET Team, Cornell Lab of Ornithology & Chemnitz University of Technology), licensed Apache-2.0; runs with TensorFlow Lite (Apache 2.0).")
                         .font(.footnote)
                         .foregroundStyle(Theme.muted)
                     if !catalog.loadIssues.isEmpty {

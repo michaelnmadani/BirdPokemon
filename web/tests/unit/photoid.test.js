@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { centreSquare, cropSquare, dequantize, latinStem, mapLabels, parseLabels, suggestions } from '../../src/js/photoid-core.js';
+import { centreSquare, cropSquare, dequantize, latinStem, mapLabels, parseLabels, suggestions, weighByPlace } from '../../src/js/photoid-core.js';
 import { normalizeSpecies } from '../../src/js/model.js';
 
 const resources = new URL('../../../DownUnderBirdCollector/Resources/', import.meta.url);
@@ -62,4 +62,17 @@ test('a chosen area becomes a square inside the photo', () => {
   assert.deepEqual(cropSquare(1000, 500, { cx: 0.5, cy: 0.5, size: 0.4 }), { sx: 400, sy: 150, size: 200 });
   assert.deepEqual(cropSquare(1000, 500, { cx: 0.02, cy: 0.99, size: 0.4 }), { sx: 0, sy: 300, size: 200 }, 'kept inside');
   assert.deepEqual(cropSquare(1000, 500, { cx: 0.5, cy: 0.5, size: 5 }), { sx: 250, sy: 0, size: 500 }, 'no bigger than the photo');
+});
+
+test('suggestions are weighed by how likely each bird is at the place', () => {
+  const near = (actual, expected) => assert.ok(actual.every((v, i) => Math.abs(v - expected[i]) < 1e-6), `${[...actual]} ~ ${expected}`);
+  const codes = ['here', 'rarelyhere', 'neverhere', 'notcovered', null];
+  const chances = new Map([['here', 0.9], ['rarelyhere', 0.1], ['neverhere', 0]]);
+  // A bird that is never there keeps a little (2%); one the place model doesn't cover counts as a coin toss.
+  near(weighByPlace([0.2, 0.2, 0.2, 0.2, 0.2], codes, chances), [0.9, 0.1, 0.02, 0.5, 0.5].map((w) => w / 2.02));
+  // A look-alike that lives elsewhere gives way to the local bird.
+  const { suggestions: found, unsure } = suggestions(weighByPlace([0.4, 0, 0.45, 0, 0], codes, chances), codes);
+  assert.deepEqual(found.map((s) => s.code), ['here']);
+  assert.equal(unsure, false);
+  near(weighByPlace([0, 0, 0, 0, 0], codes, chances), [0, 0, 0, 0, 0]);
 });

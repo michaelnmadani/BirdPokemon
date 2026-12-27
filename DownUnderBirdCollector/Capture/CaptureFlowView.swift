@@ -115,7 +115,8 @@ struct CaptureFlowView: View {
                 HStack(spacing: 12) {
                     if CameraView.isAvailable {
                         Button {
-                            location.requestPermissionIfNeeded()
+                            // Finding the place starts now, so it's known by the time the photo is identified.
+                            Task { _ = try? await location.currentLocation() }
                             showCamera = true
                         } label: {
                             choice("camera.fill", "Take a photo", "Identify it from a picture", tint: .accentColor)

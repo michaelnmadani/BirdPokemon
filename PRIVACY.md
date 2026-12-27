@@ -37,7 +37,7 @@ many sightings each has.
 - **Camera**: only to take a photo of a bird when you ask it to.
 - **Photos**: the app reads only the picture you choose, including its date and location if it has them.
 - **Microphone**: only while you are identifying birds by sound. The sound is analysed on your device by BirdNET and is never recorded or sent anywhere.
-- **Location**: to save where you saw a bird, show birds near you, and tell which birds are likely when identifying by sound. You can say no and still use the app.
+- **Location**: to save where you saw a bird, show birds near you, and tell which birds are likely when identifying by sound or from a photo. You can say no and still use the app.
 
 ## Other services the app contacts
 

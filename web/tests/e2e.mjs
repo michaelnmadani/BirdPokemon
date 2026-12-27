@@ -312,6 +312,9 @@ try {
     const suggestion = page.locator('.suggestions .suggestion').first();
     await suggestion.waitFor({ timeout: 60_000 });
     assert.match(await suggestion.innerText(), /Laughing Kookaburra[\s\S]*\b([5-9]\d|100)%/);
+    // The photo doesn't say where it was taken, so the suggestions go by the picture alone.
+    assert.equal(await page.evaluate(() => window.dubc.viewState('capture').photoID.byPlace), false);
+    assert.equal(await page.getByText('are favoured').count(), 0);
     // Zooming in on part of the photo identifies again from that area.
     await page.getByRole('button', { name: 'Bird small in the photo? Zoom in on it' }).click();
     await page.getByLabel('Size of the area').fill('80');
@@ -325,6 +328,39 @@ try {
     await page.getByRole('heading', { name: 'Save sighting' }).waitFor();
     await page.getByText('Laughing Kookaburra').first().waitFor();
     await page.getByRole('button', { name: 'Species', exact: true }).click();
+    await page.getByRole('button', { name: 'Discard' }).click();
+    await page.getByText('Spot a bird?').waitFor();
+  });
+
+  await step('Photo suggestions favour the birds found where and when the photo was taken', async () => {
+    // Taken with the camera, so the phone says where: the test browser is in Sydney.
+    await go('Capture');
+    await page.locator('#camera-input').setInputFiles(fixture('kookaburra.jpg'));
+    const suggestion = page.locator('.suggestions .suggestion').first();
+    await suggestion.waitFor({ timeout: 60_000 });
+    await page.getByText('Birds found where and when this photo was taken are favoured.').waitFor();
+    assert.match(await suggestion.innerText(), /Laughing Kookaburra[\s\S]*\b([5-9]\d|100)%/);
+    assert.equal(await page.evaluate(() => window.dubc.viewState('capture').photoID.byPlace), true);
+    // The place model itself: a cassowary is a bird of the far north, a kookaburra of the east.
+    const chance = await page.evaluate(async () => {
+      const { placeChances } = await import('./js/soundid.js');
+      const species = window.dubc.catalog.species('AU');
+      const code = (name) => species.find((s) => s.commonName === name).ebirdCode;
+      const summer = new Date(2026, 11, 15);
+      const at = async (lat, lon, name) => (await placeChances(species, { lat, lon }, summer)).get(code(name));
+      return {
+        cassowaryCairns: await at(-16.92, 145.77, 'Southern Cassowary'),
+        cassowaryHobart: await at(-42.88, 147.33, 'Southern Cassowary'),
+        kookaburraSydney: await at(-33.87, 151.21, 'Laughing Kookaburra'),
+        kookaburraAlice: await at(-23.7, 133.88, 'Laughing Kookaburra'),
+        // A summer visitor to Sydney.
+        cuckooSummer: await at(-33.87, 151.21, 'Channel-billed Cuckoo'),
+        cuckooWinter: (await placeChances(species, { lat: -33.87, lon: 151.21 }, new Date(2026, 6, 15))).get(code('Channel-billed Cuckoo')),
+      };
+    });
+    assert.ok(chance.cassowaryCairns > 0.2 && chance.cassowaryHobart < 0.02, JSON.stringify(chance));
+    assert.ok(chance.kookaburraSydney > 0.5 && chance.kookaburraAlice < chance.kookaburraSydney / 5, JSON.stringify(chance));
+    assert.ok(chance.cuckooSummer > 5 * chance.cuckooWinter, JSON.stringify(chance));
     await page.getByRole('button', { name: 'Discard' }).click();
     await page.getByText('Spot a bird?').waitFor();
   });

@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreLocation
 
 /// Shows the photo and either the identifier's suggestions or a prompt to
 /// choose the species by hand.
@@ -12,6 +13,7 @@ struct IdentifyView: View {
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var catalog: SpeciesCatalog
     @EnvironmentObject private var store: SightingStore
+    @EnvironmentObject private var location: LocationService
     /// The part of the photo to identify; nil for the whole (its centre square).
     @State private var crop: PhotoCrop?
     @State private var isCropping = false
@@ -56,9 +58,18 @@ struct IdentifyView: View {
     private func identify() async {
         var subject = photo
         if let crop {
-            subject = CapturedPhoto(image: ImageProcessing.crop(photo.image, x: crop.x, y: crop.y, size: crop.size), source: photo.source)
+            subject = CapturedPhoto(image: ImageProcessing.crop(photo.image, x: crop.x, y: crop.y, size: crop.size), source: photo.source,
+                                    takenAt: photo.takenAt, coordinate: photo.coordinate)
         }
-        await viewModel.classify(subject, region: appState.selectedRegion, catalog: catalog)
+        await viewModel.classify(subject, region: appState.selectedRegion, catalog: catalog, whereNow: whereNow)
+    }
+
+    /// Where the phone is, for a photo just taken with the camera: a photo from
+    /// the library could be from anywhere. Waits a few seconds at most.
+    @MainActor
+    private func whereNow() async -> CLLocationCoordinate2D? {
+        guard photo.source == .camera, location.status == .authorized else { return nil }
+        return try? await location.currentLocation(timeout: 4).coordinate
     }
 
     @ViewBuilder
@@ -110,7 +121,9 @@ struct IdentifyView: View {
                         .buttonStyle(.plain)
                     }
                 }
-                Text("Suggestions are only a guide — pick the bird you actually saw.").font(.footnote).foregroundStyle(Theme.muted)
+                Text((viewModel.byPlace ? "Birds found where and when this photo was taken are favoured. " : "")
+                     + "Suggestions are only a guide — pick the bird you actually saw.")
+                    .font(.footnote).foregroundStyle(Theme.muted)
             }
         }
         chooseButton(prominent: predictions.isEmpty)

@@ -163,12 +163,32 @@ function todaysBird(app, species) {
 
 // ── Step 2: which species? ──────────────────────────────────────────────────
 
+// How long suggestions wait for the phone to say where it is.
+const LOCATION_WAIT = 4000;
+
+/**
+ * Where and when the photo was taken, for weighing the suggestions:
+ * { lat, lon, date }, a promise of it while the phone is still finding out
+ * where it is, or null when the place isn't known.
+ */
+function photoPlace(state) {
+  const date = state.takenAt ?? new Date();
+  const at = (coordinate) => (coordinate ? { ...coordinate, date } : null);
+  const loc = state.location;
+  if (loc.status === 'found') return at(loc.coordinate);
+  if (loc.status !== 'locating') return null;
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, LOCATION_WAIT, null);
+    loc.onPlace = (coordinate) => { clearTimeout(timer); resolve(at(coordinate)); };
+  });
+}
+
 /** Starts identifying the photo once; redraws when the suggestions arrive. */
 function startPhotoID(app, state, rerender) {
   if (!state.file || state.photoID) return;
   state.photoID = { status: 'loading' };
   const file = state.file;
-  identifyPhoto(file, app.catalog.species(app.region), state.crop)
+  identifyPhoto(file, app.catalog.species(app.region), state.crop, photoPlace(state))
     .then((result) => {
       if (state.file !== file) return; // photo discarded meanwhile
       state.photoID = { status: 'done', ...result };
@@ -197,7 +217,7 @@ function photoSuggestions(app, state, choose) {
       const s = app.catalog.get(code);
       return s ? h('li.suggestion', speciesRow(app, s, null, () => choose(s)), h('span.pct', `${Math.round(confidence * 100)}%`)) : null;
     })),
-    h('p.muted.small', 'Suggestions are only a guide — pick the bird you actually saw.'));
+    h('p.muted.small', `${id.byPlace ? 'Birds found where and when this photo was taken are favoured. ' : ''}Suggestions are only a guide — pick the bird you actually saw.`));
 }
 
 /**
@@ -432,7 +452,7 @@ function locate(state, rerender) {
     refresh();
     return;
   }
-  const looking = { status: 'locating', onFix: null };
+  const looking = { status: 'locating', onFix: null, onPlace: null };
   state.location = looking;
   refresh();
   // The answer can take a while: by then this capture may be saved (`onFix`), or given up for another one.
@@ -445,11 +465,13 @@ function locate(state, rerender) {
         source: 'device',
       };
       looking.onFix?.(fix);
+      looking.onPlace?.(fix.coordinate);
       if (state.location !== looking) return;
       state.location = fix;
       refresh();
     },
     (err) => {
+      looking.onPlace?.(null);
       if (state.location !== looking) return;
       state.location = {
         status: 'error',

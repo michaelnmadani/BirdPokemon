@@ -2,7 +2,7 @@
 // The models (~61 MB) download on first use and are kept in Cache Storage,
 // so after that it works offline. Models: Apache-2.0, the BirdNET Team.
 import { importOnline, liteRt } from './litert-runtime.js';
-import { HOP, SAMPLE_RATE, WINDOW, amrFrom3gp, amrKind, findTwins, isSilent, mapLabels, mergeTwins, mixToMono, parseLabels, resample, toLogits } from './soundid-core.js';
+import { HOP, SAMPLE_RATE, WINDOW, amrFrom3gp, amrKind, findTwins, isSilent, mapLabels, mergeTwins, mixToMono, parseLabels, resample, toLogits, week48 } from './soundid-core.js';
 
 // The service worker keeps models by URL and drops the folders of older ones
 // (sw.js): a new model needs a new folder.
@@ -76,6 +76,62 @@ async function unzip(bytes) {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
+/** One run of a model: Float32Array out. */
+async function run(Tensor, model, values, shape) {
+  const input = new Tensor(values, shape);
+  try {
+    const results = await model.run(input);
+    const output = await results[0].moveTo('wasm');
+    const numbers = Float32Array.from(output.toTypedArray());
+    output.delete();
+    return numbers;
+  } finally {
+    input.delete();
+  }
+}
+
+// The place model (10 MB) is shared by sound ID and photo ID, which uses it
+// without the rest.
+let placesBytes = null;
+let placesModel = null;
+const again = (forget) => (err) => { forget(); throw err; };
+
+function fetchPlaces(onProgress) {
+  placesBytes ??= cachedBytes(PLACES_URL, onProgress).catch(again(() => { placesBytes = null; }));
+  return placesBytes;
+}
+
+/** Starts downloading the place model, so it's here by the time it is asked for. */
+export function preparePlaces() {
+  if (!placesModel) fetchPlaces().catch(() => {});
+}
+
+function loadPlaces(onProgress) {
+  placesModel ??= (async () => {
+    const [{ loadAndCompile }, bytes] = await Promise.all([liteRt(), fetchPlaces(onProgress)]);
+    const model = await loadAndCompile(bytes, { accelerator: 'wasm' });
+    placesBytes = null; // the compiled model is enough
+    return model;
+  })().catch(again(() => { placesModel = null; }));
+  return placesModel;
+}
+
+/**
+ * How likely each field-guide bird is at a place on a date: Map(species code
+ * -> 0–1), for the birds BirdNET's place model covers. Throws when that model
+ * can't be had (no connection and not downloaded yet, or a build without it).
+ */
+export async function placeChances(catalogSpecies, { lat, lon }, date = new Date()) {
+  const [{ Tensor }, model, labelBytes] = await Promise.all([liteRt(), loadPlaces(), cachedBytes(LABELS_URL)]);
+  const codes = mapLabels(parseLabels(new TextDecoder().decode(labelBytes)), catalogSpecies);
+  const chances = await run(Tensor, model, new Float32Array([lat, lon, week48(date)]), [1, 3]);
+  const byCode = new Map();
+  codes.forEach((code, i) => {
+    if (code) byCode.set(code, Math.max(byCode.get(code) ?? 0, chances[i]));
+  });
+  return byCode;
+}
+
 export class SoundID {
   /** Loads runtime, model and labels. `catalogSpecies` maps classes to field-guide codes. */
   static async load(catalogSpecies, onProgress) {
@@ -85,15 +141,15 @@ export class SoundID {
       done[part] = p;
       onProgress?.(done.model * (1 - PLACES_SHARE) + done.places * PLACES_SHARE);
     };
-    const [modelBytes, labelBytes, placesBytes] = await Promise.all([
+    const [modelBytes, labelBytes, places] = await Promise.all([
       cachedBytes(MODEL_URL, progress('model')),
       cachedBytes(LABELS_URL),
       // Not essential: without it, birds aren't weighed by place.
-      cachedBytes(PLACES_URL, progress('places')).catch((err) => { console.warn('Place model not loaded:', err); return null; }),
+      loadPlaces(progress('places')).catch((err) => { console.warn('Place model not loaded:', err); return null; }),
     ]);
+    progress('places')(1); // photo ID may have fetched it already
     const model = await loadAndCompile(await unzip(modelBytes), { accelerator: 'wasm' });
     const labels = parseLabels(new TextDecoder().decode(labelBytes));
-    const places = placesBytes && await loadAndCompile(placesBytes, { accelerator: 'wasm' });
     return new SoundID(model, places, Tensor, labels, mapLabels(labels, catalogSpecies));
   }
 
@@ -110,28 +166,15 @@ export class SoundID {
   async classify(samples) {
     // On pure digital silence BirdNET guesses at a few birds.
     if (isSilent(samples)) return new Float32Array(this.labels.length).fill(-Infinity);
-    const confidences = await this.#run(this.model, samples, [1, WINDOW]);
+    const confidences = await run(this.Tensor, this.model, samples, [1, WINDOW]);
     return mergeTwins(toLogits(confidences), this.twins, -Infinity);
   }
 
   /** Each class's chance (0–1) of being at a place in a week (1–48), or null without the place model. */
   async chances({ lat, lon }, week) {
     if (!this.places) return null;
-    const chances = await this.#run(this.places, new Float32Array([lat, lon, week]), [1, 3]);
+    const chances = await run(this.Tensor, this.places, new Float32Array([lat, lon, week]), [1, 3]);
     return mergeTwins(chances, this.twins, 0);
-  }
-
-  async #run(model, values, shape) {
-    const input = new this.Tensor(values, shape);
-    try {
-      const results = await model.run(input);
-      const output = await results[0].moveTo('wasm');
-      const numbers = Float32Array.from(output.toTypedArray());
-      output.delete();
-      return numbers;
-    } finally {
-      input.delete();
-    }
   }
 }
 
