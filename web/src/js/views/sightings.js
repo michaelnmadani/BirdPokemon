@@ -1,5 +1,4 @@
 import { groupByDay, toLocalInput } from '../dates.js';
-import { READ_ONLY } from '../mode.js';
 import { emptyCriteria, matches } from '../model.js';
 import { backButton, confirmDialog, formatCoord, formatDate, h, sightingPicture, toast } from '../ui.js';
 import { galah } from '../motion.js';
@@ -39,7 +38,7 @@ export function sightingsView(app) {
   const firsts = new Map([...sightings].map((s) => [s.speciesCode, s.id]));
   return h('section.view',
     h('header.top', h('h1', 'Sightings'), h('span.muted.small', `${sightings.length} total`),
-      READ_ONLY ? null : h('a.btn.small', { href: '#/map' }, 'Map')),
+      h('a.btn.small', { href: '#/map' }, 'Map')),
     sightings.length
       ? groupByDay(sightings, (s) => s.capturedAt).map((group) => [
         h('h2.day-head', group.heading),
@@ -48,7 +47,7 @@ export function sightingsView(app) {
       : h('div.empty-state',
         galah(),
         h('p', 'No sightings yet.'),
-        READ_ONLY ? null : h('a.btn.primary', { href: '#/capture' }, 'Capture your first bird')),
+        h('a.btn.primary', { href: '#/capture' }, 'Capture your first bird')),
   );
 }
 
@@ -57,7 +56,7 @@ export function sightingDetailView(app, id, mode) {
   if (!s) {
     return h('section.view', h('header.top', backButton(app, 'sightings')), h('p.empty', 'This sighting was deleted.'));
   }
-  if (mode === 'edit' && !READ_ONLY) return sightingEditView(app, s);
+  if (mode === 'edit') return sightingEditView(app, s);
 
   const species = app.catalog.get(s.speciesCode);
   const hasLocation = s.latitude != null && s.longitude != null;
@@ -75,7 +74,7 @@ export function sightingDetailView(app, id, mode) {
 
   const node = h('section.view.detail',
     h('header.top', backButton(app, 'sightings'), h('span.spacer'),
-      READ_ONLY ? null : h('a.btn.small', { href: `#/sighting/${encodeURIComponent(s.id)}/edit` }, 'Edit')),
+      h('a.btn.small', { href: `#/sighting/${encodeURIComponent(s.id)}/edit` }, 'Edit')),
     sightingPicture(app, s, 'full', s.hasPhoto === false ? 'hero' : 'photo'),
     h('h1', s.speciesCommonName),
     h('p.sci', s.speciesSciName),
@@ -84,12 +83,12 @@ export function sightingDetailView(app, id, mode) {
       ? h('p.muted.small', `Identified by sound with BirdNET${s.mlTopConfidence ? ` (${Math.round(s.mlTopConfidence * 100)}%)` : ''}.`)
       : s.photoElsewhere ? h('p.muted.small', 'The photo is on the device that took it — field guide picture shown.')
         : s.hasPhoto === false ? h('p.muted.small', 'Logged without a photo — field guide picture shown.') : null,
-    species ? h('p', h('a', { href: `#/species/${encodeURIComponent(species.ebirdCode)}` }, 'Field guide entry ›')) : null,
+    species ? h('p.more-links', h('a', { href: `#/species/${encodeURIComponent(species.ebirdCode)}` }, 'Field guide entry ›')) : null,
     s.notes ? [h('h2', 'Notes'), h('p.notes', s.notes)] : null,
     hasLocation
       ? [mapHolder, h('p.muted.small', `${formatCoord(s.latitude, s.longitude, 5)}${s.locationSource === 'photo' ? ' · from the photo' : ''}`)]
-      : (READ_ONLY ? null : h('p.muted', 'No location was saved for this sighting.')),
-    READ_ONLY ? null : h('p.quiet-actions', h('button.link.danger', { type: 'button', onclick: remove }, 'Delete sighting')),
+      : h('p.muted', 'No location was saved for this sighting.'),
+    h('p.quiet-actions', h('button.link.danger', { type: 'button', onclick: remove }, 'Delete sighting')),
   );
 
   let map = null;

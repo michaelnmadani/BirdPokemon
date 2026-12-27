@@ -2,12 +2,14 @@ import SwiftUI
 import PhotosUI
 
 /// Photo → identify (or choose) → confirm → saved, or — for a bird seen or
-/// heard but not photographed — choose → confirm → saved. Navigation is driven
+/// heard but not photographed — choose → confirm → saved. Several photos
+/// chosen together are checked as a list instead (`ImportView`). Navigation is driven
 /// by an explicit path so finishing a save can reset the whole flow in one step.
 struct CaptureFlowView: View {
     private enum Route: Hashable {
         case pickSpecies
         case listen
+        case importPhotos
         case confirm(speciesCode: String, prediction: Prediction, identifiedBy: Sighting.Identification? = nil)
     }
 
@@ -19,10 +21,11 @@ struct CaptureFlowView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @StateObject private var identify = IdentifyViewModel()
+    @StateObject private var importer = ImportViewModel()
     @State private var photo: CapturedPhoto?
     @State private var path: [Route] = []
     @State private var showCamera = false
-    @State private var pickerItem: PhotosPickerItem?
+    @State private var pickerItems: [PhotosPickerItem] = []
     @State private var isImporting = false
     @State private var importError: String?
 
@@ -54,9 +57,16 @@ struct CaptureFlowView: View {
             }
             .ignoresSafeArea()
         }
-        .onChange(of: pickerItem) { _, item in
-            guard let item else { return }
-            Task { await importPhoto(item) }
+        .onChange(of: pickerItems) { _, items in
+            guard let first = items.first else { return }
+            pickerItems = []
+            if items.count == 1 {
+                Task { await importPhoto(first) }
+            } else {
+                // Several photos: checked as a list and saved together.
+                importer.begin(items, region: appState.selectedRegion, catalog: catalog)
+                path.append(.importPhotos)
+            }
         }
     }
 
@@ -73,6 +83,8 @@ struct CaptureFlowView: View {
                 location.requestPermissionIfNeeded()
                 path.append(.confirm(speciesCode: species.ebirdCode, prediction: heard, identifiedBy: .sound))
             }
+        case .importPhotos:
+            ImportView(model: importer, onDone: reset)
         case .confirm(let code, let prediction, let identifiedBy):
             // `photo` is nil when logging without one.
             if let species = catalog.species(code: code) {
@@ -115,7 +127,8 @@ struct CaptureFlowView: View {
                 HStack(spacing: 12) {
                     if CameraView.isAvailable {
                         Button {
-                            location.requestPermissionIfNeeded()
+                            // Finding the place starts now, so it's known by the time the photo is identified.
+                            Task { _ = try? await location.currentLocation() }
                             showCamera = true
                         } label: {
                             choice("camera.fill", "Take a photo", "Identify it from a picture", tint: .accentColor)
@@ -131,13 +144,15 @@ struct CaptureFlowView: View {
                 .fixedSize(horizontal: false, vertical: true)
 
                 HStack(spacing: 12) {
-                    PhotosPicker(selection: $pickerItem, matching: .images, photoLibrary: .shared()) { Text("Choose from photos") }
+                    PhotosPicker(selection: $pickerItems, maxSelectionCount: ImportViewModel.maxPhotos, matching: .images,
+                                 photoLibrary: .shared()) { Text("Choose from photos") }
                     Button("Log without a photo") {
                         location.requestPermissionIfNeeded()
                         path.append(.pickSpecies)
                     }
                 }
                 .buttonStyle(SecondaryButtonStyle())
+                Text("Choose several photos to import them together.").font(.footnote).foregroundStyle(Theme.muted)
 
                 if let importError {
                     Text(importError).font(.footnote).foregroundStyle(Theme.danger)
@@ -196,10 +211,7 @@ struct CaptureFlowView: View {
 
     private func importPhoto(_ item: PhotosPickerItem) async {
         isImporting = true
-        defer {
-            isImporting = false
-            pickerItem = nil
-        }
+        defer { isImporting = false }
         do {
             guard let data = try await item.loadTransferable(type: Data.self),
                   let picked = CapturedPhoto(libraryData: data) else {
@@ -224,5 +236,6 @@ struct CaptureFlowView: View {
         path = []
         photo = nil
         identify.reset()
+        importer.discard()
     }
 }

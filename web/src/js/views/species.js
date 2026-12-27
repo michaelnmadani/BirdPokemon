@@ -1,6 +1,5 @@
-import { READ_ONLY } from '../mode.js';
 import { MONTHS, RARITY, bestMonths } from '../rewards.js';
-import { COLORS, artCredit, callCredit, colourName, photoCredit, sizeInfo } from '../model.js';
+import { COLORS, callCredit, colourName, photoCredit, sizeInfo } from '../model.js';
 import { backButton, colorDot, formatDate, h, icon, sightingPicture, speciesImage } from '../ui.js';
 import { speciesEgg } from '../motion.js';
 import { beginSpeciesSighting } from './capture.js';
@@ -45,29 +44,25 @@ function groupsBlock(app, code) {
     h('a.pill', { href: `#/group/${encodeURIComponent(g.id)}` }, g.kind === 'genus' ? `${g.name} (${g.genus})` : g.name)));
 }
 
-/** The species picture with its credit; a watercolour can be flipped to the photo it was painted from. */
+/** The species picture with its credit: your own newest photo once you have one, the field guide's otherwise. */
 function heroPicture(app, species, mine = []) {
-  const art = app.catalog.art.get(species.ebirdCode);
   const own = mine.find((x) => x.hasPhoto !== false);   // newest first
   const wrap = h('div.hero-picture');
-  // Your own photo leads once you have one; the field-guide picture is a tap away.
   const showOwn = () => wrap.replaceChildren(
     sightingPicture(app, own, 'full', 'hero'),
     h('div.credit-row',
       h('p.credit', `Your photo · ${formatDate(own.capturedAt, false)}`),
-      h('button.link.small', { type: 'button', onclick: () => show(Boolean(art) && app.catalog.picture(species) === art.url) }, 'Show field guide picture')));
-  const show = (painting) => {
-    const credit = painting ? artCredit(art) : photoCredit(species);
+      h('button.link.small', { type: 'button', onclick: showGuide }, 'Show field guide picture')));
+  const showGuide = () => {
+    const credit = photoCredit(species);
     wrap.replaceChildren(
-      speciesImage(painting ? art.url : species.thumbnailURL, species.commonName, 'hero'),
+      speciesImage(species.thumbnailURL, species.commonName, 'hero'),
       h('div.credit-row',
-        credit ? h('p.credit', painting ? credit : `Photo: ${credit} via iNaturalist`) : h('span'),
-        own ? h('button.link.small', { type: 'button', onclick: showOwn }, 'Show your photo') : null,
-        art ? h('button.link.small', { type: 'button', onclick: () => show(!painting) },
-          painting ? 'Show photo' : 'Show watercolour') : null));
+        credit ? h('p.credit', `Photo: ${credit} via iNaturalist`) : h('span'),
+        own ? h('button.link.small', { type: 'button', onclick: showOwn }, 'Show your photo') : null));
   };
   if (own) showOwn();
-  else show(Boolean(art) && app.catalog.picture(species) === art.url);
+  else showGuide();
   return wrap;
 }
 
@@ -130,7 +125,7 @@ export function speciesView(app, code) {
       h('div.pills',
         collected ? h('span.pill.accent', '✓ Collected') : h('span.pill', 'Not collected yet'),
         rarity ? h(`span.pill.rarity-${app.catalog.rarity.get(code)}`, { title: rarity.note }, rarity.label) : null)),
-    READ_ONLY ? null : h('button.btn.primary.wide.log-sighting', { type: 'button', onclick: () => beginSpeciesSighting(app, species) },
+    h('button.btn.primary.wide.log-sighting', { type: 'button', onclick: () => beginSpeciesSighting(app, species) },
       collected ? 'Log another sighting' : 'I saw this bird — log it'),
     callPlayer(species),
     h('dl.stats',
@@ -140,7 +135,7 @@ export function speciesView(app, code) {
         h('span.muted.small', species.primaryColors.map(colourName).join(', ')))) : null,
       h('div', h('dt', 'Collector egg'), h('dd', speciesEgg(species)))),
     // Your own sightings come before the reference material.
-    mine.length ? h('h2', READ_ONLY ? 'Sightings' : 'Your sightings') : null,
+    mine.length ? h('h2', 'Your sightings') : null,
     mine.length ? h('ul.rows', mine.map((s) => h('li', sightingRow(app, s, { titled: 'date' })))) : null,
     groupsBlock(app, code),
     about(app, species),
@@ -151,7 +146,7 @@ export function speciesView(app, code) {
       h('dt', 'Family'), h('dd', species.familyDisplayName),
       h('dt', 'Order'), h('dd', species.order),
     ),
-    h('p.links',
+    h('p.links.more-links',
       h('a', { href: species.ebirdURL, target: '_blank', rel: 'noopener' }, 'Read more on eBird ↗'),
       species.wikipediaURL ? h('a', { href: species.wikipediaURL, target: '_blank', rel: 'noopener' }, 'Wikipedia ↗') : null,
     ),

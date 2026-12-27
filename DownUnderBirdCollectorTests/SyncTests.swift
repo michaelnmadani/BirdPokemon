@@ -16,6 +16,7 @@ final class SyncTests: XCTestCase {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent("SyncTests-\(UUID().uuidString)", isDirectory: true)
         defaults = UserDefaults(suiteName: "SyncTests")!
         defaults.removePersistentDomain(forName: "SyncTests")
+        defaults.set("off", forKey: "photos.copy") // switched on by the tests about photo copies
         store = SightingStore(backend: LocalSightingBackend(directory: directory))
         let server = FakeServer()
         self.server = server
@@ -138,6 +139,86 @@ final class SyncTests: XCTestCase {
         server.put(SyncCore.row(for: elsewhere, deletedAt: "2026-01-02T00:00:00.000Z"))
         await sync.now()
         XCTAssertTrue(store.sightings.isEmpty)
+    }
+
+    func testPhotoCopiesGoToTheAccountAndComeBack() async throws {
+        try await sync.keepPhotos(true)
+        var withPhoto = draft()
+        withPhoto.photo = CapturedPhoto(image: TestFixtures.image(width: 3000, height: 2000), source: .camera)
+        let saved = try await store.add(withPhoto)
+        _ = try await store.add(draft("galah"))
+        await sync.now()
+        XCTAssertEqual(sync.state, .idle)
+        // One file, in this person's folder, reduced to 1280 pixels.
+        XCTAssertEqual(Array(server.photos.keys), ["u1/\(saved.id).jpg"])
+        let copy = try XCTUnwrap(server.photos["u1/\(saved.id).jpg"].flatMap(UIImage.init(data:)))
+        XCTAssertEqual(max(copy.size.width, copy.size.height) * copy.scale, 1280)
+        XCTAssertEqual([sync.photos.total, sync.photos.copied, sync.photos.missing], [1, 1, 0])
+        await sync.now()
+        XCTAssertEqual(server.photoUploads, 1, "sent once")
+
+        // Another phone on the same account gets the photo with the sighting.
+        let otherDirectory = FileManager.default.temporaryDirectory.appendingPathComponent("SyncTests-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: otherDirectory) }
+        let otherDefaults = try XCTUnwrap(UserDefaults(suiteName: "SyncTests-other"))
+        otherDefaults.removePersistentDomain(forName: "SyncTests-other")
+        let other = SightingStore(backend: LocalSightingBackend(directory: otherDirectory))
+        let otherSync = SyncService(account: account, store: other, defaults: otherDefaults)
+        await otherSync.now()
+        XCTAssertEqual(otherSync.state, .idle)
+        let arrived = try XCTUnwrap(other.sightings.first { $0.id == saved.id })
+        XCTAssertTrue(arrived.hasPhoto)
+        XCTAssertNil(arrived.photoElsewhere)
+        let thumbnail = try XCTUnwrap(other.thumbnailURL(for: arrived).flatMap { UIImage(contentsOfFile: $0.path) })
+        XCTAssertEqual(max(thumbnail.size.width, thumbnail.size.height) * thumbnail.scale, 400)
+        XCTAssertEqual(otherSync.photos.missing, 0)
+        await otherSync.now()
+        XCTAssertEqual(server.photoUploads, 1, "a photo that came from the account isn't sent back")
+
+        // Deleting the sighting, on either phone, deletes the copy of its photo.
+        await other.delete(ids: [saved.id])
+        await otherSync.now()
+        XCTAssertTrue(server.photos.isEmpty)
+        await sync.now()
+        XCTAssertNil(store.sightings.first { $0.id == saved.id })
+
+        // Switching it off deletes the copies and keeps new photos on the phone.
+        let second = try await store.add(withPhoto)
+        await sync.now()
+        XCTAssertEqual(Array(server.photos.keys), ["u1/\(second.id).jpg"])
+        try await sync.keepPhotos(false)
+        XCTAssertTrue(server.photos.isEmpty)
+        XCTAssertEqual([sync.photos.total, sync.photos.copied], [1, 0])
+        _ = try await store.add(withPhoto)
+        await sync.now()
+        XCTAssertTrue(server.photos.isEmpty)
+        XCTAssertNotNil(store.photoURL(for: second).flatMap { UIImage(contentsOfFile: $0.path) }, "the photo itself stays on the phone")
+        // Back on: every photo is copied again.
+        try await sync.keepPhotos(true)
+        await sync.now()
+        XCTAssertEqual(server.photos.count, 2)
+    }
+
+    func testAPhotoGoesUpAfterItsSightingAndAnEditElsewhereDoesNotSendItAgain() throws {
+        var waiting = TestFixtures.sighting(code: "galah", at: Date(timeIntervalSince1970: 1_700_000_000))
+        waiting.localPhotoFile = "\(waiting.id).jpg"
+        XCTAssertTrue(SyncCore.photosToSend([waiting]).isEmpty, "its sighting isn't in the account yet")
+        waiting.pushedAt = SyncCore.stamp(waiting)
+        XCTAssertEqual(SyncCore.photosToSend([waiting]).map(\.id), [waiting.id])
+        var copied = waiting
+        copied.photoCopied = true
+        XCTAssertTrue(SyncCore.photosToSend([copied]).isEmpty)
+        var elsewhere = waiting
+        elsewhere.localPhotoFile = nil
+        elsewhere.photoElsewhere = true
+        XCTAssertEqual(SyncCore.photosToFetch([waiting, elsewhere]).map(\.id), [elsewhere.id])
+        XCTAssertEqual(SyncCore.photoPath(user: "user-1", id: "sighting-1"), "user-1/sighting-1.jpg")
+
+        var row = SyncCore.row(for: copied)
+        row.client_updated_at = "2027-01-01T00:00:00.000Z"
+        row.notes = "Edited elsewhere"
+        XCTAssertEqual(SyncCore.sighting(from: row, local: copied)?.photoCopied, true)
+        XCTAssertNil(SyncCore.sighting(from: row)?.photoCopied)
     }
 
     func testOfflineKeepsEverythingWaiting() async throws {
@@ -363,6 +444,9 @@ final class SyncTests: XCTestCase {
 private final class FakeServer {
     var rows: [SightingRow] = []
     var uploads = 0
+    /// The private store of photo copies: "<user id>/<sighting id>.jpg" to the file. The app writes ids in lower case.
+    var photos: [String: Data] = [:]
+    var photoUploads = 0
     var isMember = true
     var isOffline = false
     var refusesTokens = false
@@ -421,6 +505,31 @@ private final class FakeServer {
                 return fields
             }
             return reply(200, try JSONSerialization.data(withJSONObject: answer))
+        case let path where path.hasPrefix("/storage/v1/object/"):
+            let rest = String(path.dropFirst("/storage/v1/object/".count))
+            if rest == "list/bird-photos" {
+                let names = photos.keys.filter { $0.hasPrefix("u1/") }.map { String($0.dropFirst(3)) }.sorted()
+                return reply(200, try JSONSerialization.data(withJSONObject: names.map { ["name": $0] }))
+            }
+            if rest == "bird-photos", request.httpMethod == "DELETE" {
+                let sent = try JSONSerialization.jsonObject(with: request.httpBody ?? Data()) as? [String: [String]]
+                for file in sent?["prefixes"] ?? [] { photos[file] = nil }
+                return reply(200, Data("[]".utf8))
+            }
+            if rest.hasPrefix("authenticated/bird-photos/") {
+                guard let photo = photos[String(rest.dropFirst("authenticated/bird-photos/".count))] else {
+                    return reply(400, Data(#"{"statusCode":"404","error":"not_found","message":"Object not found"}"#.utf8))
+                }
+                return reply(200, photo)
+            }
+            if rest.hasPrefix("bird-photos/u1/"), request.httpMethod == "POST" {
+                XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "image/jpeg")
+                XCTAssertEqual(request.value(forHTTPHeaderField: "x-upsert"), "true")
+                photoUploads += 1
+                photos[String(rest.dropFirst("bird-photos/".count))] = request.httpBody ?? Data()
+                return reply(200, Data("{}".utf8))
+            }
+            return reply(400, Data(#"{"statusCode":"403","error":"Unauthorized","message":"new row violates row-level security policy"}"#.utf8))
         default:
             return reply(204)
         }

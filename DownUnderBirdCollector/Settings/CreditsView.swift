@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Every photo, watercolour and recording in the field guide with its creator
+/// Every photo and recording in the field guide with its creator
 /// and licence, as the Creative Commons licences require.
 struct CreditsView: View {
     @EnvironmentObject private var appState: AppState
@@ -32,9 +32,6 @@ struct CreditsView: View {
                             creditLine("Photo", s.thumbnailAttribution ?? "iNaturalist observer", licence: s.thumbnailLicense)
                         } else {
                             creditLine("Photo", "none yet", licence: nil)
-                        }
-                        if let art = catalog.artwork(for: s)?.art {
-                            creditLine("Watercolour", "adapted from the photo above", licence: art.license)
                         }
                         if s.call != nil {
                             creditLine("Call", "\(s.callAttribution ?? "Recording") via \(s.callSource == "xeno-canto" ? "xeno-canto" : "iNaturalist")",
@@ -71,10 +68,7 @@ struct CreditsView: View {
     private var summary: String {
         let photos = species.filter { $0.thumbnail != nil }.count
         let calls = species.filter { $0.call != nil }.count
-        let paintings = species.filter { catalog.artwork(for: $0) != nil }.count
-        return "\(photos) species photos by iNaturalist contributors, \(calls) recordings from iNaturalist and xeno-canto"
-            + (paintings > 0 ? ", and \(paintings) watercolours painted from those photos" : "")
-            + ". Each is used under the Creative Commons licence shown. Watercolours are adaptations of the credited photo and share its licence."
+        return "\(photos) species photos and \(calls) recordings by iNaturalist contributors. Each is used under the Creative Commons licence shown."
     }
 
     @ViewBuilder

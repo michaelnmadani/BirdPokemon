@@ -100,3 +100,34 @@ beat the plain softmax layer.
 - **Species without photos**: a few very rare birds (e.g. Night Parrot) have no
   research-grade photos; the identifier can't suggest those, and people choose
   them from the field guide as usual.
+
+## Field guide data from the same download
+
+`rarity.py`, `whenwhere.py` and `facts.py` (see the top of each) make
+`rarity_AU.json` and `facts_AU.json` from the open-data files. Two things they
+can't do are done by hand or by `sparse.py`:
+
+- **Birds with too few sightings for a "when and where"** (`facts.py` needs 60):
+  `sparse.py` asks the iNaturalist API for each one's sightings per zone and
+  gives it a place from 15. Run it after `facts.py`.
+- **Birds almost never recorded** have no count to rank by. Four checked by hand
+  are listed in `rarity.py` as very rare.
+
+## Place and time of year
+
+Both apps multiply each bird's share by its chance of being where the photo was
+taken in that week of the year, from the place model that comes with BirdNET
+(`PLACE` in `web/src/js/photoid-core.js`, `PhotoIDCore.swift`). Measured in
+December 2026 on 2,013 research-grade iNaturalist photos of 326 species posted
+after this model's training photos were downloaded, at most four per observer:
+
+| | First suggestion right | In the top three | Best guess at 50% or more | …and right |
+|---|---|---|---|---|
+| Photo alone | 59.0% | 73.6% | 51% of photos | 87.5% |
+| With place and week | 67.2% | 81.1% | 66% of photos | 87.6% |
+
+The first suggestion became right on 188 photos and wrong on 24. A stronger
+weighting (the chance squared) found no more birds and was more often wrongly
+sure; the field guide's own zones and months gave a third of the gain. Nearly all
+the test photos were taken in November and December, so the part the week plays
+is not measured here.

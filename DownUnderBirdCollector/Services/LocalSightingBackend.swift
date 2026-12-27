@@ -160,6 +160,32 @@ final class LocalSightingBackend {
         publish()
     }
 
+    /// Records that the account has a copy of these sightings' photos (or no longer has).
+    func markPhotosCopied(_ ids: Set<String>, copied: Bool = true) throws {
+        var list = sightings
+        for i in list.indices where ids.contains(list[i].id) { list[i].photoCopied = copied && list[i].hasPhoto ? true : nil }
+        try saveIndex(list)
+        sightings = list
+        publish()
+    }
+
+    /// A photo that came back from the account, for a sighting that had none here.
+    func addPhoto(_ photo: ProcessedPhoto, to id: String) throws {
+        guard let i = sightings.firstIndex(where: { $0.id == id }), !sightings[i].hasPhoto,
+              UUID(uuidString: id) != nil else { return } // also used as a file name
+        try fileManager.createDirectory(at: photosDirectory, withIntermediateDirectories: true)
+        var list = sightings
+        try photo.full.write(to: photosDirectory.appendingPathComponent("\(id).jpg"), options: .atomic)
+        try photo.thumbnail.write(to: photosDirectory.appendingPathComponent("\(id)_thumb.jpg"), options: .atomic)
+        list[i].localPhotoFile = "\(id).jpg"
+        list[i].localThumbnailFile = "\(id)_thumb.jpg"
+        list[i].photoElsewhere = nil
+        list[i].photoCopied = true
+        try saveIndex(list)
+        sightings = list
+        publish()
+    }
+
     func clearTombstones(_ ids: Set<String>) throws {
         try saveTombstones(tombstones.filter { !ids.contains($0.id) })
     }
@@ -178,6 +204,7 @@ final class LocalSightingBackend {
                 next.id = id
                 next.pushedAt = nil
                 next.restoredAt = was.restoredAt ?? ISOTime.string(Date())
+                next.photoCopied = nil
                 next.localPhotoFile = nil
                 next.localThumbnailFile = nil
             }
@@ -185,6 +212,7 @@ final class LocalSightingBackend {
                 next.localPhotoFile = try copyPhoto(photo, as: "\(id).jpg")
                 next.localThumbnailFile = try was.localThumbnailFile.map { try copyPhoto($0, as: "\(id)_thumb.jpg") }
                 next.photoElsewhere = nil
+                next.photoCopied = nil
             }
             if let here { list[here] = next } else { list.append(next) }
         }
@@ -205,6 +233,7 @@ final class LocalSightingBackend {
         let list = sightings.map { sighting -> Sighting in
             var next = sighting
             next.pushedAt = nil
+            next.photoCopied = nil
             return next
         }
         try saveIndex(list)
@@ -243,6 +272,7 @@ final class LocalSightingBackend {
             // It was wanted back then, even if the account has it as deleted (see `SyncCore.merge`).
             sighting.restoredAt = restoredAt
             sighting.photoElsewhere = nil
+            sighting.photoCopied = nil
             sighting.localPhotoFile = nil
             sighting.localThumbnailFile = nil
             _ = try savePhoto(entry.photo, for: &sighting)

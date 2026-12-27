@@ -80,22 +80,6 @@ if (hasBirdnet) {
   console.warn('BirdNET model not found — building without sound ID (run scripts/birdnet/fetch-model.sh).');
 }
 
-// Watercolours painted by scripts/artwork/watercolour.py (none until it has been run).
-const artRoot = resolve(root, '../DownUnderBirdCollector/Resources/Art');
-let paintings = 0;
-for (const region of existsSync(artRoot) ? readdirSync(artRoot) : []) {
-  const manifest = join(artRoot, `art_${region}.json`);
-  if (!statSync(join(artRoot, region)).isDirectory() || !existsSync(manifest)) continue;
-  cpSync(manifest, join(dist, 'data', `art_${region}.json`));
-  cpSync(join(artRoot, region), join(dist, 'art', region), { recursive: true });
-  paintings += Object.keys(JSON.parse(readFileSync(manifest, 'utf8')).species ?? {}).length;
-}
-// Always there, even if empty: the app would otherwise ask the site for it, and wait, every time it opens.
-for (const region of regions) {
-  const manifest = join(dist, 'data', `art_${region}.json`);
-  if (!existsSync(manifest)) writeFileSync(manifest, '{"species":{}}\n');
-}
-
 // The privacy policy page both apps link to, from PRIVACY.md (headings, lists,
 // paragraphs, bold, italics and links are all it uses).
 const escapeText = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -127,9 +111,8 @@ function walk(dir) {
   });
 }
 
-// Big sound-ID files and the watercolours are cached on first use (or via
-// Settings → Download species photos) instead of at install.
-const onDemand = (f) => /[\\/](models|vendor[\\/]litert|art)[\\/]/.test(relative(dist, f).replace(/^/, '/'));
+// The big identification files are cached on first use instead of at install.
+const onDemand = (f) => /[\\/](models|vendor[\\/]litert)[\\/]/.test(relative(dist, f).replace(/^/, '/'));
 const files = walk(dist).filter((f) => !f.endsWith('sw.js') && !f.endsWith('LICENSE') && !onDemand(f)).sort();
 const swPath = join(dist, 'sw.js');
 const hash = createHash('sha256').update(readFileSync(swPath));
@@ -147,24 +130,4 @@ const indexPath = join(dist, 'index.html');
 writeFileSync(indexPath, readFileSync(indexPath, 'utf8').replace('__BUILD__', version));
 
 const size = files.reduce((n, f) => n + statSync(f).size, 0);
-// Read-only showcase at view/: the same app without capture, sound/photo ID or
-// saving, showing the collection exported to web/showcase/showcase.json.
-const view = join(dist, 'view');
-const showcase = JSON.parse(readFileSync(join(root, 'showcase/showcase.json'), 'utf8'));
-if (!Array.isArray(showcase.sightings)) throw new Error('showcase/showcase.json needs a "sightings" list');
-const skip = new Set(['view', 'models', 'sw.js', 'manifest.webmanifest']);
-mkdirSync(view);
-for (const name of readdirSync(dist).filter((n) => !skip.has(n))) {
-  cpSync(join(dist, name), join(view, name), {
-    recursive: true,
-    filter: (src) => !/^vendor[\\/](litert|amr)([\\/]|$)/.test(relative(dist, src)),
-  });
-}
-writeFileSync(join(view, 'data/showcase.json'), JSON.stringify(showcase));
-writeFileSync(join(view, 'index.html'), readFileSync(join(view, 'index.html'), 'utf8')
-  .replace('<html lang="en-AU"', '<html lang="en-AU" data-readonly')
-  .replace('<title>Down Under Bird Collector</title>', '<title>Bird collection · Down Under Bird Collector</title>')
-  .replace(/\s*<link rel="manifest"[^>]*>/, '')
-  .replace('Loading your collection…', 'Loading the collection…'));
-
-console.log(`Built web/dist (${regions.join(', ')} data, ${precache.length} precached files, ${(size / 1e6).toFixed(2)} MB, sound ID ${hasBirdnet ? 'included' : 'not included'}, showcase with ${showcase.sightings.length} sightings, version ${version}).`);
+console.log(`Built web/dist (${regions.join(', ')} data, ${precache.length} precached files, ${(size / 1e6).toFixed(2)} MB, sound ID ${hasBirdnet ? 'included' : 'not included'}, version ${version}).`);

@@ -219,10 +219,43 @@ export class SightingStore extends EventTarget {
       marked.set(next.id, next);
     }
     await done(tx);
-    // No 'change' event: nothing the screens show has changed.
+    this.#swap(marked);
+  }
+
+  /** Replaces sightings without a 'change' event: nothing the screens show has changed. */
+  #swap(marked) {
     this.sightings = this.sightings.map((s) => marked.get(s.id) ?? s);
     this.latest = new Map();
     for (const s of this.sightings) if (!this.latest.has(s.speciesCode)) this.latest.set(s.speciesCode, s);
+  }
+
+  /** A sighting's full-size photo, or null. */
+  async photo(id) {
+    return (await request(this.db.transaction('photos').objectStore('photos').get(id)))?.full ?? null;
+  }
+
+  /** Records that the account has a copy of these sightings' photos (or, with `false`, no longer has). */
+  async markPhotosCopied(ids, copied = true) {
+    const marked = new Map(ids.map((id) => this.get(id)).filter(Boolean).map((s) => [s.id, { ...s, photoCopied: copied }]));
+    if (!marked.size) return;
+    const tx = this.db.transaction('sightings', 'readwrite');
+    for (const s of marked.values()) tx.objectStore('sightings').put(s);
+    await done(tx);
+    this.#swap(marked);
+  }
+
+  /** Photos that came back from the account, for sightings that had none here: [{ id, full, thumb }]. */
+  async addPhotos(photos) {
+    const filled = new Map(photos.filter((p) => this.get(p.id)?.hasPhoto === false)
+      .map((p) => [p.id, { ...this.get(p.id), hasPhoto: true, photoElsewhere: false, photoCopied: true }]));
+    if (!filled.size) return;
+    const tx = this.db.transaction(['sightings', 'photos'], 'readwrite');
+    for (const p of photos.filter((x) => filled.has(x.id))) {
+      tx.objectStore('sightings').put(filled.get(p.id));
+      tx.objectStore('photos').put({ id: p.id, full: p.full, thumb: p.thumb });
+    }
+    await done(tx);
+    this.#set(this.sightings.map((s) => filled.get(s.id) ?? s));
   }
 
   async clearTombstones(ids) {
@@ -247,8 +280,8 @@ export class SightingStore extends EventTarget {
       tx.objectStore('sightings').delete(s.id);
       tx.objectStore('photos').delete(s.id);
       if (here && !photo) continue;
-      const next = here ? { ...here, hasPhoto: true, photoElsewhere: false }
-        : { ...s, id, pushedAt: null, restoredAt: s.restoredAt ?? new Date().toISOString() };
+      const next = here ? { ...here, hasPhoto: true, photoElsewhere: false, photoCopied: false }
+        : { ...s, id, pushedAt: null, photoCopied: false, restoredAt: s.restoredAt ?? new Date().toISOString() };
       tx.objectStore('sightings').put(next);
       if (photo) tx.objectStore('photos').put({ ...photo, id });
       list.set(id, next);
@@ -260,7 +293,7 @@ export class SightingStore extends EventTarget {
 
   /** The account's copy is gone: everything here is new to it again. */
   async forgetAccount() {
-    const sightings = this.sightings.map((s) => ({ ...s, pushedAt: null }));
+    const sightings = this.sightings.map((s) => ({ ...s, pushedAt: null, photoCopied: false }));
     const tx = this.db.transaction(['sightings', 'tombstones'], 'readwrite');
     for (const s of sightings) tx.objectStore('sightings').put(s);
     tx.objectStore('tombstones').clear();
@@ -284,30 +317,6 @@ export class SightingStore extends EventTarget {
     const url = URL.createObjectURL(blob);
     this.urls.set(key, url);
     return url;
-  }
-
-  /**
-   * The collection for the public read-only showcase: species, date and a
-   * small thumbnail per sighting. Locations and notes are left out.
-   */
-  async exportShowcase() {
-    const sightings = [];
-    for (const s of this.sightings) {
-      const record = s.hasPhoto === false ? null
-        : await request(this.db.transaction('photos').objectStore('photos').get(s.id));
-      sightings.push({
-        id: s.id,
-        speciesCode: s.speciesCode,
-        speciesCommonName: s.speciesCommonName,
-        speciesSciName: s.speciesSciName,
-        capturedAt: s.capturedAt,
-        identifiedBy: s.identifiedBy ?? null,
-        mlTopConfidence: s.identifiedBy === 'sound' ? s.mlTopConfidence ?? null : null,
-        hasPhoto: Boolean(record?.thumb ?? record?.full),
-        thumb: record ? await blobToDataURL(record.thumb ?? record.full) : null,
-      });
-    }
-    return { version: 1, exportedAt: new Date().toISOString(), sightings };
   }
 
   /** Everything needed to restore the collection elsewhere: all sightings with their photos. */
@@ -344,10 +353,10 @@ export class SightingStore extends EventTarget {
     // `restoredAt`: it was wanted back then, even if the account has it as deleted (see sync-core.js).
     const restoredAt = new Date().toISOString();
     const fresh = usable.filter((s) => !isHere(s)); // looked up again: a sync may have added some meanwhile
-    const records = fresh.map(({ photo, pushedAt, photoElsewhere, ...sighting }) => moveMerged({ ...sighting, restoredAt, hasPhoto: photos.has(sighting.id) }, this.merged));
+    const records = fresh.map(({ photo, pushedAt, photoElsewhere, photoCopied, ...sighting }) => moveMerged({ ...sighting, restoredAt, hasPhoto: photos.has(sighting.id) }, this.merged));
     const ids = new Set(records.map((r) => r.id));
     const filled = new Map(this.sightings.filter((s) => s.hasPhoto === false && photos.has(s.id))
-      .map((s) => [s.id, { ...s, hasPhoto: true, photoElsewhere: false }]));
+      .map((s) => [s.id, { ...s, hasPhoto: true, photoElsewhere: false, photoCopied: false }]));
     const tx = this.db.transaction(['sightings', 'photos', 'tombstones'], 'readwrite');
     for (const r of [...records, ...filled.values()]) {
       tx.objectStore('sightings').put(r);
@@ -383,38 +392,4 @@ function blobToDataURL(blob) {
     reader.onerror = () => reject(reader.error);
     reader.readAsDataURL(blob);
   });
-}
-
-/** Read-only store for the showcase: sightings come from an exported showcase.json. */
-export class ShowcaseStore extends EventTarget {
-  constructor(url = 'data/showcase.json', { merged = new Map() } = {}) {
-    super();
-    this.url = url;
-    this.merged = merged;
-    this.sightings = [];
-    this.collected = new Set();
-    this.latest = new Map();
-    this.exportedAt = null;
-  }
-
-  async open() {
-    try {
-      const data = await (await fetch(this.url)).json();
-      this.exportedAt = data.exportedAt ?? null;
-      this.sightings = (data.sightings ?? [])
-        .filter((s) => s?.id && s.speciesCode && s.capturedAt)
-        .map((s) => moveMerged({ ...s, latitude: null, longitude: null, notes: null, hasPhoto: Boolean(s.thumb) }, this.merged))
-        .sort((a, b) => (a.capturedAt < b.capturedAt ? 1 : -1));
-    } catch {
-      this.sightings = []; // no export published yet
-    }
-    this.collected = new Set(this.sightings.map((s) => s.speciesCode));
-    for (const s of this.sightings) if (!this.latest.has(s.speciesCode)) this.latest.set(s.speciesCode, s);
-    return this;
-  }
-
-  isCollected(code) { return this.collected.has(code); }
-  ofSpecies(code) { return this.sightings.filter((s) => s.speciesCode === code); }
-  get(id) { return this.sightings.find((s) => s.id === id) ?? null; }
-  async photoURL(id) { return this.get(id)?.thumb ?? null; }
 }

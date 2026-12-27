@@ -85,21 +85,15 @@ export function sizeInfo(id) {
   return SIZES.find((s) => s.id === id) ?? SIZES[2];
 }
 
-/** "cc-by-nc" -> "CC BY-NC" */
+/** "cc-by-nc" -> "CC BY-NC", "pd" -> "Public domain" */
 export function licenceLabel(code) {
-  return code ? code.toUpperCase().replace('CC-', 'CC ') : null;
+  if (!code) return null;
+  return code.toLowerCase() === 'pd' ? 'Public domain' : code.toUpperCase().replace('CC-', 'CC ');
 }
 
 export function photoCredit(species) {
   const parts = [species.thumbnailAttribution, licenceLabel(species.thumbnailLicense)].filter(Boolean);
   return parts.length ? parts.join(' · ') : null;
-}
-
-/** Credit for a watercolour painted from an iNaturalist photo (see scripts/artwork). */
-export function artCredit(art) {
-  if (!art) return null;
-  const photo = [art.photoAttribution, licenceLabel(art.photoLicense)].filter(Boolean).join(' · ');
-  return `Watercolour after a photo${photo ? ` by ${photo}` : ''} via iNaturalist`;
 }
 
 export function callCredit(species) {

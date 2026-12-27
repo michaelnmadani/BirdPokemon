@@ -1,6 +1,6 @@
 # Privacy policy — Down Under Bird Collector
 
-_Last updated: 23 December 2026_
+_Last updated: 27 December 2026_
 
 Down Under Bird Collector is a free app for iPhone and the web, made by an
 independent developer. This policy explains what happens to your information
@@ -8,9 +8,9 @@ when you use it.
 
 ## In short
 
-- Your photos and any sound the app listens to never leave your device.
-- On iPhone you don't need an account. Without one, your sightings stay on your phone.
-- If you sign in, the details of your sightings are stored in your account so they follow you between devices. Only you can see them in the app.
+- Any sound the app listens to never leaves your device.
+- On iPhone you don't need an account. Without one, your sightings and photos stay on your phone.
+- If you sign in, the details of your sightings and a smaller copy of each photo are stored in your account so they follow you between devices. Only you can see them in the app. You can switch the photo copies off in Settings.
 - No advertising, no analytics, no tracking, and nothing is sold.
 
 ## What the app stores on your device
@@ -25,8 +25,14 @@ backup file yourself; it holds everything, so keep it somewhere you trust.
 Signing in is optional on iPhone and needed on the web. Accounts are given out
 by the person who runs the collection; there is no sign-up. Your account holds
 your email address, a scrambled form of your password, and for each sighting
-the bird, date and time, notes, and location if you added one. **Photos are
-never uploaded.** This is stored with Supabase, a database provider, which
+the bird, date and time, notes, and location if you added one. It also holds a
+smaller copy of each sighting's photo (about 200 KB), so your photos come back
+if you lose your device. You can switch that off in Settings → Account: the
+copies are then deleted from your account, and your photos stay only on the
+devices that have them. Deleting a sighting deletes the copy of its photo, and
+*Delete my account data* deletes all of it.
+
+This is stored with Supabase, a database provider, which
 handles it on our behalf. Other people using the app can't see it. The person
 who runs the database can technically reach it, and uses that only to keep
 the service working. They can also see which email addresses have access and how
@@ -37,7 +43,7 @@ many sightings each has.
 - **Camera**: only to take a photo of a bird when you ask it to.
 - **Photos**: the app reads only the picture you choose, including its date and location if it has them.
 - **Microphone**: only while you are identifying birds by sound. The sound is analysed on your device by BirdNET and is never recorded or sent anywhere.
-- **Location**: to save where you saw a bird, show birds near you, and tell which birds are likely when identifying by sound. You can say no and still use the app.
+- **Location**: to save where you saw a bird, show birds near you, and tell which birds are likely when identifying by sound or from a photo. You can say no and still use the app.
 
 ## Other services the app contacts
 

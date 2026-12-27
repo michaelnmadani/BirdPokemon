@@ -1,7 +1,6 @@
 import { Catalog } from './catalog.js';
-import { READ_ONLY } from './mode.js';
 import { maybeWelcome } from './install.js';
-import { ShowcaseStore, SightingStore, DB_NAME } from './store.js';
+import { SightingStore, DB_NAME } from './store.js';
 import { ACCOUNTS_ON, account } from './account.js';
 import { sync } from './sync.js';
 import { leaveNotice, signInFirst } from './views/login.js';
@@ -30,10 +29,6 @@ const TABS = [
   { route: 'nearby', label: 'Nearby', icon: 'pin' },
   { route: 'badges', label: 'Badges', icon: 'star' },
 ];
-
-const SHOWCASE_TABS = TABS.filter((tab) => ['collection', 'sightings', 'badges'].includes(tab.route));
-// Screens that make sense without capturing or saving anything.
-const SHOWCASE_ROUTES = ['collection', 'guide', 'species', 'groups', 'group', 'sightings', 'sighting', 'credits', 'badges'];
 
 const ROUTES = {
   collection: collectionView,
@@ -117,8 +112,7 @@ class App {
 
   route() {
     const [name, ...params] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
-    const allowed = ROUTES[name] && (!READ_ONLY || SHOWCASE_ROUTES.includes(name));
-    return allowed ? { name, params } : { name: 'collection', params: [] };
+    return ROUTES[name] ? { name, params } : { name: 'collection', params: [] };
   }
 
   /** An id for the current history entry; a new one (null) means it was just opened, not gone back to. */
@@ -173,7 +167,7 @@ class App {
 
   renderTabs(active, isNew = false) {
     // Static markup (labels are constants), so a template string is safe here.
-    this.tabbar.innerHTML = (READ_ONLY ? SHOWCASE_TABS : TABS).map((tab) => {
+    this.tabbar.innerHTML = TABS.map((tab) => {
       const classes = ['tab', tab.route === active ? 'active' : '', tab.route === active && isNew ? 'pop' : '', tab.route === 'capture' ? 'capture' : ''].filter(Boolean).join(' ');
       const current = tab.route === active ? ' aria-current="page"' : '';
       return `<a class="${classes}" href="#/${tab.route}"${current}>`
@@ -185,8 +179,7 @@ class App {
 
 async function boot() {
   const status = document.getElementById('boot-status');
-  // The showcase is a plain web page: no install, no offline cache, no updates.
-  if (!READ_ONLY && 'serviceWorker' in navigator) {
+  if ('serviceWorker' in navigator) {
     holdSplash(keepUpdated(() => window.dubc ?? null));
   }
   try {
@@ -197,9 +190,7 @@ async function boot() {
       clearSplash();
       await signedIn;
     }
-    const store = await (READ_ONLY
-      ? new ShowcaseStore(undefined, { merged: catalog.merged })
-      : new SightingStore(account.databaseName(DB_NAME), { keepTombstones: ACCOUNTS_ON, merged: catalog.merged })).open();
+    const store = await new SightingStore(account.databaseName(DB_NAME), { keepTombstones: ACCOUNTS_ON, merged: catalog.merged }).open();
     const app = new App(catalog, store);
     window.addEventListener('hashchange', () => app.go());
     store.addEventListener('change', () => {
@@ -217,7 +208,7 @@ async function boot() {
     window.dubc = app; // handy for debugging in the console
     // Judged now: by the time the splash clears, sync may have filled a new phone's collection.
     const startedEmpty = !store.sightings.length;
-    clearSplash().then(() => { if (!READ_ONLY) maybeWelcome(app, startedEmpty); });
+    clearSplash().then(() => maybeWelcome(app, startedEmpty));
     if (ACCOUNTS_ON) {
       sync.start(store);
       // Signed out elsewhere, password changed, or removed by the admin: back to the sign-in screen.
@@ -233,7 +224,6 @@ async function boot() {
     if (status) status.textContent = `Couldn't start: ${err.message}`;
   }
 
-  if (READ_ONLY) return;
   if (justUpdated()) toast('Updated to the latest version.');
   window.addEventListener('offline', () => toast('You’re offline — everything still works.'));
 }

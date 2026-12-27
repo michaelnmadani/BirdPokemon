@@ -109,9 +109,10 @@ What's left for you, roughly in order:
    | Email address, User ID | Yes | Only if they sign in |
    | Precise location | Yes | Sightings synced after signing in |
    | Other user content (bird, time, notes) | Yes | Sightings synced after signing in |
+   | Photos or videos | Yes | A smaller copy of each sighting's photo, after signing in, unless switched off |
    | Coarse location | No | Nearby search, rounded to about 1 km |
 
-   Photos and audio never leave the phone, so they aren't declared.
+   Audio never leaves the phone, so it isn't declared.
 7. **Demo account for review**: sign-in exists, so reviewers need one. Add a
    person for them on the web app's People screen and put the email and
    password in *App Review Information*.
@@ -139,9 +140,8 @@ most species photos and bird calls are licensed for non-commercial use.
 | Part | Licence | For the App Store |
 | --- | --- | --- |
 | BirdNET 3.0 (sound ID) | Apache-2.0 | Allowed, credited, with a copy of the licence (in Credits). Don't suggest the BirdNET team endorses the app |
-| Species photos | Mostly CC BY-NC; some CC BY-NC-SA, CC BY, CC BY-SA, CC0 | Free app, credited |
-| Bird calls (streamed, not bundled) | Mostly CC BY-NC; 72 species have none | Free app, credited |
-| Watercolours | Same as the photo each was painted from | Free app, credited |
+| Species photos | Mostly CC BY-NC; some CC BY-NC-SA, CC BY, CC BY-SA, CC0; two old illustrations (one public domain) | Free app, credited |
+| Bird calls (streamed, not bundled) | Mostly CC BY-NC; 75 species have none | Free app, credited |
 | Descriptions (Wikipedia) | CC BY-SA 4.0 | Credited and linked |
 | Photo identifier | Apache-2.0 model, trained on photos including non-commercial ones | Free app |
 | eBird names and optional Nearby | eBird's terms | Read them and confirm your use is allowed |

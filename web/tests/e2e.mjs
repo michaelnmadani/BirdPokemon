@@ -13,8 +13,8 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { mockSupabase } from './mock-supabase.mjs';
 
-// Let page.route() see the service worker's requests too (the watercolour
-// fixtures are fetched through it once it controls the page).
+// Let page.route() see the service worker's requests too (species photos are
+// fetched through it once it controls the page).
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS ??= '1';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const fixture = (name) => resolve(root, 'tests/fixtures', name);
@@ -65,6 +65,10 @@ const OWNER = { email: 'owner@example.test', password: 'owner-pass-1234' };
 supabase.addUser(OWNER.email, OWNER.password, { admin: true });
 supabase.addUser('stranger@example.test', 'stranger-pass-1', { member: false }); // has an account in the project, not in the app
 await supabase.attach(context);
+// This device keeps its photos to itself until 'A smaller copy of each photo…' switches the copies on.
+await context.addInitScript(() => {
+  if (!localStorage.getItem('test.photoCopies')) localStorage.setItem('photos.copy', 'off');
+});
 const signIn = async (onPage, { email, password }) => {
   await onPage.getByLabel('Email').fill(email);
   await onPage.getByLabel('Password', { exact: true }).fill(password);
@@ -81,11 +85,6 @@ await context.route('**/data/taxonomy_AU.json', async (route) => {
   await route.fulfill({ response: resp, json: species });
 });
 await context.route('https://calls.test/**', (route) => route.fulfill({ path: fixture('call.wav'), contentType: 'audio/wav' }));
-// Watercolours for two species (whatever paintings this checkout has are ignored).
-await context.route('**/data/art_AU.json', (route) => route.fulfill({ path: fixture('art_AU.json'), contentType: 'application/json' }));
-await context.route('**/art/AU/*.jpg', (route) => route.fulfill({
-  path: fixture(`art/${new URL(route.request().url()).pathname.split('/').pop()}`), contentType: 'image/jpeg',
-}));
 const page = await context.newPage();
 page.setDefaultTimeout(20000);
 const errors = [];
@@ -171,7 +170,7 @@ try {
     assert.equal(await page.locator('.card').count(), TOTAL, 'every bird still shown once');
     await page.getByLabel('Group by').selectOption('rarity');
     assert.deepEqual(await page.locator('.section-head .section-title').allTextContents(),
-      ['Common', 'Uncommon', 'Rare', 'Very rare', 'Rarity not recorded']);
+      ['Common', 'Uncommon', 'Rare', 'Very rare']);
     assert.equal(await page.locator('.card').count(), TOTAL);
     if (shots) {
       await page.getByRole('button', { name: 'Done' }).click();
@@ -283,38 +282,18 @@ try {
     await page.getByRole('heading', { name: 'Laughing Kookaburra' }).waitFor();
   });
 
-  await step('Watercolour shows with its credit and flips to the photo', async () => {
-    const hero = page.locator('.hero-picture');
-    assert.match(await hero.locator('img').getAttribute('src'), /art\/AU\/laukoo1\.jpg$/);
-    await hero.getByText('Watercolour after a photo by © Kooka Photographer · CC BY-SA via iNaturalist').waitFor();
-    await hero.getByRole('button', { name: 'Show photo' }).click();
-    assert.match(await hero.locator('img').getAttribute('src'), /inaturalist/);
-    await hero.getByText(/^Photo: .* via iNaturalist$/).waitFor();
-    await hero.getByRole('button', { name: 'Show watercolour' }).click();
-    assert.match(await hero.locator('img').getAttribute('src'), /laukoo1\.jpg$/);
-  });
-
-  await step('Pictures can switch to photos, and every credit is listed', async () => {
+  await step('Every photo and recording is credited', async () => {
     await goGrid();
     await page.getByRole('searchbox').fill(''); // the search carries over from the list
-    const emu = page.locator('.card', { has: page.getByText('Emu', { exact: true }) }).locator('img');
-    // Not collected yet, so the card shows the field-guide picture: the watercolour (in greyscale).
-    assert.match(await emu.getAttribute('src'), /art\/AU\/emu1\.jpg$/);
     await page.getByRole('link', { name: 'Settings' }).click();
-    await page.getByRole('radio', { name: 'Photo' }).click();
-    await goGrid();
-    assert.match(await page.locator('.card', { has: page.getByText('Emu', { exact: true }) }).locator('img').getAttribute('src'), /inaturalist/);
-    await page.getByRole('link', { name: 'Settings' }).click();
-    await page.getByRole('radio', { name: 'Watercolour' }).click();
-    await page.getByRole('link', { name: 'Photo, painting & sound credits' }).click();
+    await page.getByRole('link', { name: 'Photo & sound credits' }).click();
     await page.getByRole('heading', { name: 'Credits' }).waitFor();
-    await page.getByText(new RegExp(`${PHOTOS} species photos by iNaturalist contributors, .* and 2 watercolours`)).waitFor();
+    await page.getByText(new RegExp(`${PHOTOS} species photos and \\d+ recordings by iNaturalist contributors`)).waitFor();
     await page.getByRole('searchbox', { name: 'Search credits' }).fill('kookaburra');
     const kooka = page.locator('.credit-entry', { hasText: 'Laughing Kookaburra' });
-    await kooka.getByText('Watercolour:').waitFor();
-    await kooka.getByRole('link', { name: 'CC BY-SA' }).waitFor();
+    await kooka.getByText('Photo:').waitFor();
+    await kooka.getByRole('link', { name: /^CC / }).first().waitFor();
     await kooka.getByRole('link', { name: '© Test Recordist via xeno-canto' }).waitFor();
-    await kooka.getByText('Watercolour: adapted from the photo above').waitFor();
     await kooka.getByRole('link', { name: 'Laughing Kookaburra' }).click();
     await page.getByRole('heading', { name: 'Laughing Kookaburra' }).waitFor();
   });
@@ -337,6 +316,9 @@ try {
     const suggestion = page.locator('.suggestions .suggestion').first();
     await suggestion.waitFor({ timeout: 60_000 });
     assert.match(await suggestion.innerText(), /Laughing Kookaburra[\s\S]*\b([5-9]\d|100)%/);
+    // The photo doesn't say where it was taken, so the suggestions go by the picture alone.
+    assert.equal(await page.evaluate(() => window.dubc.viewState('capture').photoID.byPlace), false);
+    assert.equal(await page.getByText('are favoured').count(), 0);
     // Zooming in on part of the photo identifies again from that area.
     await page.getByRole('button', { name: 'Bird small in the photo? Zoom in on it' }).click();
     await page.getByLabel('Size of the area').fill('80');
@@ -350,6 +332,39 @@ try {
     await page.getByRole('heading', { name: 'Save sighting' }).waitFor();
     await page.getByText('Laughing Kookaburra').first().waitFor();
     await page.getByRole('button', { name: 'Species', exact: true }).click();
+    await page.getByRole('button', { name: 'Discard' }).click();
+    await page.getByText('Spot a bird?').waitFor();
+  });
+
+  await step('Photo suggestions favour the birds found where and when the photo was taken', async () => {
+    // Taken with the camera, so the phone says where: the test browser is in Sydney.
+    await go('Capture');
+    await page.locator('#camera-input').setInputFiles(fixture('kookaburra.jpg'));
+    const suggestion = page.locator('.suggestions .suggestion').first();
+    await suggestion.waitFor({ timeout: 60_000 });
+    await page.getByText('Birds found where and when this photo was taken are favoured.').waitFor();
+    assert.match(await suggestion.innerText(), /Laughing Kookaburra[\s\S]*\b([5-9]\d|100)%/);
+    assert.equal(await page.evaluate(() => window.dubc.viewState('capture').photoID.byPlace), true);
+    // The place model itself: a cassowary is a bird of the far north, a kookaburra of the east.
+    const chance = await page.evaluate(async () => {
+      const { placeChances } = await import('./js/soundid.js');
+      const species = window.dubc.catalog.species('AU');
+      const code = (name) => species.find((s) => s.commonName === name).ebirdCode;
+      const summer = new Date(2026, 11, 15);
+      const at = async (lat, lon, name) => (await placeChances(species, { lat, lon }, summer)).get(code(name));
+      return {
+        cassowaryCairns: await at(-16.92, 145.77, 'Southern Cassowary'),
+        cassowaryHobart: await at(-42.88, 147.33, 'Southern Cassowary'),
+        kookaburraSydney: await at(-33.87, 151.21, 'Laughing Kookaburra'),
+        kookaburraAlice: await at(-23.7, 133.88, 'Laughing Kookaburra'),
+        // A summer visitor to Sydney.
+        cuckooSummer: await at(-33.87, 151.21, 'Channel-billed Cuckoo'),
+        cuckooWinter: (await placeChances(species, { lat: -33.87, lon: 151.21 }, new Date(2026, 6, 15))).get(code('Channel-billed Cuckoo')),
+      };
+    });
+    assert.ok(chance.cassowaryCairns > 0.2 && chance.cassowaryHobart < 0.02, JSON.stringify(chance));
+    assert.ok(chance.kookaburraSydney > 0.5 && chance.kookaburraAlice < chance.kookaburraSydney / 5, JSON.stringify(chance));
+    assert.ok(chance.cuckooSummer > 5 * chance.cuckooWinter, JSON.stringify(chance));
     await page.getByRole('button', { name: 'Discard' }).click();
     await page.getByText('Spot a bird?').waitFor();
   });
@@ -678,14 +693,27 @@ try {
 
     await step('Listen through the microphone: sound level, and birds heard live', async () => {
       await context.grantPermissions(['microphone']);
+      // A stand-in for the screen lock (this test browser refuses real ones), to see it is held only while listening.
+      await page.evaluate(() => {
+        window.screenLocks = 0;
+        Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: {
+          request: async () => {
+            window.screenLocks += 1;
+            const lock = { released: false, release: async () => { if (!lock.released) { lock.released = true; window.screenLocks -= 1; } } };
+            return lock;
+          },
+        } });
+      });
       await page.getByRole('button', { name: /Start listening/ }).click();
       await page.getByText('Hearing sound').waitFor({ timeout: 30_000 });
+      await page.waitForFunction(() => window.screenLocks === 1);
       assert.ok(parseFloat(await page.locator('.level-bar').evaluate((e) => e.style.width)) > 10, 'the level meter moves');
       for (const name of ['Laughing Kookaburra', 'Australian Raven']) {
         await page.locator('.species-row', { hasText: name }).waitFor({ timeout: 60_000 });
       }
       assert.equal(await page.getByText('No sound is reaching the app').count(), 0);
       await page.getByRole('button', { name: /Stop listening/ }).click();
+      await page.waitForFunction(() => window.screenLocks === 0);
     });
 
     await step('Voice-recorder AMR files (raw and 3GP) are analysed, with a quality warning', async () => {
@@ -760,15 +788,12 @@ try {
     await page.getByText('Ready to use offline').waitFor();
     if (hasBirdnet) await page.getByText('Downloaded — works offline').waitFor();
 
-    // Every picture is kept, the paintings too (their addresses are relative ones).
     await context.route(/^https:\/\/[^/]*inaturalist[^/]*\/.*\.(jpe?g|png)/i, (route) => route.fulfill({
-      path: fixture('art/emu1.jpg'), contentType: 'image/jpeg', headers: { 'access-control-allow-origin': '*' },
+      path: fixture('kookaburra.jpg'), contentType: 'image/jpeg', headers: { 'access-control-allow-origin': '*' },
     }));
     await page.getByRole('button', { name: /Download species photos/ }).click();
     await page.getByText('All species photos saved for offline use.').waitFor();
-    await page.getByText(new RegExp(`${PHOTOS + 2} of ${PHOTOS + 2} species photos saved`)).waitFor();
-    assert.deepEqual(await page.evaluate(async () => (await (await caches.open('species-photos')).keys())
-      .map((r) => new URL(r.url).pathname).filter((p) => p.includes('/art/')).sort()), ['/art/AU/emu1.jpg', '/art/AU/laukoo1.jpg']);
+    await page.getByText(new RegExp(`${PHOTOS} of ${PHOTOS} species photos saved`)).waitFor();
   });
 
   await step('Sightings sync to the account, without their photos', async () => {
@@ -889,18 +914,38 @@ try {
     assert.equal(supabase.users.get('friend@example.test').password, 'my-own-pass-77');
 
     // They can delete their account's copy of everything; what's on the phone stays there.
-    await page3.evaluate(() => import('./js/sync.js').then((m) => m.sync.now()));
+    const mine = await page3.evaluate(async () => {
+      const { store, catalog } = window.dubc;
+      const canvas = Object.assign(document.createElement('canvas'), { width: 64, height: 48 });
+      const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/jpeg'));
+      return (await store.add({ species: catalog.get('emu1'), photo: { full: blob, thumb: blob }, capturedAt: new Date(), coordinate: null, notes: '' })).id;
+    });
+    assert.deepEqual(await syncNow(page3), { state: 'idle', waiting: 0 });
+    assert.deepEqual(supabase.photosOf('friend@example.test'), [mine], 'the copy of their photo is in their own folder');
+    const notTheirs = `${supabase.users.get(OWNER.email).id}/11111111-1111-4111-8111-111111111111.jpg`;
+    supabase.photos.set(notTheirs, Buffer.from('someone else’s photo'));
+    const refusedElsewhere = await page3.evaluate(async (path) => {
+      const { account } = await import('./js/account.js');
+      const tries = [
+        account.storage(`authenticated/bird-photos/${path}`, { blob: true }),
+        account.storage(`bird-photos/${path}`, { method: 'POST', body: new Blob(['x'], { type: 'image/jpeg' }), headers: { 'Content-Type': 'image/jpeg', 'x-upsert': 'true' } }),
+      ];
+      return (await Promise.allSettled(tries)).map((t) => t.status);
+    }, notTheirs);
+    assert.deepEqual(refusedElsewhere, ['rejected', 'rejected'], 'nobody reaches another person’s photos');
     supabase.sightings.set('mine', { id: 'mine', user_id: supabase.users.get('friend@example.test').id });
-    const others = supabase.sightings.size - 1;
+    const others = supabase.sightings.size - supabase.rowsOf('friend@example.test').length;
     await page3.getByRole('button', { name: 'Delete my account data' }).click();
     await page3.locator('dialog').getByRole('button', { name: 'Delete account data' }).click();
     await page3.getByRole('button', { name: 'Sign in' }).waitFor();
     assert.equal(supabase.sightings.size, others);
+    assert.deepEqual([supabase.photosOf('friend@example.test'), [...supabase.photos.keys()]], [[], [notTheirs]], 'their photo copies are deleted too, and only theirs');
+    supabase.photos.delete(notTheirs);
     assert.equal(supabase.users.get('friend@example.test').member, false);
     // Let back in by the admin, as "other accounts" can be.
     supabase.users.get('friend@example.test').member = true;
     await signIn(page3, { email: 'friend@example.test', password: 'my-own-pass-77' });
-    await page3.getByText(new RegExp(`0 of ${TOTAL} collected`)).waitFor();
+    await page3.getByText(new RegExp(`1 of ${TOTAL} collected`)).waitFor(); // the sighting on the phone
 
     // Removed by the admin: signed out the next time the app checks.
     await page.locator('.person', { hasText: 'friend@example.test' }).getByRole('button', { name: 'Remove' }).click();
@@ -980,6 +1025,149 @@ try {
       await window.dubc.store.delete(ids);
       localStorage.removeItem('backup.snoozedUntil');
     }, added);
+  });
+
+  await step('A smaller copy of each photo is kept in the account, and comes back on a new device', async () => {
+    const KEEP = 'Keep a copy of my photos in my account';
+    const mine = () => supabase.photosOf(OWNER.email).sort();
+    assert.deepEqual(mine(), [], 'nothing is copied while it is switched off');
+    await page.evaluate(() => localStorage.setItem('test.photoCopies', '1'));
+    await page.goto(`${base}#/settings`);
+    await page.getByText('Off — photos stay on this device').waitFor();
+    await page.getByLabel(KEEP).check();
+    const withPhoto = await page.evaluate(() => window.dubc.store.sightings.filter((s) => s.hasPhoto !== false).map((s) => s.id).sort());
+    assert.ok(withPhoto.length >= 1, 'a photo saved in the earlier steps');
+    await page.getByText(`${withPhoto.length} of ${withPhoto.length} in your account`).waitFor();
+    assert.deepEqual(mine(), withPhoto);
+    for (const file of supabase.photos.values()) {
+      assert.ok(file.length < 400_000, 'copies are small');
+      assert.deepEqual([...file.subarray(0, 3)], [0xff, 0xd8, 0xff], 'and are JPEG pictures');
+    }
+
+    // A large photo goes up reduced; the one on this device stays as it was.
+    const big = await page.evaluate(async () => {
+      const { store, catalog } = window.dubc;
+      const canvas = Object.assign(document.createElement('canvas'), { width: 2048, height: 1536 });
+      const ctx = canvas.getContext('2d');
+      for (let i = 0; i < 4000; i++) { // detail, so the file has a realistic size
+        ctx.fillStyle = `hsl(${(i * 47) % 360} 70% ${30 + (i % 50)}%)`;
+        ctx.fillRect((i * 613) % 2048, (i * 331) % 1536, 90, 60);
+      }
+      const full = await new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', 0.92));
+      const { id } = await store.add({ species: catalog.get('emu1'), photo: { full, thumb: full }, capturedAt: new Date(), coordinate: null, notes: 'A large photo' });
+      return { id, size: full.size };
+    });
+    assert.deepEqual(await syncNow(page), { state: 'idle', waiting: 0 });
+    const copy = supabase.photos.get(`${supabase.users.get(OWNER.email).id}/${big.id}.jpg`);
+    assert.ok(copy && copy.length < big.size / 2, `the copy (${copy?.length}) is much smaller than the photo (${big.size})`);
+    assert.equal(await page.evaluate(async (id) => (await window.dubc.store.photo(id)).size, big.id), big.size);
+
+    // A new device gets every photo back.
+    const tablet = await browser.newContext(device);
+    await supabase.attach(tablet);
+    const page6 = await tablet.newPage();
+    await page6.goto(base);
+    await signIn(page6, OWNER);
+    await page6.locator('dialog.welcome').getByRole('button', { name: 'Start collecting' }).click();
+    await page6.goto(`${base}#/settings`);
+    await page6.getByText(`${withPhoto.length + 1} of ${withPhoto.length + 1} in your account`).waitFor();
+    const arrived = await page6.evaluate(async (id) => {
+      const { store } = window.dubc;
+      const sizes = [];
+      for (const kind of ['full', 'thumb']) {
+        const img = new Image();
+        img.src = await store.photoURL(id, kind);
+        await img.decode();
+        sizes.push(img.naturalWidth, img.naturalHeight);
+      }
+      const s = store.get(id);
+      return { sizes, here: [s.hasPhoto, s.photoElsewhere], elsewhere: store.sightings.filter((x) => x.photoElsewhere).length };
+    }, big.id);
+    assert.deepEqual(arrived, { sizes: [1280, 960, 400, 300], here: [true, false], elsewhere: 0 });
+    await page6.goto(`${base}#/sightings`);
+    await page6.locator('.species-row', { hasText: 'A large photo' }).waitFor();
+    assert.equal(await page6.getByText('Photo on another device').count(), 0);
+    assert.deepEqual(await syncNow(page6), { state: 'idle', waiting: 0 });
+    assert.deepEqual(mine(), [...withPhoto, big.id].sort(), 'a photo that came from the account isn’t sent back');
+
+    // Deleting a sighting, on any device, deletes the copy of its photo.
+    await page6.evaluate((id) => window.dubc.store.delete([id]), big.id);
+    await syncNow(page6);
+    assert.deepEqual(mine(), withPhoto);
+    await syncNow(page);
+    assert.equal(await page.evaluate((id) => Boolean(window.dubc.store.get(id)), big.id), false);
+
+    // Switching it off deletes the copies; the photos stay on the devices that have them.
+    await page.goto(`${base}#/settings`);
+    await page.getByText(/smaller copy of each photo are saved to your account/).waitFor();
+    await page.getByLabel(KEEP).uncheck();
+    await page.locator('dialog').getByRole('button', { name: 'Cancel' }).click();
+    await page.getByLabel(KEEP).and(page.locator(':checked')).waitFor(); // changed their mind
+    await page.getByLabel(KEEP).uncheck();
+    await page.locator('dialog').getByRole('button', { name: 'Delete the copies' }).click();
+    await page.getByText('Photo copies deleted from your account.').waitFor();
+    await page.getByText('Off — photos stay on this device').waitFor();
+    assert.deepEqual(mine(), []);
+    const kept = (onPage) => onPage.evaluate(() => window.dubc.store.sightings.filter((s) => s.hasPhoto !== false).length);
+    assert.deepEqual([await kept(page), await kept(page6)], [withPhoto.length, withPhoto.length]);
+    await page.evaluate(async () => {
+      const { store, catalog } = window.dubc;
+      const canvas = Object.assign(document.createElement('canvas'), { width: 64, height: 48 });
+      const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/jpeg'));
+      await store.add({ species: catalog.get('emu1'), photo: { full: blob, thumb: blob }, capturedAt: new Date(), coordinate: null, notes: 'Taken while off' });
+    });
+    assert.deepEqual(await syncNow(page), { state: 'idle', waiting: 0 });
+    assert.deepEqual(mine(), [], 'new photos stay on the device while it is off');
+    // Back on: every photo is copied again.
+    await page.getByLabel(KEEP).check();
+    await page.getByText(`${withPhoto.length + 1} of ${withPhoto.length + 1} in your account`).waitFor();
+    assert.equal(mine().length, withPhoto.length + 1);
+    const extra = await page.evaluate(() => window.dubc.store.sightings.filter((s) => s.notes === 'Taken while off').map((s) => s.id));
+    await page.evaluate((ids) => window.dubc.store.delete(ids), extra);
+    await syncNow(page);
+    assert.deepEqual(mine(), withPhoto);
+    await tablet.close();
+    await goGrid();
+  });
+
+  await step('Several photos are imported together, each with its own date, place and suggestion', async () => {
+    const before = await page.evaluate(() => window.dubc.store.sightings.map((s) => s.id));
+    await go('Capture');
+    await page.getByText('Choose several photos to import them together.').waitFor();
+    await page.locator('#library-input').setInputFiles(['kookaburra.jpg', 'bird-with-gps.jpg', 'bird-no-metadata.jpg'].map(fixture));
+    await page.getByRole('heading', { name: 'Import photos' }).waitFor();
+    const items = page.locator('.import-item');
+    assert.equal(await items.count(), 3);
+    await page.getByText(/\d of 3 ready to save\./).waitFor({ timeout: 90_000 });
+    // The kookaburra is recognised, so it is filled in, with the other suggestions to pick from.
+    await items.nth(0).locator('strong', { hasText: 'Laughing Kookaburra' }).waitFor();
+    assert.match(await items.nth(0).locator('.pick[aria-pressed="true"]').innerText(), /^Laughing Kookaburra \d+%$/);
+    // The second photo says where it was taken; its bird is chosen from the field guide.
+    await items.nth(1).getByText('-27.470, 153.025').waitFor();
+    await items.nth(1).getByRole('button', { name: 'Other bird…' }).click();
+    await page.locator('dialog.species-sheet').getByRole('searchbox').fill('galah');
+    await page.locator('dialog.species-sheet .species-row', { hasText: 'Galah' }).first().click();
+    await items.nth(1).locator('strong', { hasText: 'Galah' }).waitFor();
+    assert.equal(await items.nth(1).locator('.pick[aria-pressed="true"]').innerText(), 'Galah');
+    // The third is left out.
+    await items.nth(2).getByText('no location').waitFor();
+    await page.getByRole('button', { name: 'Leave out photo 3' }).click();
+    assert.equal(await items.count(), 2);
+    await page.getByText('2 of 2 ready to save.').waitFor();
+    await page.getByRole('button', { name: 'Save 2 sightings' }).click();
+    await page.getByText(/2 sightings saved/).waitFor();
+    await page.getByText('Spot a bird?').waitFor();
+    assert.equal(await page.locator('dialog.hatch').count(), 0, 'no hatching for an import');
+    const added = await page.evaluate((ids) => window.dubc.store.sightings.filter((s) => !ids.includes(s.id)), before);
+    assert.deepEqual(added.map((s) => s.speciesCode).sort(), ['galah1', 'laukoo1']);
+    const galah = added.find((s) => s.speciesCode === 'galah1');
+    assert.deepEqual([galah.latitude, galah.longitude, galah.locationSource, galah.hasPhoto], [-27.4698, 153.0251, 'photo', true]);
+    assert.equal(added.find((s) => s.speciesCode === 'laukoo1').mlTopPrediction, 'laukoo1');
+    // One photo alone still goes through the usual steps.
+    await page.locator('#library-input').setInputFiles(fixture('kookaburra.jpg'));
+    await page.getByRole('heading', { name: 'Which bird?' }).waitFor();
+    await page.getByRole('button', { name: 'Discard' }).click();
+    await page.evaluate((ids) => window.dubc.store.delete(ids), added.map((s) => s.id));
   });
 
   await step('Sightings of a removed duplicate bird move to the bird that was kept', async () => {
@@ -1164,42 +1352,11 @@ try {
     await page.getByRole('heading', { name: /Bird groups completed \(0 of/ }).waitFor();
   });
 
-  await step('Read-only showcase shows an exported collection and nothing can be changed', async () => {
-    const exported = await page.evaluate(() => window.dubc.store.exportShowcase());
-    assert.ok(exported.sightings.length >= 2);
-    assert.ok(exported.sightings.some((s) => s.thumb?.startsWith('data:image/')), 'photos are exported as thumbnails');
-    assert.ok(exported.sightings.every((s) => !('latitude' in s) && !('notes' in s)), 'no locations or notes');
-    const collectedSpecies = new Set(exported.sightings.map((s) => s.speciesCode)).size;
-    await context.route('**/view/data/showcase.json', (route) => route.fulfill({ json: exported }));
-
-    await page.goto(`${base}view/`);
-    await page.getByText(new RegExp(`${collectedSpecies} of ${TOTAL} collected`)).waitFor();
-    await page.getByText(/A read-only look at a Down Under Bird Collector collection, updated /).waitFor();
-    assert.deepEqual(await page.locator('#tabbar a').allTextContents(), ['Birds', 'Sightings', 'Badges']);
-    assert.equal(await page.getByRole('link', { name: 'Settings' }).count(), 0);
-    assert.equal(await page.locator('.card.collected').count(), collectedSpecies);
-
-    await tab('Sightings').click();
-    await page.locator('h1', { hasText: 'Sightings' }).waitFor();
-    assert.equal(await page.locator('.species-row').count(), exported.sightings.length);
-    await page.locator('.species-row').first().click();
-    await page.locator('section.detail h1').waitFor();
-    assert.equal(await page.getByRole('button', { name: 'Delete sighting' }).count(), 0);
-
-    // Capture, Nearby and Settings don't exist here: their addresses fall back to the collection.
-    for (const route of ['capture', 'nearby', 'settings', 'listen']) {
-      await page.goto(`${base}view/#/${route}`);
-      await page.locator('h1', { hasText: 'Birds' }).waitFor();
-    }
-    await page.getByRole('link', { name: 'Credits' }).click();
-    await page.getByRole('heading', { name: 'Credits' }).waitFor();
-  });
-
   await step('Installed copies update themselves, without interrupting a capture', async () => {
     // A copy of the built app whose version can be changed while it's "installed".
     const site = mkdtempSync(join(tmpdir(), 'birds-'));
     const publish = (build, change = {}) => {
-      cpSync(resolve(root, 'dist'), site, { recursive: true, filter: (src) => !/[\\/]dist[\\/](models|view)([\\/]|$)/.test(src) });
+      cpSync(resolve(root, 'dist'), site, { recursive: true, filter: (src) => !/[\\/]dist[\\/]models([\\/]|$)/.test(src) });
       for (const [file, edit] of Object.entries({
         'index.html': (text) => text.replace(/data-build="[^"]*"/, `data-build="${build}"`),
         'sw.js': (text) => text.replace(/const VERSION = '[^']*'/, `const VERSION = '${build}'`),

@@ -40,6 +40,32 @@ let meterTimer = null;
 const meter = { bar: null, label: null, orb: null };
 let lastLevel = 0;
 
+// The screen stays on while the microphone is listening: a phone that locks stops it.
+let wakeLock = null;
+
+async function keepAwake() {
+  const mine = listener;
+  if (!mine || !navigator.wakeLock) return;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    if (listener !== mine) return void lock.release().catch(() => {}); // stopped while it was being granted
+    wakeLock?.release().catch(() => {});
+    wakeLock = lock;
+  } catch {
+    // Not allowed just now (battery saver, or the page isn't showing): listening carries on regardless.
+  }
+}
+
+function letSleep() {
+  wakeLock?.release().catch(() => {});
+  wakeLock = null;
+}
+
+// Browsers drop the lock whenever the page is hidden, so take it again on the way back.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && listener && (!wakeLock || wakeLock.released)) keepAwake();
+});
+
 async function ensureEngine(app, state) {
   if (engine) return engine;
   state.mode = 'loading';
@@ -125,6 +151,7 @@ function stopListening(state) {
   meterTimer = null;
   listener?.stop();
   listener = null;
+  letSleep();
   state.silent = false;
   if (state.mode === 'listening') state.mode = 'idle';
 }
@@ -178,6 +205,7 @@ async function startListening(app, state) {
     });
     if (left()) return;
     state.mode = 'listening';
+    keepAwake();
     weighByPlace(app, state); // doesn't hold up listening
     watchMicrophone(state);
   } catch (err) {

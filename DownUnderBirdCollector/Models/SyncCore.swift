@@ -1,8 +1,9 @@
 import CryptoKit
 import Foundation
 
-/// A sighting as the account's database holds it (`bird_sightings`). Photos
-/// never leave the phone: a row only says whether one exists somewhere.
+/// A sighting as the account's database holds it (`bird_sightings`). A row
+/// says whether the sighting has a photo; the photo itself is not in it (a
+/// smaller copy is kept in the account's file storage, see `SyncCore.photoPath`).
 struct SightingRow: Codable, Equatable {
     var id: String
     var user_id: String?
@@ -64,6 +65,21 @@ struct Tombstone: Codable, Equatable {
 /// newest edit of a sighting wins, judged by when a device last changed it.
 /// Mirrors `web/src/js/sync-core.js`.
 enum SyncCore {
+    static let photoBucket = "bird-photos"
+
+    /// Where the account keeps the copy of a sighting's photo.
+    static func photoPath(user: String, id: String) -> String { "\(user)/\(id).jpg" }
+
+    /// Photos on this phone with no copy in the account yet. A sighting goes up before its photo.
+    static func photosToSend(_ sightings: [Sighting]) -> [Sighting] {
+        sightings.filter { $0.hasPhoto && $0.photoCopied != true && $0.pushedAt != nil }
+    }
+
+    /// Sightings whose photo isn't on this phone.
+    static func photosToFetch(_ sightings: [Sighting]) -> [Sighting] {
+        sightings.filter { !$0.hasPhoto && $0.photoElsewhere == true }
+    }
+
     static func stamp(_ s: Sighting) -> String {
         s.updatedAt ?? ISOTime.string(s.createdAt)
     }
@@ -142,7 +158,8 @@ enum SyncCore {
             identifiedBy: row.identified_by.flatMap(Sighting.Identification.init(rawValue:)),
             localPhotoFile: local?.localPhotoFile,
             localThumbnailFile: local?.localThumbnailFile,
-            photoElsewhere: !hasLocalPhoto && row.has_photo == true
+            photoElsewhere: !hasLocalPhoto && row.has_photo == true,
+            photoCopied: hasLocalPhoto ? local?.photoCopied : nil
         )
     }
 

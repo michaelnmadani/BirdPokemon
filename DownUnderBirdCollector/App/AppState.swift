@@ -83,6 +83,7 @@ final class AppState: ObservableObject {
         sync.stop()
         await sync.finish() // so nothing is uploaded again after the deletion
         do {
+            try await sync.removePhotoCopies() // first: afterwards this account can't reach them
             try await account.rpc("bird_delete_my_data")
         } catch {
             sync.start()

@@ -1,6 +1,5 @@
-// Every photo, watercolour and recording in the field guide with its creator
+// Every photo and recording in the field guide with its creator
 // and licence, as the Creative Commons licences require.
-import { READ_ONLY } from '../mode.js';
 import { licenceLabel } from '../model.js';
 import { BIRDNET_LICENCE_URL } from '../soundid.js';
 import { backButton, h } from '../ui.js';
@@ -30,20 +29,15 @@ function line(kind, text, licence, link) {
 }
 
 function entry(app, s) {
-  const art = app.catalog.art.get(s.ebirdCode);
   const photo = s.thumbnailURL
     ? line('Photo', (s.thumbnailAttribution ?? 'iNaturalist observer'), s.thumbnailLicense, null)
     : h('p.credit.left', h('strong', 'Photo: '), 'none yet');
-  const painting = art
-    ? h('p.credit.left', h('strong', 'Watercolour: '), 'adapted from the photo above',
-      art.license ? [' · ', licenceLink(art.license)] : null)
-    : null;
   const call = s.callURL
     ? line('Call', `${s.callAttribution ?? 'Recording'} via ${s.callSource === 'xeno-canto' ? 'xeno-canto' : 'iNaturalist'}`,
       s.callLicense, s.callPageURL)
     : null;
   return h('li.credit-entry', h('a', { href: `#/species/${encodeURIComponent(s.ebirdCode)}` }, h('strong', s.commonName)),
-    photo, painting, call);
+    photo, call);
 }
 
 export function creditsView(app) {
@@ -61,13 +55,10 @@ export function creditsView(app) {
 
   const photos = species.filter((s) => s.thumbnailURL).length;
   const calls = species.filter((s) => s.callURL).length;
-  const paintings = species.filter((s) => app.catalog.art.has(s.ebirdCode)).length;
   return h('section.view.credits',
-    h('header.top', backButton(app, READ_ONLY ? 'collection' : 'settings', READ_ONLY ? 'Back' : 'Settings'), h('h1', 'Credits')),
+    h('header.top', backButton(app, 'settings', 'Settings'), h('h1', 'Credits')),
     h('p.muted.small',
-      `${photos} species photos by iNaturalist contributors, ${calls} recordings from iNaturalist and xeno-canto`,
-      paintings ? `, and ${paintings} watercolours painted from those photos` : '',
-      '. Each is used under the Creative Commons licence shown. Watercolours are adaptations of the credited photo and share its licence.'),
+      `${photos} species photos and ${calls} recordings by iNaturalist contributors. Each is used under the Creative Commons licence shown.`),
     search,
     list,
     h('h2', 'Also'),

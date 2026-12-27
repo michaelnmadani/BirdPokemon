@@ -104,6 +104,12 @@ p { margin: 0.4rem 0; }
 .back, .link {
   background: none; border: 0; padding: 6px 0; font: inherit; color: var(--accent); cursor: pointer;
 }
+/* Text buttons and pills keep their size but take a finger-sized tap. */
+button.link, a.pill, .segmented button { position: relative; }
+button.link::after, a.pill::after { content: ''; position: absolute; inset: -8px -3px; }
+.segmented button::after { content: ''; position: absolute; inset: -7px 0; }
+.more-links a { display: inline-block; padding: 10px 0; }
+.leaflet-touch .leaflet-bar a { width: 40px; height: 40px; line-height: 40px; }
 .back { font-weight: 700; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; text-decoration: none; }
 .back .icon { width: 22px; height: 22px; margin-left: -6px; }
 .top .back + h1 { font-size: 1.45rem; text-align: center; margin-right: 56px; }
@@ -461,7 +467,7 @@ label.btn[aria-disabled="true"] { opacity: 0.55; pointer-events: none; }
 .heard .row-text a { color: inherit; text-decoration: none; }
 .confidence { display: block; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--accent), var(--gold)); margin-top: 4px; }
 
-/* Watercolours & credits */
+/* Picture credits */
 .hero-picture .credit-row { display: flex; align-items: baseline; justify-content: flex-end; gap: 10px; margin: 4px 0 10px; }
 .hero-picture .credit-row .credit { margin: 0; }
 .button.link.small, .link.small { font-size: 0.75rem; white-space: nowrap; }
@@ -486,9 +492,6 @@ label.btn[aria-disabled="true"] { opacity: 0.55; pointer-events: none; }
 .suggestions { background: var(--info); border-radius: var(--radius); padding: 10px 10px 6px; }
 .suggestions h2 { margin: 0 4px 8px; }
 .suggestions p { margin-left: 4px; margin-right: 4px; }
-
-/* Read-only showcase */
-.showcase-note { margin: -2px 0 10px; }
 
 /* Settings → Advanced: rarely needed items, folded away. */
 details.advanced { margin-top: 24px; }
@@ -558,6 +561,26 @@ details.advanced[open] > summary::after { transform: rotate(90deg); }
 /* Save stays in reach above the tab bar while the form scrolls. */
 .save-bar { position: sticky; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 14px); z-index: 3; padding: 14px 0 6px; margin-top: 4px; background: linear-gradient(to bottom, transparent, var(--bg) 45%); }
 .save-bar .btn { margin-top: 0; box-shadow: var(--shadow); }
+
+/* Importing several photos at once */
+.import-tip { text-align: center; margin: 8px 0 0; }
+.import-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; }
+.import-item { display: grid; grid-template-columns: 76px 1fr auto; gap: 10px; align-items: start; padding: 10px; border-radius: var(--radius); background: var(--surface); }
+.import-item[data-status="waiting"] { opacity: 0.7; }
+.import-thumb { width: 76px; height: 76px; border-radius: 12px; object-fit: cover; background: var(--surface-2); display: block; }
+.import-text { display: grid; gap: 4px; min-width: 0; }
+.import-text strong { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.import-text .needs { color: var(--ochre); }
+.import-choices { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.pick {
+  min-height: 40px; padding: 6px 12px; border-radius: 20px; cursor: pointer; font: inherit; font-size: 0.85rem; line-height: 1.25; text-align: left;
+  border: 2px solid var(--line); background: var(--bg); color: var(--text);
+}
+.pick[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+.pick.other { border-style: dashed; }
+.leave-out { min-width: 40px; padding: 0; }
+dialog.species-sheet { height: 85dvh; }
+dialog.species-sheet .search { margin-top: 6px; }
 
 @media (prefers-color-scheme: dark) {
   .pill.rarity-2 { background: #1d3147; color: #a9cdf2; }

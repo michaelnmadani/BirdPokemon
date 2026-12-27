@@ -101,6 +101,12 @@ final class Account: ObservableObject {
         }
     }
 
+    /// The account's file storage. A file goes as `body`, with its own Content-Type in `headers`.
+    @discardableResult
+    func storage(_ path: String, method: String = "GET", body: Data? = nil, headers: [String: String] = [:]) async throws -> Data {
+        try await api("/storage/v1/object/\(path)", method: method, body: body, headers: headers)
+    }
+
     @discardableResult
     func rpc(_ name: String, _ arguments: [String: String] = [:]) async throws -> Data {
         try await api("/rest/v1/rpc/\(name)", method: "POST", body: try JSONEncoder().encode(arguments))

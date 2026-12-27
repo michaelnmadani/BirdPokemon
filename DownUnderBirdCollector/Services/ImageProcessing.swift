@@ -11,11 +11,25 @@ struct ProcessedPhoto {
 enum ImageProcessing {
     static let fullMaxDimension: CGFloat = 2048
     static let thumbnailMaxDimension: CGFloat = 400
+    /// The copy kept in the account: about 200 KB.
+    static let copyMaxDimension: CGFloat = 1280
 
     enum ProcessingError: LocalizedError {
         case encodingFailed
 
         var errorDescription: String? { "Couldn't prepare the photo for saving." }
+    }
+
+    /// The smaller copy of a saved photo that is kept in the account.
+    static func reducedCopy(of photo: Data) -> Data? {
+        UIImage(data: photo).flatMap { resized($0, maxDimension: copyMaxDimension).jpegData(compressionQuality: 0.7) }
+    }
+
+    /// A photo that came back from the account, with the small picture for lists.
+    static func restored(from copy: Data) -> ProcessedPhoto? {
+        guard let image = UIImage(data: copy),
+              let thumbnail = resized(image, maxDimension: thumbnailMaxDimension).jpegData(compressionQuality: 0.8) else { return nil }
+        return ProcessedPhoto(full: copy, thumbnail: thumbnail)
     }
 
     /// Scales `image` so its longest side is at most `maxDimension` pixels.

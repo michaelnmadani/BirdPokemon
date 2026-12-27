@@ -53,19 +53,6 @@ struct SettingsView: View {
                     Text("A backup is one file with every sighting and photo. It can be restored here or in the web app. Your collection is also part of your normal iPhone backups.")
                 }
 
-                if catalog.hasArtwork {
-                    Section {
-                        Picker("Bird pictures", selection: $catalog.pictureStyle) {
-                            ForEach(PictureStyle.allCases) { Text($0.label).tag($0) }
-                        }
-                        .pickerStyle(.segmented)
-                    } header: {
-                        Text("Bird pictures")
-                    } footer: {
-                        Text("Watercolours of \(catalog.artwork.count) species, painted from the field guide photos. Species without one show the photo; your own sightings always show your photos.")
-                    }
-                }
-
                 Section {
                     SecureField("eBird API key", text: $ebirdKey)
                         .textInputAutocapitalization(.never)
@@ -79,10 +66,10 @@ struct SettingsView: View {
 
                 Section("About") {
                     LabeledContent("Version", value: Self.versionString)
-                    NavigationLink("Photo, painting & sound credits") { CreditsView() }
+                    NavigationLink("Photo & sound credits") { CreditsView() }
                     Link("Privacy policy", destination: AppLinks.privacy)
                     Link("Help and contact", destination: AppLinks.support)
-                    Text("Species data from eBird (Cornell Lab of Ornithology). Species photos by iNaturalist contributors, credited on each species page and under Credits. Bird calls from xeno-canto and iNaturalist recordists, credited under each player. Photo suggestions by a MobileNet V2 model trained on iNaturalist photos (Google, Apache-2.0), retrained for Australian birds. Sound ID by BirdNET (K. Lisa Yang Center for Conservation Bioacoustics, Cornell Lab of Ornithology & Chemnitz University of Technology), licensed Apache-2.0; runs with TensorFlow Lite (Apache 2.0).")
+                    Text("Species data from eBird (Cornell Lab of Ornithology). Species photos and bird calls by iNaturalist contributors, credited on each species page and under Credits. Photo suggestions by a MobileNet V2 model trained on iNaturalist photos (Google, Apache-2.0), retrained for Australian birds, and weighed by place and time of year with BirdNET’s place model. Sound ID by BirdNET+ V3.0 (the BirdNET Team, Cornell Lab of Ornithology & Chemnitz University of Technology), licensed Apache-2.0; runs with TensorFlow Lite (Apache 2.0).")
                         .font(.footnote)
                         .foregroundStyle(Theme.muted)
                     if !catalog.loadIssues.isEmpty {

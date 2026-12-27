@@ -9,6 +9,7 @@ struct AccountSection: View {
     @State private var isSigningIn = false
     @State private var isChangingPassword = false
     @State private var confirmDelete = false
+    @State private var confirmNoPhotoCopies = false
     @State private var isWorking = false
     @State private var message: String?
 
@@ -18,6 +19,24 @@ struct AccountSection: View {
                 LabeledContent("Signed in as", value: session.email)
                 LabeledContent("Sync", value: status)
                 Button("Sync now") { Task { await sync.now() } }.disabled(sync.state == .syncing)
+                Toggle("Keep a copy of my photos", isOn: Binding(get: { sync.keepsPhotos }, set: { on in
+                    if on { run { _ = try? await sync.keepPhotos(true) } } else { confirmNoPhotoCopies = true }
+                }))
+                .confirmationDialog("Stop keeping photo copies?", isPresented: $confirmNoPhotoCopies, titleVisibility: .visible) {
+                    Button("Delete the copies", role: .destructive) {
+                        run {
+                            do {
+                                try await sync.keepPhotos(false)
+                                message = "Photo copies deleted from your account."
+                            } catch {
+                                message = "Couldn't delete the copies: \(error.localizedDescription)"
+                            }
+                        }
+                    }
+                } message: {
+                    Text("The copies in your account are deleted, and new photos stay on this iPhone only. Photos already on a device stay there.")
+                }
+                LabeledContent("Photo copies", value: photoStatus)
                 Button("Change password") { isChangingPassword = true }
                 Button("Sign out") { run { await appState.signOut() } }
                 Button("Delete my account data", role: .destructive) { confirmDelete = true }
@@ -30,7 +49,9 @@ struct AccountSection: View {
             Text("Account")
         } footer: {
             Text(account.isSignedIn
-                 ? "The bird, time, place and notes of each sighting sync to your account. Photos stay on the device that took them."
+                 ? (sync.keepsPhotos
+                    ? "The bird, time, place and notes of each sighting sync to your account, with a smaller copy of each photo (about 200 KB) so your photos come back if this iPhone is lost. Only your account can open them."
+                    : "The bird, time, place and notes of each sighting sync to your account. Photos stay on the device that took them.")
                  : "You don't need an account: everything works on this iPhone alone. If the person who runs your collection has given you one, sign in to see your sightings on the web and your other devices.")
         }
         .disabled(isWorking)
@@ -42,7 +63,7 @@ struct AccountSection: View {
                     let secondPerson = appState.isSecondPerson
                     do {
                         try await appState.deleteAccountData()
-                        message = "Your account's sightings and your access to this app have been deleted."
+                        message = "Your account's sightings and photo copies, and your access to this app, have been deleted."
                             + (secondPerson ? "" : " The sightings on this iPhone are still here.")
                     } catch {
                         message = "Couldn't delete it: \(error.localizedDescription)"
@@ -50,7 +71,7 @@ struct AccountSection: View {
                 }
             }
         } message: {
-            Text("This permanently deletes the copy of your sightings kept in your account and your access to sync. "
+            Text("This permanently deletes the copy of your sightings and photos kept in your account and your access to sync. "
                  + (appState.isSecondPerson
                     ? "Someone else's collection was on this iPhone first, so without your account you can't open yours here any more. Save a backup first if you want to keep it."
                     : "Sightings and photos on this iPhone stay until you delete them."))
@@ -75,6 +96,15 @@ struct AccountSection: View {
             guard let last = sync.lastSyncedAt else { return "Not synced yet" }
             return sync.waiting > 0 ? "\(sync.waiting) waiting" : "Up to date, \(last.formatted(date: .omitted, time: .shortened))"
         }
+    }
+
+    private var photoStatus: String {
+        guard sync.keepsPhotos else { return "Off" }
+        let photos = sync.photos
+        var parts: [String] = []
+        if photos.total > 0 || photos.missing == 0 { parts.append("\(photos.copied) of \(photos.total) in your account") }
+        if photos.missing > 0 { parts.append("\(photos.missing) not on this iPhone yet") }
+        return parts.joined(separator: " · ")
     }
 
     private var waiting: String { sync.waiting > 0 ? ", \(sync.waiting) waiting" : "" }

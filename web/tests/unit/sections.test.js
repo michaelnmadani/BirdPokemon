@@ -46,9 +46,13 @@ test('sizes run tiny to huge and colours follow the palette', () => {
 });
 
 test('rarity runs common to very rare, then birds with no rarity recorded', () => {
-  const out = sections(species, 'rarity', [], rarity);
+  // Every bird in the field guide has a rarity; one is taken away to see where a bird without one goes.
+  assert.deepEqual(sections(species, 'rarity', [], rarity).map((s) => s.title), ['Common', 'Uncommon', 'Rare', 'Very rare']);
+  const out = sections(species, 'rarity', [], new Map([...rarity].filter(([code]) => code !== 'emu1')));
   assert.deepEqual(out.map((s) => s.title), ['Common', 'Uncommon', 'Rare', 'Very rare', 'Rarity not recorded']);
   assert.equal(sectionOf(out, 'Australian Magpie').title, 'Common');
+  assert.equal(sectionOf(out, 'Night Parrot').title, 'Very rare');
+  assert.deepEqual(out[4].species.map((s) => s.commonName), ['Emu']);
   assert.ok(out.slice(0, 4).every((s) => s.swatch) && !out[4].swatch);
 });
 

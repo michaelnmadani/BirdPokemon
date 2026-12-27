@@ -1,7 +1,6 @@
 import { REGIONS, emptyCriteria, matches } from '../model.js';
 import { ACCOUNTS_ON } from '../account.js';
 import { backupDue, saveBackup, snoozeReminder, unsaved } from '../backup.js';
-import { READ_ONLY } from '../mode.js';
 import { RARITY, milestoneSpan, progress } from '../rewards.js';
 import { eggSVG } from '../egg.js';
 import { galah, markup, motionOK } from '../motion.js';
@@ -151,7 +150,7 @@ export function collectionView(app, options = {}) {
         : h('div.grid', section.species.map((s) => card(app, s, fresh.has(s.ebirdCode)))),
     ]).flat().filter(Boolean));
     empty.textContent = entries.length ? '' : (state.show === 'collected'
-      ? (READ_ONLY ? 'Nothing collected yet.' : 'Nothing collected yet — head to Capture and photograph your first bird.')
+      ? 'Nothing collected yet — head to Capture and photograph your first bird.'
       : 'No species match. Try clearing filters.');
   }
   renderGrid();
@@ -160,15 +159,11 @@ export function collectionView(app, options = {}) {
     h('div.scene',
       h('header.top',
         h('h1', 'Birds'),
-        READ_ONLY
-          ? h('a.iconbtn', { href: '#/credits', 'aria-label': 'Credits' }, icon('info'))
-          : h('a.iconbtn', { href: '#/settings', 'aria-label': 'Settings' }, icon('gear')),
+        h('a.iconbtn', { href: '#/settings', 'aria-label': 'Settings' }, icon('gear')),
       ),
       h('p.tally', h('strong', String(have)), ` of ${species.length} collected`),
       perch(app, have, species.length),
     ),
-    READ_ONLY ? h('p.muted.small.showcase-note', 'A read-only look at a Down Under Bird Collector collection'
-      + (store.exportedAt ? `, updated ${new Date(store.exportedAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })}.` : '.')) : null,
     backupReminder(app),
     firstFinds(app, species, have),
     bar.node,
@@ -181,7 +176,7 @@ export function collectionView(app, options = {}) {
 
 /** A nudge to back up once several sightings exist only in this browser. */
 function backupReminder(app) {
-  if (READ_ONLY || !backupDue(app.store)) return null;
+  if (!backupDue(app.store)) return null;
   const waiting = unsaved(app.store);
   const card = h('div.notice.backup-reminder',
     h('strong', ACCOUNTS_ON ? 'Back up your photos' : 'Back up your collection'),
@@ -224,7 +219,7 @@ function perch(app, have, total) {
 
 /** While the collection is nearly empty: common birds to start with, in colour. */
 function firstFinds(app, species, have) {
-  if (have >= 3 || READ_ONLY) return null;
+  if (have >= 3) return null;
   const inRegion = new Set(species.map((s) => s.ebirdCode));
   const starters = app.catalog.common.filter((s) => inRegion.has(s.ebirdCode) && !app.store.isCollected(s.ebirdCode)).slice(0, 8);
   if (!starters.length) return null;

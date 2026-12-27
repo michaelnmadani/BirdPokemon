@@ -52,9 +52,9 @@ struct Species: Identifiable, Hashable {
         return "\(parts.isEmpty ? "Recording" : parts.joined(separator: " · ")) via \(source)"
     }
 
-    /// "cc-by-nc" -> "CC BY-NC", "cc0" -> "CC0".
+    /// "cc-by-nc" -> "CC BY-NC", "cc0" -> "CC0", "pd" -> "Public domain".
     static func licenceLabel(_ code: String) -> String {
-        code.uppercased().replacingOccurrences(of: "CC-", with: "CC ")
+        code.lowercased() == "pd" ? "Public domain" : code.uppercased().replacingOccurrences(of: "CC-", with: "CC ")
     }
 }
 

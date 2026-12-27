@@ -3,6 +3,7 @@
 import { ACCOUNTS_ON } from './account.js';
 import { SNOOZE_DAYS, reminderDue, unsavedCount } from './backup-core.js';
 import { isoDate } from './inat-core.js';
+import { sync } from './sync.js';
 import { h, toast } from './ui.js';
 
 const LAST = 'backup.lastAt';
@@ -24,8 +25,10 @@ function write(key, value) {
   }
 }
 
-// With an account, sighting details are synced; only photos live solely on this device.
-const atRisk = (store) => (ACCOUNTS_ON ? store.sightings.filter((s) => s.hasPhoto !== false) : store.sightings);
+// With an account, sighting details are synced; only photos without a copy in the account live solely on this device.
+const atRisk = (store) => (ACCOUNTS_ON
+  ? store.sightings.filter((s) => s.hasPhoto !== false && !(sync.keepsPhotos && s.photoCopied))
+  : store.sightings);
 
 export const lastBackupAt = () => read(LAST);
 export const unsaved = (store) => unsavedCount(atRisk(store), read(LAST));
@@ -33,7 +36,7 @@ export const backupDue = (store) => reminderDue({ sightings: atRisk(store), last
 export const snoozeReminder = () => write(SNOOZE, new Date(Date.now() + SNOOZE_DAYS * 86400000).toISOString());
 
 /** Hands a file to the phone's share sheet, or downloads it. Throws an AbortError when the person changes their mind. */
-export async function saveFile(file, title) {
+async function saveFile(file, title) {
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title });

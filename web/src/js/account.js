@@ -3,9 +3,8 @@
 // is no sign-up. The session is kept in this browser so the app opens — and
 // works offline — without signing in again.
 import { SUPABASE } from './config.js';
-import { READ_ONLY } from './mode.js';
 
-export const ACCOUNTS_ON = !READ_ONLY && Boolean(SUPABASE.url);
+export const ACCOUNTS_ON = Boolean(SUPABASE.url);
 
 const SESSION = 'account.session';
 const DB_OWNER = 'account.dbOwner';
@@ -61,7 +60,9 @@ class Account extends EventTarget {
     this.dispatchEvent(new Event('change'));
   }
 
-  async #request(path, { method = 'GET', body, token, headers = {} } = {}) {
+  /** `body`: JSON, or a Blob sent as it is. `blob`: the answer is a file. */
+  async #request(path, { method = 'GET', body, token, headers = {}, blob = false } = {}) {
+    const file = body instanceof Blob;
     let resp;
     try {
       resp = await fetch(`${SUPABASE.url}${path}`, {
@@ -69,11 +70,12 @@ class Account extends EventTarget {
         headers: {
           apikey: SUPABASE.key,
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+          ...(body !== undefined && !file ? { 'Content-Type': 'application/json' } : {}),
           ...headers,
         },
-        body: body !== undefined ? JSON.stringify(body) : undefined,
+        body: body === undefined || file ? body : JSON.stringify(body),
       });
+      if (resp.ok && blob) return await resp.blob();
     } catch {
       throw new AccountError('Can’t reach the server — you may be offline.', { offline: true });
     }
@@ -168,6 +170,11 @@ class Account extends EventTarget {
 
   rpc(name, args = {}) {
     return this.api(`/rest/v1/rpc/${name}`, { method: 'POST', body: args });
+  }
+
+  /** The account's file storage. `body` may be a Blob; with `blob: true` the answer is the file. */
+  storage(path, options = {}) {
+    return this.api(`/storage/v1/object/${path}`, options);
   }
 
   /** Re-checks membership and the admin flag (they can change while signed in). -> false when removed. */

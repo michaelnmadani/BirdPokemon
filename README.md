@@ -5,9 +5,7 @@ bird, identify it, and it joins your collection with the date and place you
 saw it. Fill the album one species at a time — 554 Australian birds to find.
 
 - **Collection** — every species as a card; the ones you haven't found yet
-  show in greyscale until you photograph them. Field guide pictures can be the
-  photo or a watercolour painted from it (see
-  [`scripts/artwork/`](scripts/artwork/README.md)). Choose small, medium or large
+  show in greyscale until you photograph them. Choose small, medium or large
   pictures, and group the album by bird group, family, size or colour.
 - **Field Guide** — search and filter all 554 species by size, colour and
   family, or browse by group (flightless birds, parrots & cockatoos, birds of
@@ -17,6 +15,9 @@ saw it. Fill the album one species at a time — 554 Australian birds to find.
 - **Capture** — camera with telephoto zoom, a photo from your library, or
   no photo at all for birds you only saw or heard. Choose or confirm the
   species and save. Location comes from GPS or from the photo itself.
+  Photo suggestions favour the birds found at that place and time of year.
+  Choose several photos at once to import them together: each gets its own
+  date, place and suggested bird, and the list is checked before it is saved.
 - **Identify by sound** — listen through the microphone, or analyse a
   recording, and BirdNET names the birds calling. It runs on the device, so
   audio never leaves it. Tap a bird to log the sighting.
@@ -27,9 +28,9 @@ saw it. Fill the album one species at a time — 554 Australian birds to find.
   key. Filter to the ones you haven't collected.
 - **Sightings & Map** — your log, with every sighting pinned on a map.
 - **Accounts and sync (web)** — the web app needs a sign-in; people are added
-  by an admin (no sign-up). Sighting details sync to a Supabase project and
-  follow each person between devices; photos stay on the device that took
-  them. See [`supabase/README.md`](supabase/README.md) for the setup and how
+  by an admin (no sign-up). Sighting details and a smaller copy of each photo sync to a
+  Supabase project and follow each person between devices (the photo copies
+  can be switched off in Settings). See [`supabase/README.md`](supabase/README.md) for the setup and how
   to add people.
 
 Everything works offline. On iPhone it all stays on the phone, with no account.
@@ -40,10 +41,6 @@ phone or computer before the iOS build is on your device.
 **Install on your iPhone without the App Store:** download the `.ipa` from
 this repo's Releases and sideload it with your own Apple ID — see
 [SIDELOADING.md](SIDELOADING.md).
-
-**Read-only showcase:** `<site>/view/` is a browse-only copy (Collection,
-Field Guide, Sightings) showing the collection exported from the app — see
-[`web/showcase/`](web/showcase/README.md).
 
 ## Quick start
 
@@ -84,7 +81,6 @@ testing on a phone.
 | `web/` | Offline web app (no framework, no runtime dependencies) |
 | `scripts/seed-ebird/` | Node scripts that maintain the species data |
 | `scripts/train-model/` | Create ML script to train the bird-identification model |
-| `scripts/artwork/` | Paints a watercolour of every species photo with a local AI Image Studio |
 | `scripts/birdnet/` | Fetch the BirdNET sound-ID model (`models/birdnet/`) and the iOS TensorFlow Lite runtime (`Vendor/`) — neither is in git |
 | `project.yml`, `Config/` | XcodeGen project definition and build settings |
 | `.github/workflows/` | CI for iOS and web, sideload `.ipa` builds, TestFlight upload, photo and call fetching |

@@ -2,8 +2,9 @@ import UIKit
 
 /// Suggests the species in a photo with the bundled iNaturalist bird
 /// classifier (MobileNet V2, Google, Apache-2.0) on TensorFlow Lite. Only
-/// field-guide species are suggested; the user always confirms.
-/// Mirrors `web/src/js/photoid.js`.
+/// field-guide species are suggested; the user always confirms. Given each
+/// bird's chance of being where and when the photo was taken (`PlaceModel`),
+/// the suggestions are weighed by it. Mirrors `web/src/js/photoid.js`.
 actor PhotoIdentifier {
     static let modelName = "BirdPhotoClassifier"
 
@@ -26,10 +27,11 @@ actor PhotoIdentifier {
         interpreter = try TFLiteInterpreter(modelPath: modelURL.path)
     }
 
-    func identify(_ image: UIImage) throws -> PhotoIDCore.Result {
+    func identify(_ image: UIImage, chances: [String: Double]? = nil) throws -> PhotoIDCore.Result {
         guard let pixels = Self.pixels(of: image) else { throw MLClassifier.ClassifierError.imageConversionFailed }
-        let output = try interpreter.run(bytes: pixels)
-        return PhotoIDCore.suggestions(PhotoIDCore.dequantize(output), codes: codes)
+        var probs = PhotoIDCore.dequantize(try interpreter.run(bytes: pixels))
+        if let chances { probs = PhotoIDCore.weighByPlace(probs, codes: codes, chances: chances) }
+        return PhotoIDCore.suggestions(probs, codes: codes)
     }
 
     /// The photo's centre square at 224 × 224 (upright), as RGB bytes.
