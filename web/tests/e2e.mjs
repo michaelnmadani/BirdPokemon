@@ -1003,6 +1003,46 @@ try {
     }, added);
   });
 
+  await step('Several photos are imported together, each with its own date, place and suggestion', async () => {
+    const before = await page.evaluate(() => window.dubc.store.sightings.map((s) => s.id));
+    await go('Capture');
+    await page.getByText('Choose several photos to import them together.').waitFor();
+    await page.locator('#library-input').setInputFiles(['kookaburra.jpg', 'bird-with-gps.jpg', 'bird-no-metadata.jpg'].map(fixture));
+    await page.getByRole('heading', { name: 'Import photos' }).waitFor();
+    const items = page.locator('.import-item');
+    assert.equal(await items.count(), 3);
+    await page.getByText(/\d of 3 ready to save\./).waitFor({ timeout: 90_000 });
+    // The kookaburra is recognised, so it is filled in, with the other suggestions to pick from.
+    await items.nth(0).locator('strong', { hasText: 'Laughing Kookaburra' }).waitFor();
+    assert.match(await items.nth(0).locator('.pick[aria-pressed="true"]').innerText(), /^Laughing Kookaburra \d+%$/);
+    // The second photo says where it was taken; its bird is chosen from the field guide.
+    await items.nth(1).getByText('-27.470, 153.025').waitFor();
+    await items.nth(1).getByRole('button', { name: 'Other bird…' }).click();
+    await page.locator('dialog.species-sheet').getByRole('searchbox').fill('galah');
+    await page.locator('dialog.species-sheet .species-row', { hasText: 'Galah' }).first().click();
+    await items.nth(1).locator('strong', { hasText: 'Galah' }).waitFor();
+    assert.equal(await items.nth(1).locator('.pick[aria-pressed="true"]').innerText(), 'Galah');
+    // The third is left out.
+    await items.nth(2).getByText('no location').waitFor();
+    await page.getByRole('button', { name: 'Leave out photo 3' }).click();
+    assert.equal(await items.count(), 2);
+    await page.getByText('2 of 2 ready to save.').waitFor();
+    await page.getByRole('button', { name: 'Save 2 sightings' }).click();
+    await page.getByText(/2 sightings saved/).waitFor();
+    await page.getByText('Spot a bird?').waitFor();
+    assert.equal(await page.locator('dialog.hatch').count(), 0, 'no hatching for an import');
+    const added = await page.evaluate((ids) => window.dubc.store.sightings.filter((s) => !ids.includes(s.id)), before);
+    assert.deepEqual(added.map((s) => s.speciesCode).sort(), ['galah1', 'laukoo1']);
+    const galah = added.find((s) => s.speciesCode === 'galah1');
+    assert.deepEqual([galah.latitude, galah.longitude, galah.locationSource, galah.hasPhoto], [-27.4698, 153.0251, 'photo', true]);
+    assert.equal(added.find((s) => s.speciesCode === 'laukoo1').mlTopPrediction, 'laukoo1');
+    // One photo alone still goes through the usual steps.
+    await page.locator('#library-input').setInputFiles(fixture('kookaburra.jpg'));
+    await page.getByRole('heading', { name: 'Which bird?' }).waitFor();
+    await page.getByRole('button', { name: 'Discard' }).click();
+    await page.evaluate((ids) => window.dubc.store.delete(ids), added.map((s) => s.id));
+  });
+
   await step('Sightings of a removed duplicate bird move to the bird that was kept', async () => {
     // As an older version of the app saved and uploaded it.
     const id = await page.evaluate(async () => (await window.dubc.store.add({

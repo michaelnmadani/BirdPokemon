@@ -67,29 +67,44 @@ final class IdentifyViewModel: ObservableObject {
                          whereNow: (() async -> CLLocationCoordinate2D?)?) async {
         state = .classifying
         do {
-            let identifier: PhotoIdentifier
-            if let loaded = Self.photoIdentifier {
-                identifier = loaded
-            } else {
-                identifier = try await Task.detached(priority: .userInitiated) { try PhotoIdentifier(species: species) }.value
-                Self.photoIdentifier = identifier
-            }
-            var place = photo.coordinate
-            if place == nil { place = await whereNow?() }
-            let chances = await Self.chances(at: place, on: photo.takenAt ?? Date(), species: species)
-            let result = try await identifier.identify(photo.image, chances: chances)
-            byPlace = chances != nil
-            predictions = result.suggestions.compactMap { suggestion in
-                catalog.species(code: suggestion.code).map {
-                    Prediction(speciesCode: $0.ebirdCode, commonName: $0.commonName, confidence: suggestion.confidence)
-                }
-            }
-            unsure = result.unsure
+            let found = try await Self.suggestions(for: photo, species: species, catalog: catalog, whereNow: whereNow)
+            byPlace = found.byPlace
+            predictions = found.predictions
+            unsure = found.unsure
             // Never claim a confident match when the model itself isn't sure.
             state = .done(unsure ? .ambiguous(top: predictions) : PredictionDecision.decide(from: predictions))
         } catch {
             state = .failed(message: "Couldn't identify that photo: \(error.localizedDescription)")
         }
+    }
+
+    /// What the bundled photo model suggests for a photo, best first.
+    struct Suggestions {
+        var predictions: [Prediction]
+        var unsure: Bool
+        var byPlace: Bool
+    }
+
+    /// Also used when importing several photos (`ImportViewModel`).
+    static func suggestions(for photo: CapturedPhoto, species: [Species], catalog: SpeciesCatalog,
+                            whereNow: (() async -> CLLocationCoordinate2D?)? = nil) async throws -> Suggestions {
+        let identifier: PhotoIdentifier
+        if let loaded = photoIdentifier {
+            identifier = loaded
+        } else {
+            identifier = try await Task.detached(priority: .userInitiated) { try PhotoIdentifier(species: species) }.value
+            photoIdentifier = identifier
+        }
+        var place = photo.coordinate
+        if place == nil { place = await whereNow?() }
+        let chances = await Self.chances(at: place, on: photo.takenAt ?? Date(), species: species)
+        let result = try await identifier.identify(photo.image, chances: chances)
+        let predictions = result.suggestions.compactMap { suggestion in
+            catalog.species(code: suggestion.code).map {
+                Prediction(speciesCode: $0.ebirdCode, commonName: $0.commonName, confidence: suggestion.confidence)
+            }
+        }
+        return Suggestions(predictions: predictions, unsure: result.unsure, byPlace: chances != nil)
     }
 
     /// Each bird's chance of being at a place on a date, or nil when the place

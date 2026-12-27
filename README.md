@@ -15,6 +15,9 @@ saw it. Fill the album one species at a time — 554 Australian birds to find.
 - **Capture** — camera with telephoto zoom, a photo from your library, or
   no photo at all for birds you only saw or heard. Choose or confirm the
   species and save. Location comes from GPS or from the photo itself.
+  Photo suggestions favour the birds found at that place and time of year.
+  Choose several photos at once to import them together: each gets its own
+  date, place and suggested bird, and the list is checked before it is saved.
 - **Identify by sound** — listen through the microphone, or analyse a
   recording, and BirdNET names the birds calling. It runs on the device, so
   audio never leaves it. Tap a bird to log the sighting.

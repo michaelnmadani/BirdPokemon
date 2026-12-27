@@ -11,11 +11,13 @@ import { galah, speciesEgg } from '../motion.js';
 import { formatCoord, formatDate, h, icon, speciesImage, toast } from '../ui.js';
 import { hatch } from './hatch.js';
 import { speciesRow } from './guide.js';
+import { beginImport, discardImport, importStep } from './import.js';
 
 
 function freshState() {
   return {
-    step: 'start',          // 'start' | 'pick' | 'confirm'
+    step: 'start',          // 'start' | 'pick' | 'confirm' | 'import' (several photos at once)
+    batch: null,            // the photos being imported (views/import.js)
     file: null,
     previewURL: null,
     source: null,           // 'camera' | 'library' | 'none' (no photo) | 'sound' (BirdNET)
@@ -75,6 +77,7 @@ export function beginSpeciesSighting(app, species) {
 }
 
 function reset(app, state) {
+  if (state.batch) discardImport(state.batch);
   if (state.previewURL) URL.revokeObjectURL(state.previewURL);
   Object.assign(state, freshState());
 }
@@ -83,6 +86,7 @@ function render(app, state, rerender) {
   switch (state.step) {
     case 'pick': return pickStep(app, state, rerender);
     case 'confirm': return confirmStep(app, state, rerender);
+    case 'import': return importStep(app, state, () => { reset(app, state); rerender(); });
     default: return startStep(app, state, rerender);
   }
 }
@@ -94,9 +98,17 @@ function startStep(app, state, rerender) {
   const have = species.filter((s) => app.store.isCollected(s.ebirdCode)).length;
 
   const onFile = (source) => async (event) => {
-    const file = event.target.files?.[0];
+    const files = [...(event.target.files ?? [])];
+    const file = files[0];
     event.target.value = '';
     if (!file) return;
+    if (files.length > 1) {
+      // Several photos: checked as a list and saved together.
+      state.batch = beginImport(app, files);
+      state.step = 'import';
+      rerender();
+      return;
+    }
     const exif = readExif(await file.arrayBuffer());
     state.file = file;
     state.previewURL = URL.createObjectURL(file);
@@ -113,7 +125,7 @@ function startStep(app, state, rerender) {
 
   const cameraInput = h('input.visually-hidden', { type: 'file', accept: 'image/*', capture: 'environment', id: 'camera-input' });
   cameraInput.addEventListener('change', onFile('camera'));
-  const libraryInput = h('input.visually-hidden', { type: 'file', accept: 'image/*', id: 'library-input' });
+  const libraryInput = h('input.visually-hidden', { type: 'file', accept: 'image/*', multiple: true, id: 'library-input' });
   libraryInput.addEventListener('change', onFile('library'));
 
   // Seen or heard but not photographed: log it here and now.
@@ -143,6 +155,7 @@ function startStep(app, state, rerender) {
       h('label.btn', { for: 'library-input' }, 'Choose from photos'),
       h('button.btn', { type: 'button', onclick: withoutPhoto }, 'Log without a photo')),
     libraryInput,
+    h('p.muted.small.import-tip', 'Choose several photos to import them together.'),
     todaysBird(app, species),
   ];
 }
