@@ -150,8 +150,8 @@ final class SyncTests: XCTestCase {
         await sync.now()
         XCTAssertEqual(sync.state, .idle)
         // One file, in this person's folder, reduced to 1280 pixels.
-        XCTAssertEqual(Array(server.photos.keys), ["U1/\(saved.id).jpg"])
-        let copy = try XCTUnwrap(server.photos["U1/\(saved.id).jpg"].flatMap(UIImage.init(data:)))
+        XCTAssertEqual(Array(server.photos.keys), ["u1/\(saved.id).jpg"])
+        let copy = try XCTUnwrap(server.photos["u1/\(saved.id).jpg"].flatMap(UIImage.init(data:)))
         XCTAssertEqual(max(copy.size.width, copy.size.height) * copy.scale, 1280)
         XCTAssertEqual([sync.photos.total, sync.photos.copied, sync.photos.missing], [1, 1, 0])
         await sync.now()
@@ -185,7 +185,7 @@ final class SyncTests: XCTestCase {
         // Switching it off deletes the copies and keeps new photos on the phone.
         let second = try await store.add(withPhoto)
         await sync.now()
-        XCTAssertEqual(Array(server.photos.keys), ["U1/\(second.id).jpg"])
+        XCTAssertEqual(Array(server.photos.keys), ["u1/\(second.id).jpg"])
         try await sync.keepPhotos(false)
         XCTAssertTrue(server.photos.isEmpty)
         XCTAssertEqual([sync.photos.total, sync.photos.copied], [1, 0])
@@ -444,7 +444,7 @@ final class SyncTests: XCTestCase {
 private final class FakeServer {
     var rows: [SightingRow] = []
     var uploads = 0
-    /// The private store of photo copies: "<user id>/<sighting id>.jpg" to the file.
+    /// The private store of photo copies: "<user id>/<sighting id>.jpg" to the file. The app writes ids in lower case.
     var photos: [String: Data] = [:]
     var photoUploads = 0
     var isMember = true
@@ -508,7 +508,7 @@ private final class FakeServer {
         case let path where path.hasPrefix("/storage/v1/object/"):
             let rest = String(path.dropFirst("/storage/v1/object/".count))
             if rest == "list/bird-photos" {
-                let names = photos.keys.filter { $0.hasPrefix("U1/") }.map { String($0.dropFirst(3)) }.sorted()
+                let names = photos.keys.filter { $0.hasPrefix("u1/") }.map { String($0.dropFirst(3)) }.sorted()
                 return reply(200, try JSONSerialization.data(withJSONObject: names.map { ["name": $0] }))
             }
             if rest == "bird-photos", request.httpMethod == "DELETE" {
@@ -522,7 +522,7 @@ private final class FakeServer {
                 }
                 return reply(200, photo)
             }
-            if rest.hasPrefix("bird-photos/U1/"), request.httpMethod == "POST" {
+            if rest.hasPrefix("bird-photos/u1/"), request.httpMethod == "POST" {
                 XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "image/jpeg")
                 XCTAssertEqual(request.value(forHTTPHeaderField: "x-upsert"), "true")
                 photoUploads += 1
