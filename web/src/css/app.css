@@ -104,6 +104,12 @@ p { margin: 0.4rem 0; }
 .back, .link {
   background: none; border: 0; padding: 6px 0; font: inherit; color: var(--accent); cursor: pointer;
 }
+/* Text buttons and pills keep their size but take a finger-sized tap. */
+button.link, a.pill, .segmented button { position: relative; }
+button.link::after, a.pill::after { content: ''; position: absolute; inset: -8px -3px; }
+.segmented button::after { content: ''; position: absolute; inset: -7px 0; }
+.more-links a { display: inline-block; padding: 10px 0; }
+.leaflet-touch .leaflet-bar a { width: 40px; height: 40px; line-height: 40px; }
 .back { font-weight: 700; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; text-decoration: none; }
 .back .icon { width: 22px; height: 22px; margin-left: -6px; }
 .top .back + h1 { font-size: 1.45rem; text-align: center; margin-right: 56px; }

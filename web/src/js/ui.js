@@ -56,7 +56,7 @@ export function sightingPicture(app, sighting, kind = 'thumb', className = 'thum
 }
 
 export function colorDot(hex, label, size = 10) {
-  return h('span.dot', { title: label, 'aria-label': label, style: { background: hex, width: `${size}px`, height: `${size}px` } });
+  return h('span.dot', { role: 'img', title: label, 'aria-label': label, style: { background: hex, width: `${size}px`, height: `${size}px` } });
 }
 
 let toastTimer;

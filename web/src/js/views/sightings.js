@@ -83,7 +83,7 @@ export function sightingDetailView(app, id, mode) {
       ? h('p.muted.small', `Identified by sound with BirdNET${s.mlTopConfidence ? ` (${Math.round(s.mlTopConfidence * 100)}%)` : ''}.`)
       : s.photoElsewhere ? h('p.muted.small', 'The photo is on the device that took it — field guide picture shown.')
         : s.hasPhoto === false ? h('p.muted.small', 'Logged without a photo — field guide picture shown.') : null,
-    species ? h('p', h('a', { href: `#/species/${encodeURIComponent(species.ebirdCode)}` }, 'Field guide entry ›')) : null,
+    species ? h('p.more-links', h('a', { href: `#/species/${encodeURIComponent(species.ebirdCode)}` }, 'Field guide entry ›')) : null,
     s.notes ? [h('h2', 'Notes'), h('p.notes', s.notes)] : null,
     hasLocation
       ? [mapHolder, h('p.muted.small', `${formatCoord(s.latitude, s.longitude, 5)}${s.locationSource === 'photo' ? ' · from the photo' : ''}`)]

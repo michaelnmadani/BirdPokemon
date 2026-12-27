@@ -146,7 +146,7 @@ export function speciesView(app, code) {
       h('dt', 'Family'), h('dd', species.familyDisplayName),
       h('dt', 'Order'), h('dd', species.order),
     ),
-    h('p.links',
+    h('p.links.more-links',
       h('a', { href: species.ebirdURL, target: '_blank', rel: 'noopener' }, 'Read more on eBird ↗'),
       species.wikipediaURL ? h('a', { href: species.wikipediaURL, target: '_blank', rel: 'noopener' }, 'Wikipedia ↗') : null,
     ),
