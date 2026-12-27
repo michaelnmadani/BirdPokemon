@@ -166,7 +166,7 @@ try {
     assert.equal(await page.locator('.card').count(), TOTAL, 'every bird still shown once');
     await page.getByLabel('Group by').selectOption('rarity');
     assert.deepEqual(await page.locator('.section-head .section-title').allTextContents(),
-      ['Common', 'Uncommon', 'Rare', 'Very rare', 'Rarity not recorded']);
+      ['Common', 'Uncommon', 'Rare', 'Very rare']);
     assert.equal(await page.locator('.card').count(), TOTAL);
     if (shots) {
       await page.getByRole('button', { name: 'Done' }).click();

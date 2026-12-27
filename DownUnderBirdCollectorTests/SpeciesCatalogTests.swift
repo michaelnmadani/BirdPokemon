@@ -76,5 +76,6 @@ final class SpeciesCatalogTests: XCTestCase {
     func testPhotoCreditFormatsLicence() {
         XCTAssertEqual(Species.licenceLabel("cc-by-nc"), "CC BY-NC")
         XCTAssertEqual(Species.licenceLabel("cc0"), "CC0")
+        XCTAssertEqual(Species.licenceLabel("pd"), "Public domain")
     }
 }

@@ -100,3 +100,15 @@ beat the plain softmax layer.
 - **Species without photos**: a few very rare birds (e.g. Night Parrot) have no
   research-grade photos; the identifier can't suggest those, and people choose
   them from the field guide as usual.
+
+## Field guide data from the same download
+
+`rarity.py`, `whenwhere.py` and `facts.py` (see the top of each) make
+`rarity_AU.json` and `facts_AU.json` from the open-data files. Two things they
+can't do are done by hand or by `sparse.py`:
+
+- **Birds with too few sightings for a "when and where"** (`facts.py` needs 60):
+  `sparse.py` asks the iNaturalist API for each one's sightings per zone and
+  gives it a place from 15. Run it after `facts.py`.
+- **Birds almost never recorded** have no count to rank by. Four checked by hand
+  are listed in `rarity.py` as very rare.

@@ -85,9 +85,10 @@ export function sizeInfo(id) {
   return SIZES.find((s) => s.id === id) ?? SIZES[2];
 }
 
-/** "cc-by-nc" -> "CC BY-NC" */
+/** "cc-by-nc" -> "CC BY-NC", "pd" -> "Public domain" */
 export function licenceLabel(code) {
-  return code ? code.toUpperCase().replace('CC-', 'CC ') : null;
+  if (!code) return null;
+  return code.toLowerCase() === 'pd' ? 'Public domain' : code.toUpperCase().replace('CC-', 'CC ');
 }
 
 export function photoCredit(species) {

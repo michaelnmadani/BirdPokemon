@@ -57,6 +57,7 @@ test('collected and latest sightings', () => {
 
 test('photo credit formatting', () => {
   assert.equal(licenceLabel('cc-by-nc'), 'CC BY-NC');
+  assert.equal(licenceLabel('pd'), 'Public domain');
   assert.equal(photoCredit({ thumbnailAttribution: '© Jane', thumbnailLicense: 'cc0' }), '© Jane · CC0');
   assert.equal(photoCredit({}), null);
 });
