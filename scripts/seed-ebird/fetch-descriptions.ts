@@ -33,16 +33,36 @@ type QueryResult = {
   query?: { normalized?: { from: string; to: string }[]; redirects?: { from: string; to: string }[]; pages?: Page[] };
 };
 
-/** The first sentences of an extract, up to about `max` characters, ending at a full stop. */
+/** A full stop after an initial or a title does not end the sentence: "J. Gould", "Dr. Latham", "Mt. Lofty". */
+const NOT_AN_END = /(?:^|[^\p{L}])(?:\p{Lu}|Dr|Mr|Mrs|Ms|Prof|St|Mt|Capt|Lt|Col|Rev|cf|vs|var|subsp|ssp)$/u;
+
+/**
+ * The sentences of a text. A sentence ends at a full stop, "!" or "?" followed by whitespace and a
+ * capital letter or an opening quote, so the stops in "1.8 m" and "T. brevipes" end nothing.
+ */
+export function sentences(text: string): string[] {
+  const found: string[] = [];
+  let start = 0;
+  for (const m of text.matchAll(/[.!?]+["”’)\]]*(?=\s+[\p{Lu}"“‘'])/gu)) {
+    if (m[0] === "." && NOT_AN_END.test(text.slice(start, m.index))) continue;
+    const end = m.index + m[0].length;
+    found.push(text.slice(start, end).trim());
+    start = end;
+  }
+  const rest = text.slice(start).trim();
+  if (rest) found.push(rest);
+  return found;
+}
+
+/** The first whole sentences of an extract, up to about `max` characters (the first one is kept whatever its length). */
 export function shorten(extract: string, max = 320): string {
   const clean = extract.replace(/\s+/g, " ").replace(/\s*\([^)]*(pronounced|IPA|\/)[^)]*\)/gi, "").trim();
-  const sentences = clean.match(/[^.!?]+[.!?]+(?=\s|$)/g) ?? [clean];
   let text = "";
-  for (const s of sentences) {
-    if (text && (text + s).length > max) break;
-    text += s;
+  for (const s of sentences(clean)) {
+    if (text && text.length + 1 + s.length > max) break;
+    text += (text ? " " : "") + s;
   }
-  return text.trim();
+  return text;
 }
 
 /** GET with retries: Wikipedia answers 429 when asked too fast. */
@@ -90,29 +110,31 @@ const australian = (s: { scientificName: string }) => AUSTRALIAN[binomial(s)] ??
 const plainName = (s: { commonName: string }) => s.commonName.replace(/\s*\(.*\)$/, "");
 const pageURL = (title: string) => `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}`;
 
-const species = readBundle(region).slice(0, limit);
-const done: Record<string, Description> = existsSync(out) && !refresh ? JSON.parse(readFileSync(out, "utf8")) : {};
-let added = 0;
-// Scientific names first (unambiguous), then common names for whatever is left.
-for (const titleOf of [australian, plainName]) {
-  const todo = species.filter((s) => !done[s.ebirdCode]);
-  for (let i = 0; i < todo.length; i += 20) {
-    const batch = todo.slice(i, i + 20);
-    try {
-      const pages = await intros([...new Set(batch.map(titleOf))]);
-      for (const s of batch) {
-        const page = pages.get(titleOf(s));
-        if (!usable(page, s.scientificName)) continue;
-        done[s.ebirdCode] = { text: shorten(page.extract!), url: pageURL(page.title) };
-        added++;
+if (process.argv[1]?.endsWith("fetch-descriptions.ts")) {
+  const species = readBundle(region).slice(0, limit);
+  const done: Record<string, Description> = existsSync(out) && !refresh ? JSON.parse(readFileSync(out, "utf8")) : {};
+  let added = 0;
+  // Scientific names first (unambiguous), then common names for whatever is left.
+  for (const titleOf of [australian, plainName]) {
+    const todo = species.filter((s) => !done[s.ebirdCode]);
+    for (let i = 0; i < todo.length; i += 20) {
+      const batch = todo.slice(i, i + 20);
+      try {
+        const pages = await intros([...new Set(batch.map(titleOf))]);
+        for (const s of batch) {
+          const page = pages.get(titleOf(s));
+          if (!usable(page, s.scientificName)) continue;
+          done[s.ebirdCode] = { text: shorten(page.extract!), url: pageURL(page.title) };
+          added++;
+        }
+      } catch (err) {
+        console.warn(`${titleOf(batch[0])}…: ${(err as Error).message}`);
       }
-    } catch (err) {
-      console.warn(`${titleOf(batch[0])}…: ${(err as Error).message}`);
+      await sleep(1000);
     }
-    await sleep(1000);
   }
+  const missing = species.filter((s) => !done[s.ebirdCode]).map((s) => s.commonName);
+  const sorted = Object.fromEntries(Object.entries(done).sort(([x], [y]) => x.localeCompare(y)));
+  writeFileSync(out, `${JSON.stringify(sorted, null, 1)}\n`);
+  console.log(`${region}: ${added} descriptions added, ${Object.keys(sorted).length} in total; none found for ${missing.length}: ${missing.join(", ")}`);
 }
-const missing = species.filter((s) => !done[s.ebirdCode]).map((s) => s.commonName);
-const sorted = Object.fromEntries(Object.entries(done).sort(([x], [y]) => x.localeCompare(y)));
-writeFileSync(out, `${JSON.stringify(sorted, null, 1)}\n`);
-console.log(`${region}: ${added} descriptions added, ${Object.keys(sorted).length} in total; none found for ${missing.length}: ${missing.join(", ")}`);

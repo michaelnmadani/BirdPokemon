@@ -4,6 +4,7 @@ import { normalizeColor, normalizeSpecies, bucketSize, newToGuide, realEbirdCode
 import { cleanAttribution, photoCreditFor, photoSize } from "./inat.ts";
 import { parseCsv } from "./csv.ts";
 import { licenceFromUrl } from "../fetch-calls.ts";
+import { sentences, shorten } from "../fetch-descriptions.ts";
 
 test("birds already in the guide are recognised by eBird's own code", () => {
   const bird = (speciesCode: string) => ({ speciesCode });
@@ -64,3 +65,26 @@ test("CC0 photos are credited to their observer", () => {
   assert.equal(photoCreditFor({ ...cc0, attribution: "(c) Jane Doe, some rights reserved (CC BY)" }, { login: "x" }), "© Jane Doe");
   assert.equal(photoCreditFor(cc0, null), null);
 });
+
+test("descriptions are cut at sentence ends, not inside a number or after an initial", () => {
+  const darter = "The Australasian darter (Anhinga novaehollandiae) is a species of bird in the darter family, Anhingidae. "
+    + "It is found in Australia, Indonesia, and Papua New Guinea. It weighs around 2.6 kg and spans 86–94 cm (34–37 in) in length.";
+  assert.deepEqual(sentences(darter).map((s) => s.slice(0, 9)), ["The Austr", "It is fou", "It weighs"]);
+  assert.equal(shorten(darter), darter);
+  assert.equal(shorten(darter, 200), darter.slice(0, darter.indexOf(" It weighs")));
+
+  // The stop of an abbreviated genus, an initial or a title is not the end of a sentence.
+  const tattler = "The grey-tailed tattler (Tringa brevipes) resembles the wandering tattler (T. incana). It was described by Dr. J. Gould. \"Tattler\" is from its call.";
+  assert.deepEqual(sentences(tattler), [
+    "The grey-tailed tattler (Tringa brevipes) resembles the wandering tattler (T. incana).",
+    "It was described by Dr. J. Gould.",
+    '"Tattler" is from its call.',
+  ]);
+
+  // Whole sentences only: one that does not fit is left out, and the first is kept whatever its length.
+  const long = `The bird is ${"very ".repeat(70)}large. It is 1.8 m tall.`;
+  assert.equal(shorten(long), long.slice(0, long.indexOf(" It is")));
+  assert.equal(shorten("It is 1.8 m tall.  It weighs 2.5 kg!\nIs it big? Yes.", 40), "It is 1.8 m tall. It weighs 2.5 kg!");
+  assert.equal(shorten("The emu (Dromaius novaehollandiae; pronounced EE-mew) is 1.9 m tall."), "The emu is 1.9 m tall.");
+});
+
