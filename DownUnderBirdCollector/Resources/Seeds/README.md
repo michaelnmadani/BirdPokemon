@@ -4,7 +4,7 @@
 app bundles it, the web app copies it at build time, and
 `scripts/seed-ebird/seed.ts` can mirror it into Firestore.
 
-`taxonomy_AU.json` holds 554 Australian species with hand-tagged colours,
+`taxonomy_AU.json` holds 595 Australian species with hand-tagged colours,
 size categories and, for most, an iNaturalist photo.
 
 Each record:

@@ -1272,6 +1272,8 @@ try {
     const newPhone = await browser.newContext(device);
     try {
       await supabase.attach(newPhone);
+      // It doesn't take photo copies from the account, so its photos can only come from the backup.
+      await newPhone.addInitScript(() => localStorage.setItem('photos.copy', 'off'));
       const app = await newPhone.newPage();
       await app.goto(base);
       await signIn(app, OWNER);

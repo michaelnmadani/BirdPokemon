@@ -5,7 +5,7 @@
 # every zone of whenwhere.py. MIN or more are enough to say where a bird with a
 # small range lives; a calendar still needs facts.py's 300. Adds `zones` and `n`
 # to facts_AU.json, and prints the counts so they can be read over.
-import hashlib, json, os, sys, time, urllib.parse, urllib.request
+import hashlib, json, os, sys, time, urllib.error, urllib.parse, urllib.request
 from whenwhere import ZONES
 
 MIN = 15
@@ -23,7 +23,13 @@ def count(taxa, box):
         taxon_id=taxa, quality_grade='research', swlat=swlat, swlng=swlng, nelat=nelat, nelng=nelng, per_page=0))
     saved = CACHE and os.path.join(CACHE, hashlib.sha1(url.encode()).hexdigest() + '.json')
     if saved and os.path.exists(saved): return json.load(open(saved))['total_results']
-    with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'field-guide-data/1.0'}), timeout=30) as r: body = r.read()
+    for attempt in range(5):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'field-guide-data/1.0'}), timeout=30) as r: body = r.read()
+            break
+        except urllib.error.HTTPError as err:  # asked to slow down
+            if err.code != 429 or attempt == 4: raise
+            time.sleep(30)
     if saved: open(saved, 'wb').write(body)
     time.sleep(1.1)  # iNaturalist asks for about one request a second
     return json.loads(body)['total_results']

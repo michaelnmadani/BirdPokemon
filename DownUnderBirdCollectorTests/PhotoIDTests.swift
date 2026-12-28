@@ -77,7 +77,7 @@ final class PhotoIDTests: XCTestCase {
         let sydney = try await model.chances(latitude: -33.87, longitude: 151.21, date: summer)
         let sydneyInWinter = try await model.chances(latitude: -33.87, longitude: 151.21, date: winter)
         let alice = try await model.chances(latitude: -23.7, longitude: 133.88, date: summer)
-        XCTAssertEqual(sydney.count, 539)
+        XCTAssertEqual(sydney.count, 579)
         XCTAssertGreaterThan(try XCTUnwrap(cairns["soucas1"]), 0.2)
         XCTAssertLessThan(try XCTUnwrap(hobart["soucas1"]), 0.02)
         XCTAssertGreaterThan(try XCTUnwrap(sydney["laukoo1"]), 0.5)
