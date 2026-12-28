@@ -33,16 +33,41 @@ type QueryResult = {
   query?: { normalized?: { from: string; to: string }[]; redirects?: { from: string; to: string }[]; pages?: Page[] };
 };
 
-/** The first sentences of an extract, up to about `max` characters, ending at a full stop. */
+/** One line of an extract, with what Wikipedia's plain text leaves behind of a pronunciation removed. */
+function tidy(line: string): string {
+  return line
+    .replace(/\s+/g, " ")
+    .replace(/\s*\([^)]*(pronounced|IPA|\/)[^)]*\)/gi, "")
+    // The plain text drops the pronunciation itself but not what was around it: "(Pandion haliaetus; )".
+    .replace(/\((?:\s*[;,])+\s*/g, "(")
+    .replace(/(?:\s*[;,])+\s*\)/g, ")")
+    .replace(/\(\s+/g, "(")
+    .replace(/\s+\)/g, ")")
+    .replace(/\s*\(\)/g, "")
+    .trim();
+}
+
+/** A full stop that does not end a sentence: inside a number ("7.1 in") or after an initial ("R. dryas", "A. i. hedleyi"). */
+const INSIDE = String.raw`[.!?](?!\s|$)|(?<=(?<!\p{L})\p{L})\.(?=\s)`;
+const SENTENCE = new RegExp(String.raw`(?:[^.!?]|${INSIDE})+(?:(?<!(?<!\p{L})\p{L})[.!?]+(?=\s)|[.!?]+$)`, "gu");
+
+/**
+ * The first sentences of an extract, up to about `max` characters, ending at a full stop.
+ * A line break ends a sentence. The plain text puts each item of a bulleted list on a line of
+ * its own with no punctuation, so a line that does not end like a sentence is left out, and so is
+ * the "It includes three sub-species:" that led up to it.
+ */
 export function shorten(extract: string, max = 320): string {
-  const clean = extract.replace(/\s+/g, " ").replace(/\s*\([^)]*(pronounced|IPA|\/)[^)]*\)/gi, "").trim();
-  const sentences = clean.match(/[^.!?]+[.!?]+(?=\s|$)/g) ?? [clean];
+  const lines = extract.split(/\s*\n\s*/).map(tidy).filter(Boolean);
+  const prose = lines.filter((line) => /[.!?:]["'”’)\]]*$/.test(line));
+  const sentences = (prose.length ? prose : lines).flatMap((line) => line.match(SENTENCE) ?? []).map((s) => s.trim());
+  if (!sentences.length) return lines.join(" ");
   let text = "";
   for (const s of sentences) {
-    if (text && (text + s).length > max) break;
-    text += s;
+    if (text && text.length + 1 + s.length > max) break;
+    text += (text ? " " : "") + s;
   }
-  return text.trim();
+  return text;
 }
 
 /** GET with retries: Wikipedia answers 429 when asked too fast. */
@@ -90,29 +115,32 @@ const australian = (s: { scientificName: string }) => AUSTRALIAN[binomial(s)] ??
 const plainName = (s: { commonName: string }) => s.commonName.replace(/\s*\(.*\)$/, "");
 const pageURL = (title: string) => `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}`;
 
-const species = readBundle(region).slice(0, limit);
-const done: Record<string, Description> = existsSync(out) && !refresh ? JSON.parse(readFileSync(out, "utf8")) : {};
-let added = 0;
-// Scientific names first (unambiguous), then common names for whatever is left.
-for (const titleOf of [australian, plainName]) {
-  const todo = species.filter((s) => !done[s.ebirdCode]);
-  for (let i = 0; i < todo.length; i += 20) {
-    const batch = todo.slice(i, i + 20);
-    try {
-      const pages = await intros([...new Set(batch.map(titleOf))]);
-      for (const s of batch) {
-        const page = pages.get(titleOf(s));
-        if (!usable(page, s.scientificName)) continue;
-        done[s.ebirdCode] = { text: shorten(page.extract!), url: pageURL(page.title) };
-        added++;
+// Only when run as the script: the tests import shorten() from this file.
+if (process.argv[1]?.endsWith("fetch-descriptions.ts")) {
+  const species = readBundle(region).slice(0, limit);
+  const done: Record<string, Description> = existsSync(out) && !refresh ? JSON.parse(readFileSync(out, "utf8")) : {};
+  let added = 0;
+  // Scientific names first (unambiguous), then common names for whatever is left.
+  for (const titleOf of [australian, plainName]) {
+    const todo = species.filter((s) => !done[s.ebirdCode]);
+    for (let i = 0; i < todo.length; i += 20) {
+      const batch = todo.slice(i, i + 20);
+      try {
+        const pages = await intros([...new Set(batch.map(titleOf))]);
+        for (const s of batch) {
+          const page = pages.get(titleOf(s));
+          if (!usable(page, s.scientificName)) continue;
+          done[s.ebirdCode] = { text: shorten(page.extract!), url: pageURL(page.title) };
+          added++;
+        }
+      } catch (err) {
+        console.warn(`${titleOf(batch[0])}…: ${(err as Error).message}`);
       }
-    } catch (err) {
-      console.warn(`${titleOf(batch[0])}…: ${(err as Error).message}`);
+      await sleep(1000);
     }
-    await sleep(1000);
   }
+  const missing = species.filter((s) => !done[s.ebirdCode]).map((s) => s.commonName);
+  const sorted = Object.fromEntries(Object.entries(done).sort(([x], [y]) => x.localeCompare(y)));
+  writeFileSync(out, `${JSON.stringify(sorted, null, 1)}\n`);
+  console.log(`${region}: ${added} descriptions added, ${Object.keys(sorted).length} in total; none found for ${missing.length}: ${missing.join(", ")}`);
 }
-const missing = species.filter((s) => !done[s.ebirdCode]).map((s) => s.commonName);
-const sorted = Object.fromEntries(Object.entries(done).sort(([x], [y]) => x.localeCompare(y)));
-writeFileSync(out, `${JSON.stringify(sorted, null, 1)}\n`);
-console.log(`${region}: ${added} descriptions added, ${Object.keys(sorted).length} in total; none found for ${missing.length}: ${missing.join(", ")}`);
