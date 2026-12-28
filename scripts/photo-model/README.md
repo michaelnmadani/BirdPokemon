@@ -100,6 +100,9 @@ beat the plain softmax layer.
 - **Species without photos**: a few very rare birds (e.g. Night Parrot) have no
   research-grade photos; the identifier can't suggest those, and people choose
   them from the field guide as usual.
+- **Birds added since**: 41 birds joined the field guide on 28 December 2026
+  (595 in all). The model wasn't retrained, so it can't suggest them either
+  until the steps above are run again.
 
 ## Field guide data from the same download
 
@@ -112,6 +115,14 @@ can't do are done by hand or by `sparse.py`:
   gives it a place from 15. Run it after `facts.py`.
 - **Birds almost never recorded** have no count to rank by. Four checked by hand
   are listed in `rarity.py` as very rare.
+
+The 41 birds added on 28 December 2026 were fitted in without a new download:
+each took its place in `rarity_AU.json` from its research-grade count in
+Australia from the iNaturalist API, with the tier of the birds it landed
+between, so nobody else's tier moved; `sparse.py` gave them their zones, and
+the API's month histogram their calendar where they have 300 sightings. They
+have no look-alikes, as those come from the photo model. A full run of
+`rarity.py` and `facts.py` replaces all of this.
 
 ## Place and time of year
 
