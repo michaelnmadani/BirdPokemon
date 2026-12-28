@@ -9,7 +9,7 @@ def get(r):
     p = out / code / f"{pid}.jpg"
     if p.exists(): return 1
     try:
-        raw = urllib.request.urlopen(urllib.request.Request(f"https://inaturalist-open-data.s3.amazonaws.com/photos/{pid}/medium.{ext}", headers={'User-Agent': 'DownUnderBirdCollector-Train/1.0'}), timeout=60).read()
+        raw = urllib.request.urlopen(urllib.request.Request(f"https://inaturalist-open-data.s3.amazonaws.com/photos/{pid}/medium.{ext}", headers={'User-Agent': 'field-guide-data/1.0'}), timeout=60).read()
         im = Image.open(io.BytesIO(raw)).convert('RGB'); w, h = im.size; s = 256 / min(w, h)
         if s < 1: im = im.resize((max(256, round(w * s)), max(256, round(h * s))), Image.BILINEAR)
         p.parent.mkdir(parents=True, exist_ok=True); im.save(p, quality=88); return 1
