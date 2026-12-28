@@ -24,7 +24,7 @@ $PY taxa.py taxa.csv.gz $GUIDE tid2code.json photo_tid2code.json
 curl -sS $S3/observations.csv.gz | zcat | $PY sample.py observations photo_tid2code.json obs2code.json
 curl -sS $S3/photos.csv.gz | zcat | $PY sample.py photos obs2code.json $GUIDE photos.tsv
 
-# 3. Download them (~100,000 photos, 2.6 GB, ~20 min) and the field guide's own photos
+# 3. Download them (~120,000 photos, 3 GB, ~20 min) and the field guide's own photos
 $PY download.py photos.tsv img/
 
 # 4. Features from the bird model (~30 min on 4 cores)
@@ -38,12 +38,57 @@ $PY train.py features.npz guide_features.npz photos.tsv head.npz
 $PY build_tflite.py $BASE head.npz features.npz $GUIDE BirdPhotoClassifier.tflite BirdPhotoClassifier_labels.txt
 $PY check_tflite.py BirdPhotoClassifier.tflite head.npz guide_features.npz
 cp BirdPhotoClassifier.tflite BirdPhotoClassifier_labels.txt ../../DownUnderBirdCollector/Resources/ML/
+
+# 7. The look-alikes on each bird's page come from the model: work them out again
+$PY facts.py - head.npz features.npz $GUIDE ../../DownUnderBirdCollector/Resources/Seeds/facts_AU.json
 ```
+
+Then give the website's copy a new folder name (`PHOTO_MODEL_DIR` in
+`web/src/js/photoid.js`), so installed copies fetch the new model, and update
+the label counts in the two apps' photo ID tests.
 
 Both apps read the model from `DownUnderBirdCollector/Resources/ML/` (the web
 build copies it), and match labels to species by scientific name.
 
-## Results (December 2026 run)
+## Results (28 December 2026 run)
+
+Retrained when 41 birds joined the field guide: 117,759 photos of 592 species
+(up to 220 per species, 27 December 2026 data), 10% of each species held back.
+The three birds it doesn't know have no usable photos: Buff-breasted
+Buttonquail, Night Parrot and White-throated Grasswren.
+
+| Held-back iNaturalist photos | First guess right | Right bird in top 3 |
+| --- | --- | --- |
+| The 41 added birds (729 photos) | 62% | 77% |
+| The other 551 birds (10,745 photos) | 58% | 74% |
+| All, best guess ≥ 50% (47% of photos) → right | 88% | |
+
+On the other birds' held-back photos the first guess was one of the added birds
+281 times in 10,745 (2.6%). The field guide's own photos: 90% first guess, 99.5%
+in the top three (592 photos; see the note on them below).
+
+Against the model it replaced, on the 2,013 photos of 326 species in "Place and
+time of year" below. They were posted after the earlier model's training photos
+were downloaded and were taken out of this one's (63 of them had been picked).
+None is of an added bird:
+
+| | Earlier model (551 birds) | This model (592 birds) |
+| --- | --- | --- |
+| Photo alone: first guess right / in top 3 | 59.0% / 73.6% | 59.3% / 73.9% |
+| With place and week: first guess right / in top 3 | 67.2% / 81.1% | 67.4% / 82.0% |
+| With place and week: sure (≥ 50%) but wrong | 8.2% | 7.5% |
+
+With place and week the first guess became right on 90 photos and wrong on 85,
+and named an added bird on 6. So the 41 extra birds to choose between cost the
+others nothing that this test can see. Other photos by the same observers may be
+in the training set, which could flatter this model a little.
+
+The added birds have nearly as many usable photos as the rest (half have 205 or
+more, where half the others have 215 or more; nine have under 150, the fewest
+83 for the Western Bristlebird). Their held-back photos come from the same
+people and places as their training photos, so expect less in the field.
+
+## Earlier results (early December 2026 run)
 
 110,067 photos of 551 species (up to 220 per species, 27 November 2026 data);
 10% of each species held back for testing. Scores are for a single centre crop,
@@ -100,9 +145,8 @@ beat the plain softmax layer.
 - **Species without photos**: a few very rare birds (e.g. Night Parrot) have no
   research-grade photos; the identifier can't suggest those, and people choose
   them from the field guide as usual.
-- **Birds added since**: 41 birds joined the field guide on 28 December 2026
-  (595 in all). The model wasn't retrained, so it can't suggest them either
-  until the steps above are run again.
+- **Birds added since**: after birds join the field guide the model can't
+  suggest them until the steps above are run again.
 
 ## Field guide data from the same download
 
@@ -121,7 +165,7 @@ each took its place in `rarity_AU.json` from its research-grade count in
 Australia from the iNaturalist API, with the tier of the birds it landed
 between, so nobody else's tier moved; `sparse.py` gave them their zones, and
 the API's month histogram their calendar where they have 300 sightings. They
-have no look-alikes, as those come from the photo model. A full run of
+Their look-alikes came with the retrained model (`facts.py -`). A full run of
 `rarity.py` and `facts.py` replaces all of this.
 
 ## Place and time of year

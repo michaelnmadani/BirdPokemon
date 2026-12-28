@@ -1,7 +1,9 @@
 # Species-page facts from iNaturalist data and the photo model.
 #   python facts.py whenwhere_counts.json head.npz features.npz taxonomy_AU.json facts_AU.json
 #   python facts.py - head.npz features.npz taxonomy_AU.json facts_AU.json   (after retraining
-#     alone: new look-alikes, and the when and where already in facts_AU.json is kept)
+#     alone: the when and where already in facts_AU.json is kept, and so are a bird's
+#     look-alikes as candidates beside the new model's, as pairs near the 2% line
+#     come and go between trainings; the three it confuses most now are listed)
 # -> { code: { similar: [codes], months: [12 shares, 0-100], zones: [zone ids], n } }
 #  - similar: the birds the photo identifier most confuses with this one (either way)
 #  - months / zones: when and where it is recorded in Australia (whenwhere.py);
@@ -30,7 +32,8 @@ facts = {}
 for s in json.load(open(TAX)):
     c = s['ebirdCode']; f = {}
     if c in codes:
-        k = codes.index(c); top = [j for j in np.argsort(-S[k])[:3] if S[k, j] >= 0.02]
+        k = codes.index(c); before = {codes.index(x) for x in (kept or {}).get(c, {}).get('similar', []) if x in codes}
+        top = [j for j in np.argsort(-S[k]) if S[k, j] >= 0.02 or j in before][:3]
         if top: f['similar'] = [codes[j] for j in top]
     if kept is not None: f.update({k: v for k, v in kept.get(c, {}).items() if k != 'similar'})
     w = ww.get(c)
