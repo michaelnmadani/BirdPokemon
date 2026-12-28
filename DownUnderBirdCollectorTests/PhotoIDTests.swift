@@ -11,7 +11,7 @@ final class PhotoIDTests: XCTestCase {
     }
 
     func testLabelsParse() throws {
-        XCTAssertEqual(try labels().count, 551)
+        XCTAssertEqual(try labels().count, 592)
         XCTAssertEqual(PhotoIDCore.parseLabels("Dacelo novaeguineae (Laughing Kookaburra)\nbackground\n"), [
             PhotoLabel(scientificName: "Dacelo novaeguineae", commonName: "Laughing Kookaburra"),
             PhotoLabel(scientificName: "background", commonName: ""),
@@ -21,7 +21,7 @@ final class PhotoIDTests: XCTestCase {
     func testEveryModelClassIsADifferentFieldGuideSpecies() throws {
         let labels = try labels()
         let codes = PhotoIDCore.mapLabels(labels, to: catalog.species(in: .australia))
-        XCTAssertEqual(Set(codes.compactMap { $0 }).count, 551)
+        XCTAssertEqual(Set(codes.compactMap { $0 }).count, 592)
         XCTAssertFalse(codes.contains(nil))
         func code(_ sci: String) -> String? { labels.firstIndex { $0.scientificName == sci }.flatMap { codes[$0] } }
         XCTAssertEqual(code("Dacelo novaeguineae"), "laukoo1")

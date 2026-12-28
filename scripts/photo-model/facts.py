@@ -1,5 +1,9 @@
 # Species-page facts from iNaturalist data and the photo model.
 #   python facts.py whenwhere_counts.json head.npz features.npz taxonomy_AU.json facts_AU.json
+#   python facts.py - head.npz features.npz taxonomy_AU.json facts_AU.json   (after retraining
+#     alone: the when and where already in facts_AU.json is kept, and so are a bird's
+#     look-alikes as candidates beside the new model's, as pairs near the 2% line
+#     come and go between trainings; the three it confuses most now are listed)
 # -> { code: { similar: [codes], months: [12 shares, 0-100], zones: [zone ids], n } }
 #  - similar: the birds the photo identifier most confuses with this one (either way)
 #  - months / zones: when and where it is recorded in Australia (whenwhere.py);
@@ -11,7 +15,8 @@ import json, sys, numpy as np
 from whenwhere import ZONES
 WW, HEAD, FEATS, TAX, OUT = sys.argv[1:6]
 SCALE = 0.02352848
-ww = json.load(open(WW)); H = np.load(HEAD); F = np.load(FEATS)
+kept = json.load(open(OUT)) if WW == '-' else None
+ww = {} if kept is not None else json.load(open(WW)); H = np.load(HEAD); F = np.load(FEATS)
 codes = [str(c) for c in H['codes']]; y = F['y']; K = len(codes)
 M = np.zeros((K, K), np.float32)
 for s in range(0, len(y), 20000):
@@ -21,14 +26,16 @@ for s in range(0, len(y), 20000):
 M /= np.maximum(np.bincount(y, minlength=K), 1)[:, None]
 S = (M + M.T) / 2; np.fill_diagonal(S, 0)
 
-effort = np.sum([w['months'] for w in ww.values()], axis=0).astype(float); effort /= effort.mean()
+if ww: effort = np.sum([w['months'] for w in ww.values()], axis=0).astype(float); effort /= effort.mean()
 
 facts = {}
 for s in json.load(open(TAX)):
     c = s['ebirdCode']; f = {}
     if c in codes:
-        k = codes.index(c); top = [j for j in np.argsort(-S[k])[:3] if S[k, j] >= 0.02]
+        k = codes.index(c); before = {codes.index(x) for x in (kept or {}).get(c, {}).get('similar', []) if x in codes}
+        top = [j for j in np.argsort(-S[k]) if S[k, j] >= 0.02 or j in before][:3]
         if top: f['similar'] = [codes[j] for j in top]
+    if kept is not None: f.update({k: v for k, v in kept.get(c, {}).items() if k != 'similar'})
     w = ww.get(c)
     if w:
         n = sum(w['zones'].values())
