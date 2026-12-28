@@ -112,9 +112,10 @@ final class LocalSightingBackend {
     func delete(ids: Set<String>, onlyHere: Bool = false) throws {
         let gone = sightings.filter { ids.contains($0.id) }
         guard !gone.isEmpty else { return }
-        // Only sightings the account may know about need their deletion passed on.
+        // Only sightings the account may know about need their deletion passed on. One restored from a
+        // backup and not yet compared with the account is among them: its upload time was forgotten.
         let deletedAt = ISOTime.string(Date())
-        let marks = onlyHere ? [] : gone.filter { $0.pushedAt != nil || sent.contains($0.id) }.map { Tombstone(id: $0.id, deletedAt: deletedAt, sighting: $0) }
+        let marks = onlyHere ? [] : gone.filter { $0.pushedAt != nil || $0.restoredAt != nil || sent.contains($0.id) }.map { Tombstone(id: $0.id, deletedAt: deletedAt, sighting: $0) }
         if !marks.isEmpty { try saveTombstones(tombstones.filter { !ids.contains($0.id) } + marks) }
         try remove(ids)
         publish()

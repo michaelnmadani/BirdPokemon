@@ -163,9 +163,10 @@ export class SightingStore extends EventTarget {
 
   async delete(ids) {
     const deletedAt = new Date().toISOString();
-    // Only sightings the account may know about need their deletion passed on.
+    // Only sightings the account may know about need their deletion passed on. One restored from a
+    // backup and not yet compared with the account is among them: its upload time was forgotten.
     const marks = this.keepTombstones
-      ? this.sightings.filter((s) => ids.includes(s.id) && (s.pushedAt || this.sent.has(s.id))).map((sighting) => ({ id: sighting.id, deletedAt, sighting }))
+      ? this.sightings.filter((s) => ids.includes(s.id) && (s.pushedAt || s.restoredAt || this.sent.has(s.id))).map((sighting) => ({ id: sighting.id, deletedAt, sighting }))
       : [];
     const tx = this.db.transaction(['sightings', 'photos', 'tombstones'], 'readwrite');
     for (const id of ids) {

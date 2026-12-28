@@ -296,6 +296,27 @@ final class SyncTests: XCTestCase {
         XCTAssertNotNil(server.rows.first { $0.id == synced.id }?.deleted_at)
     }
 
+    /// Deleted, restored and deleted again before any sync, in an app opened since the upload: the account still hears of it.
+    func testDeletingARestoredSightingAgainReachesTheAccount() async throws {
+        let saved = try await store.add(draft())
+        await sync.now()
+        let file = directory.appendingPathComponent("backup.json")
+        try await store.exportBackup(to: file)
+        // Opened again, the app no longer remembers what it sent in the last run.
+        let reopened = SightingStore(backend: LocalSightingBackend(directory: directory))
+        let reopenedSync = SyncService(account: account, store: reopened, defaults: defaults)
+        XCTAssertEqual(reopened.sightings.map(\.id), [saved.id])
+        await reopened.delete(ids: [saved.id])
+        let result = try await reopened.restoreBackup(from: file)
+        XCTAssertEqual(result.added, 1)
+        await reopened.delete(ids: [saved.id])
+        await reopenedSync.now()
+        XCTAssertEqual(reopenedSync.state, .idle)
+        XCTAssertTrue(reopened.sightings.isEmpty)
+        XCTAssertNotNil(server.rows.first { $0.id == saved.id }?.deleted_at)
+        XCTAssertEqual(reopenedSync.waiting, 0)
+    }
+
     /// On a new phone the sightings arrive from the account without photos: the backup brings those.
     func testBackupBringsMissingPhotos() async throws {
         let withPhoto = SightingDraft(species: TestFixtures.species(code: "galah"),

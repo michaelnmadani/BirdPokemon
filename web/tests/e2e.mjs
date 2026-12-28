@@ -1236,6 +1236,24 @@ try {
     await page.evaluate((data) => window.dubc.store.importBackup(JSON.parse(data)), backup);
     for (let i = 0; i < 3; i++) assert.deepEqual(await syncNow(page), { state: 'idle', waiting: 0 });
     assert.deepEqual([await count(), live()], [before, before]);
+
+    // Deleted, restored and deleted again before a sync, in an app opened since the upload: the account still hears of it.
+    await page.reload();
+    await page.waitForFunction((n) => window.dubc?.store?.sightings.length === n, before);
+    assert.deepEqual(await syncNow(page), { state: 'idle', waiting: 0 });
+    const waiting = await page.evaluate(async (data) => {
+      const { store } = window.dubc;
+      await store.deleteAll();
+      await store.importBackup(JSON.parse(data));
+      await store.deleteAll();
+      return store.tombstones.length;
+    }, backup);
+    assert.equal(waiting, before);
+    assert.deepEqual(await syncNow(page), { state: 'idle', waiting: 0 });
+    assert.deepEqual([await count(), live()], [0, 0]);
+    await page.evaluate((data) => window.dubc.store.importBackup(JSON.parse(data)), backup);
+    for (let i = 0; i < 2; i++) assert.deepEqual(await syncNow(page), { state: 'idle', waiting: 0 });
+    assert.deepEqual([await count(), live()], [before, before]);
     await page.goto(`${base}#/settings`);
     await page.getByRole('button', { name: 'Save a backup' }).waitFor();
     await page.getByText('Restore from a backup').waitFor();
