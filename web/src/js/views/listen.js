@@ -1,6 +1,7 @@
 // "Identify by sound": listen through the microphone (or analyse a recording)
 // with BirdNET and list the birds heard, ready to log as sightings.
-import { MODEL_MB, Listener, SoundID, decodeFile, isAvailable, isDownloaded } from '../soundid.js';
+import { MODEL_MB, Listener, SoundID, decodeFile, isAvailable, isDownloaded, listMicrophones } from '../soundid.js';
+import { callCredit } from '../model.js';
 import { MIN_CONFIDENCE, SAMPLE_RATE, WINDOW, noteWindow, rank, week48, windows } from '../soundid-core.js';
 import { backButton, h, icon, speciesImage, toast } from '../ui.js';
 import { beginSoundSighting } from './capture.js';
@@ -31,8 +32,69 @@ function freshState() {
     available: null,
     downloaded: null,
     silent: false,          // listening, but no sound is arriving from the microphone
+    microphone: null,       // the id of another microphone to listen through; null: the device's own
+    mics: null,             // { builtIn, others } once the browser names them (soundid-core.js)
   };
 }
+
+// A bird's call, played to check a match. One at a time, and kept apart from
+// the screen, which is redrawn while listening and would cut it off.
+const call = { audio: null, code: null, endedAt: -Infinity };
+
+function stopCall() {
+  call.audio?.pause();
+  if (call.code) call.endedAt = performance.now();
+  call.audio = call.code = null;
+}
+
+function toggleCall(species) {
+  const wasPlaying = call.code === species.ebirdCode;
+  stopCall();
+  if (!wasPlaying) {
+    const audio = new Audio(species.callURL);
+    Object.assign(call, { audio, code: species.ebirdCode });
+    const finish = (problem) => {
+      if (call.audio !== audio) return;
+      stopCall();
+      if (problem) toast(navigator.onLine ? 'Couldn’t play that recording.' : 'Playing calls needs an internet connection.');
+      rerender();
+    };
+    audio.addEventListener('ended', () => finish(false));
+    audio.addEventListener('error', () => finish(true));
+    audio.play().catch(() => finish(true));
+  }
+  rerender();
+}
+
+/**
+ * A call is playing, or stopped so lately that the microphone's last few
+ * seconds still hold it: listening must not take it for the bird itself.
+ */
+const callInEar = () => call.code !== null || performance.now() - call.endedAt < (WINDOW / SAMPLE_RATE) * 1000 + 500;
+
+const HANDHELD = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || matchMedia('(pointer: coarse)').matches;
+
+/** What to call the microphone used when no other is chosen. */
+function ownMicrophoneName(state) {
+  if (state.mics?.others.length && !state.mics.builtIn) return 'Default microphone'; // can't tell which is the device's own
+  return HANDHELD ? 'Phone microphone' : 'Built-in microphone';
+}
+
+let shown = null; // { app, state } of the visit on screen, for when microphones are plugged in or out
+
+async function refreshMicrophones() {
+  const mics = await listMicrophones();
+  if (!shown) return;
+  const { app, state } = shown;
+  state.mics = mics;
+  const unplugged = Boolean(state.microphone) && !mics.others.some((m) => m.id === state.microphone);
+  if (unplugged) state.microphone = null;
+  // A headset connected while listening: stay with the device's own microphone.
+  const overtaken = !state.microphone && listener && !listener.settled && mics.others.length && mics.builtIn;
+  if (state.mode === 'listening' && (unplugged || overtaken)) return startListening(app, state, { keep: true });
+  rerender();
+}
+navigator.mediaDevices?.addEventListener?.('devicechange', refreshMicrophones);
 
 // While listening: the sound-level meter and the "no sound" check, updated in
 // place a few times a second rather than redrawing the screen.
@@ -142,8 +204,17 @@ export function listenView(app) {
       rerender();
     });
   }
+  shown = { app, state };
+  refreshMicrophones();
   rerender();
-  return { node: root, cleanup: () => stopListening(state) };
+  return {
+    node: root,
+    cleanup: () => {
+      shown = null;
+      stopCall();
+      stopListening(state);
+    },
+  };
 }
 
 function stopListening(state) {
@@ -174,7 +245,8 @@ function watchMicrophone(state) {
   }, 150);
 }
 
-async function startListening(app, state) {
+/** `keep`: carry on with what has been heard, as after changing microphone. */
+async function startListening(app, state, { keep = false } = {}) {
   // Before anything else, while this still counts as the tap: phones only let
   // an audio engine start inside one.
   stopListening(state);
@@ -192,18 +264,26 @@ async function startListening(app, state) {
   try {
     await ensureEngine(app, state);
     if (left()) return;
-    state.heard = new Map();
-    state.windowsDone = 0;
-    state.secondsDone = 0;
+    if (!keep || state.source !== 'mic') {
+      state.heard = new Map();
+      state.windowsDone = 0;
+      state.secondsDone = 0;
+    }
     state.error = '';
     state.note = '';
     state.source = 'mic';
     state.silent = false;
+    const before = state.secondsDone;
     await mine.start(async (samples, at) => {
-      await processWindow(state, samples, at);
+      if (!callInEar()) await processWindow(state, samples, before + at);
       rerender();
-    });
+    }, { microphone: state.microphone });
     if (left()) return;
+    state.mics = mine.microphones;
+    if (state.microphone && !mine.microphone) {
+      state.microphone = null;
+      toast('That microphone isn’t connected, so the device’s own is used.');
+    }
     state.mode = 'listening';
     keepAwake();
     weighByPlace(app, state); // doesn't hold up listening
@@ -304,6 +384,7 @@ function render(app, state) {
       ? h('p.notice', `The first time, sound ID downloads a ${MODEL_MB} MB model. After that it works offline.`)
       : null,
     listenButton,
+    microphoneChoice(app, state, busy),
     h('label.btn.wide', { for: 'sound-file', 'aria-disabled': String(busy || state.mode === 'listening') }, 'Analyse a recording'),
     fileInput,
     h('label.check.inline', toggle, h('span', 'Only birds in the field guide')),
@@ -315,6 +396,27 @@ function render(app, state) {
     results(app, state),
     credit,
   ];
+}
+
+/** Which microphone to listen through: the device's own unless another is picked. */
+function microphoneChoice(app, state, busy) {
+  const others = state.mics?.others ?? [];
+  const own = ownMicrophoneName(state);
+  if (!others.length) {
+    return h('p.muted.small.mic-choice', `Microphone: ${own.toLowerCase()}. Connect a headset or another microphone to choose it here.`);
+  }
+  const option = (id, label) => h('button', {
+    type: 'button', role: 'radio', 'aria-checked': String(state.microphone === id), disabled: busy,
+    onclick: () => {
+      if (state.microphone === id) return;
+      state.microphone = id;
+      if (state.mode === 'listening') startListening(app, state, { keep: true });
+      else rerender();
+    },
+  }, label);
+  return h('div.mic-choice', h('span.muted.small', { id: 'mic-choice-label' }, 'Microphone'),
+    h('div.segmented.choice', { role: 'radiogroup', 'aria-labelledby': 'mic-choice-label' },
+      option(null, own), others.map((m) => option(m.id, m.label))));
 }
 
 function placeNote(state) {
@@ -333,7 +435,9 @@ function status(state) {
       meter.bar = h('span.level-bar');
       meter.label = h('span.muted.small', 'Quiet');
       return [
-        h('p.listening', h('span.pulse', { 'aria-hidden': 'true' }), ` Listening… ${Math.round(state.secondsDone)}s analysed`),
+        callInEar()
+          ? h('p.listening', 'Paused while the call plays, so it isn’t taken for the bird.')
+          : h('p.listening', h('span.pulse', { 'aria-hidden': 'true' }), ` Listening… ${Math.round(state.secondsDone)}s analysed`),
         h('div.level', { role: 'img', 'aria-label': 'Microphone sound level' }, h('span.level-track', meter.bar), meter.label),
         state.silent ? h('div.notice.mic-silent',
           h('strong', 'No sound is reaching the app from the microphone.'),
@@ -390,6 +494,7 @@ function resultRow(app, entry) {
   const species = code ? app.catalog.get(code) : null;
   const percent = Math.round(entry.confidence * 100);
   const collected = code && app.store.isCollected(code);
+  const playing = Boolean(species) && call.code === species.ebirdCode;
   return h('div.species-row.heard',
     h('div.row-img', speciesImage(app.catalog.picture(species), label.common, 'thumb'),
       collected ? h('span.seal.small', { 'aria-hidden': 'true' }, '✓') : null),
@@ -399,8 +504,16 @@ function resultRow(app, entry) {
       h('span.meta', `${percent}% · heard ${entry.count}× · at ${formatSeconds(entry.lastAt)}`),
       entry.unusual ? h('span.meta', 'Rarely found here at this time of year') : null,
       species ? null : h('span.meta', 'Not in the field guide'),
+      playing ? h('span.meta', `Recording: ${callCredit(species)}`) : null,
       h('span.confidence', { style: { width: `${percent}%` } }),
     ),
+    species?.callURL
+      ? h(`button.iconbtn.play-call${playing ? '.playing' : ''}`, {
+        type: 'button', 'aria-pressed': String(playing),
+        'aria-label': `${playing ? 'Stop' : 'Play'} the call of the ${species.commonName}`,
+        onclick: () => toggleCall(species),
+      }, playing ? h('span', { 'aria-hidden': 'true' }, '■') : icon('speaker'))
+      : null,
     species
       ? h('button.btn.small.primary', { type: 'button', onclick: () => beginSoundSighting(app, species, entry.confidence) }, 'Log it')
       : null,

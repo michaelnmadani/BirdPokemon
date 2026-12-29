@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  HOP, SAMPLE_RATE, WINDOW, amrFrom3gp, amrKind, combine, findTwins, isSilent, mapLabels, mergeTwins, mixToMono, noteWindow, parseLabels, placeShift,
+  HOP, SAMPLE_RATE, WINDOW, amrFrom3gp, amrKind, combine, findTwins, isSilent, mapLabels, mergeTwins, microphones, mixToMono, noteWindow, parseLabels, placeShift,
   rank, resample, sigmoid, toLogits, week48, windows,
 } from '../../src/js/soundid-core.js';
 import { normalizeSpecies } from '../../src/js/model.js';
@@ -116,4 +116,25 @@ test('the AMR track of a 3GP recording comes out as a plain .amr file', () => {
   assert.deepEqual(amrFrom3gp(fixtureBytes('noise-nb.3gp')), fixtureBytes('noise-nb.amr'));
   assert.equal(amrFrom3gp(fixtureBytes('noise-nb.amr')), null);
   assert.equal(amrFrom3gp(fixtureBytes('call.wav')), null);
+});
+
+test('microphones are sorted into the device’s own and the others', () => {
+  const mic = (label, deviceId, kind = 'audioinput') => ({ kind, label, deviceId });
+  // Android Chrome: the earpiece is the phone too, and the speakerphone one is its main microphone.
+  assert.deepEqual(microphones([
+    mic('Default', 'default'), mic('Headset earpiece', 'ear'), mic('Speakerphone', 'spk'), mic('Bluetooth headset', 'bt'),
+    mic('Wired headset', 'wire'), mic('USB audio', 'usb'), mic('Speaker', 'out', 'audiooutput'),
+  ]), { builtIn: { id: 'spk', label: 'Speakerphone' }, others: [
+    { id: 'bt', label: 'Bluetooth headset' }, { id: 'wire', label: 'Wired headset' }, { id: 'usb', label: 'USB audio' }] });
+  // iPhone and computers
+  assert.deepEqual(microphones([mic('iPhone Microphone', 'a'), mic('AirPods Pro', 'b')]),
+    { builtIn: { id: 'a', label: 'iPhone Microphone' }, others: [{ id: 'b', label: 'AirPods Pro' }] });
+  assert.deepEqual(microphones([
+    mic('Default - MacBook Pro Microphone (Built-in)', 'default'), mic('MacBook Pro Microphone (Built-in)', 'm'),
+    mic('Yeti Stereo Microphone (046d:0ab7)', 'y'), mic('External Microphone', 'x'),
+  ]), { builtIn: { id: 'm', label: 'MacBook Pro Microphone (Built-in)' }, others: [
+    { id: 'y', label: 'Yeti Stereo Microphone' }, { id: 'x', label: 'External Microphone' }] });
+  // Before microphone access is allowed the browser gives no names: nothing to choose between.
+  assert.deepEqual(microphones([mic('', ''), mic('', 'abc')]), { builtIn: null, others: [] });
+  assert.deepEqual(microphones(undefined), { builtIn: null, others: [] });
 });
