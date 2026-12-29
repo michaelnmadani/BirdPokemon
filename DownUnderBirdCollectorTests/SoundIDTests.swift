@@ -5,6 +5,17 @@ import XCTest
 final class SoundIDCoreTests: XCTestCase {
     private lazy var catalog = SpeciesCatalog(bundle: Bundle(for: SpeciesCatalog.self))
 
+    func testTheIPhonesOwnMicrophoneIsUsedUnlessAnotherIsChosenAndConnected() {
+        let own = Microphone(id: "built-in", name: "iPhone Microphone", isBuiltIn: true)
+        let headset = Microphone(id: "airpods", name: "AirPods Pro", isBuiltIn: false)
+        // A headset connected last is not the default.
+        XCTAssertEqual(AudioListener.choose(nil, from: [headset, own]), own)
+        XCTAssertEqual(AudioListener.choose("airpods", from: [own, headset]), headset)
+        // The one chosen has been unplugged.
+        XCTAssertEqual(AudioListener.choose("airpods", from: [own]), own)
+        XCTAssertNil(AudioListener.choose(nil, from: []))
+    }
+
     func testParseLabels() {
         XCTAssertEqual(SoundIDCore.parseLabels("BN03311\tDacelo novaeguineae\tLaughing Kookaburra\n"),
                        [SoundLabel(scientificName: "Dacelo novaeguineae", commonName: "Laughing Kookaburra")])

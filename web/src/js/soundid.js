@@ -2,7 +2,7 @@
 // The models (~61 MB) download on first use and are kept in Cache Storage,
 // so after that it works offline. Models: Apache-2.0, the BirdNET Team.
 import { importOnline, liteRt } from './litert-runtime.js';
-import { HOP, SAMPLE_RATE, WINDOW, amrFrom3gp, amrKind, findTwins, isSilent, mapLabels, mergeTwins, mixToMono, parseLabels, resample, toLogits, week48 } from './soundid-core.js';
+import { HOP, SAMPLE_RATE, WINDOW, amrFrom3gp, amrKind, findTwins, isSilent, mapLabels, mergeTwins, microphones, mixToMono, parseLabels, resample, toLogits, week48 } from './soundid-core.js';
 
 // The service worker keeps models by URL and drops the folders of older ones
 // (sw.js): a new model needs a new folder.
@@ -215,6 +215,47 @@ function isIsoMedia(bytes) {
   return String.fromCharCode(...bytes.subarray(4, 8)) === 'ftyp';
 }
 
+/** The microphones connected now: { builtIn, others } (soundid-core.js). Nameless until access is allowed. */
+export async function listMicrophones() {
+  return microphones(await navigator.mediaDevices?.enumerateDevices?.().catch(() => []) ?? []);
+}
+
+/**
+ * Opens the microphone with id `wanted`, or this device's own when none is
+ * asked for: { stream, microphones, using }. `using` is null when it ended up
+ * with the device's own, also because the one asked for has been unplugged.
+ */
+async function openMicrophone(wanted) {
+  const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+  const open = (id) => navigator.mediaDevices.getUserMedia({ audio: id ? { ...audio, deviceId: { exact: id } } : audio });
+  const close = (stream) => stream.getTracks().forEach((t) => t.stop());
+  // The device's own is asked for by name only when something else is connected,
+  // which the browser would otherwise prefer. Alone, the browser's choice is it.
+  const own = (known) => (known.others.length ? known.builtIn?.id ?? null : null);
+
+  let known = await listMicrophones();
+  const named = Boolean(known.builtIn || known.others.length);
+  let id = wanted ?? own(known);
+  let stream;
+  try {
+    stream = await open(id);
+  } catch (err) {
+    if (!id || err.name === 'NotAllowedError') throw err;
+    id = wanted ? own(known) : null;
+    stream = await open(id).catch(() => open(null));
+  }
+  if (!named) {
+    // First use: the names came with the permission just given. A headset may have been picked.
+    known = await listMicrophones();
+    const better = wanted ? null : own(known);
+    if (better && stream.getAudioTracks()[0]?.getSettings?.().deviceId !== better) {
+      close(stream);
+      stream = await open(better).catch(() => open(null));
+    }
+  }
+  return { stream, microphones: known, using: wanted && id === wanted ? wanted : null, byName: Boolean(id) || !own(known) };
+}
+
 /**
  * Microphone listener: calls onWindow(samples, startSeconds) with the last
  * 3 seconds of audio, every 1.5 s. Skipped (not queued) while busy.
@@ -228,6 +269,9 @@ function isIsoMedia(bytes) {
  *   to 32 kHz here; forcing a rate can give silence (Safari) or an error
  *   (Firefox) when the microphone runs at another rate.
  * - `level()` and `silentFor()` let the screen show whether sound is arriving.
+ * - It listens through the device's own microphone unless another is asked for
+ *   (`start(onWindow, { microphone: id })`): a connected headset's is made for
+ *   speech close by, and Bluetooth ones lose the high notes birds sing in.
  */
 export class Listener {
   prepare() {
@@ -235,11 +279,13 @@ export class Listener {
     this.ctx.resume?.().catch(() => {});
   }
 
-  async start(onWindow) {
+  async start(onWindow, { microphone = null } = {}) {
     this.prepare();
-    this.stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-    });
+    const opened = await openMicrophone(microphone);
+    this.stream = opened.stream;
+    this.microphones = opened.microphones; // { builtIn, others }, now with their names
+    this.microphone = opened.using;        // the id asked for, or null for the device's own
+    this.settled = opened.byName;          // false: the browser chose, and may move to a headset connected later
     await this.ctx.audioWorklet.addModule(new URL('./mic-worklet.js', import.meta.url));
     const source = this.ctx.createMediaStreamSource(this.stream);
     this.node = new AudioWorkletNode(this.ctx, 'mic-tap');

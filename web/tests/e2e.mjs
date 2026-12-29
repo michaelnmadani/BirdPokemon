@@ -716,6 +716,63 @@ try {
       await page.waitForFunction(() => window.screenLocks === 0);
     });
 
+    await step('The phone’s own microphone is used unless another is chosen', async () => {
+      // A phone with a Bluetooth headset connected, as Android names them. The stand-in notes which microphone is asked for.
+      await page.evaluate(() => {
+        const media = navigator.mediaDevices;
+        const open = media.getUserMedia.bind(media);
+        window.micsAsked = [];
+        window.micsConnected = ['Headset earpiece:ear', 'Speakerphone:spk', 'Bluetooth headset:bt'];
+        media.getUserMedia = ({ audio: { deviceId, ...audio } }) => {
+          window.micsAsked.push(deviceId?.exact ?? null);
+          return open({ audio });
+        };
+        media.enumerateDevices = async () => window.micsConnected.map((m) => ({ kind: 'audioinput', label: m.split(':')[0], deviceId: m.split(':')[1], groupId: '' }));
+        media.dispatchEvent(new Event('devicechange'));
+      });
+      const choice = page.getByRole('radiogroup', { name: 'Microphone' });
+      await choice.getByRole('radio', { name: 'Phone microphone', checked: true }).waitFor();
+      assert.equal(await choice.getByRole('radio').count(), 2, 'the earpiece and the speakerphone are both the phone');
+      await page.getByRole('button', { name: /Start listening/ }).click();
+      await page.locator('.species-row', { hasText: 'Laughing Kookaburra' }).waitFor({ timeout: 60_000 });
+      assert.deepEqual(await page.evaluate(() => window.micsAsked), ['spk']);
+
+      // Changing microphone carries on listening, with what was heard kept.
+      const heardFor = () => page.evaluate(() => window.dubc.viewState('listen').secondsDone);
+      const before = await heardFor();
+      await choice.getByRole('radio', { name: 'Bluetooth headset' }).click();
+      await choice.getByRole('radio', { name: 'Bluetooth headset', checked: true }).waitFor();
+      await page.waitForFunction(() => window.micsAsked.at(-1) === 'bt');
+      await page.locator('.species-row', { hasText: 'Laughing Kookaburra' }).waitFor();
+      await page.waitForFunction((n) => window.dubc.viewState('listen').secondsDone > n, before, { timeout: 30_000 });
+
+      // Unplugged: back to the phone's own, by name while the headset was there and by itself once it has gone.
+      await page.evaluate(() => {
+        window.micsConnected.pop();
+        navigator.mediaDevices.dispatchEvent(new Event('devicechange'));
+      });
+      await page.getByText('Microphone: phone microphone.').waitFor();
+      assert.equal(await page.evaluate(() => window.dubc.viewState('listen').microphone), null);
+      await page.waitForFunction(() => window.micsAsked.length === 3 && window.micsAsked.at(-1) === null);
+    });
+
+    await step('A heard bird’s call can be played to check it, and listening pauses meanwhile', async () => {
+      const heardFor = () => page.evaluate(() => window.dubc.viewState('listen').secondsDone);
+      await page.getByText(/Listening… \d+s analysed/).waitFor({ timeout: 30_000 });
+      await page.getByRole('button', { name: 'Play the call of the Laughing Kookaburra' }).click();
+      await page.getByText('Paused while the call plays').waitFor();
+      await page.waitForTimeout(700); // a window already being analysed finishes
+      const paused = await heardFor();
+      await page.waitForTimeout(1600);
+      assert.equal(await heardFor(), paused, 'nothing is analysed while the call can be heard');
+      // Once the call has ended and left the microphone's last few seconds, listening carries on.
+      await page.getByText(/Listening… \d+s analysed/).waitFor({ timeout: 30_000 });
+      await page.waitForFunction((n) => window.dubc.viewState('listen').secondsDone > n, paused, { timeout: 30_000 });
+      // Birds outside the field guide have no recording to play.
+      assert.equal(await page.locator('.species-row.heard:has-text("Not in the field guide") .play-call').count(), 0);
+      await page.getByRole('button', { name: /Stop listening/ }).click();
+    });
+
     await step('Voice-recorder AMR files (raw and 3GP) are analysed, with a quality warning', async () => {
       for (const [file, rate] of [['noise-nb.amr', '8 kHz'], ['noise-wb.amr', '16 kHz'], ['noise-nb.3gp', '8 kHz']]) {
         await page.locator('#sound-file').setInputFiles(fixture(file));

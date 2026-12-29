@@ -462,8 +462,18 @@ label.btn[aria-disabled="true"] { opacity: 0.55; pointer-events: none; }
 .listening { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--accent); }
 .pulse { width: 12px; height: 12px; border-radius: 50%; background: var(--danger); animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.5); opacity: 0.5; } }
-.heard { cursor: default; }
-.heard .row-text { flex: 1; }
+.heard { cursor: default; gap: 10px; }
+.heard .btn, .heard .iconbtn { flex: 0 0 auto; }
+.play-call { border: 1px solid var(--line); cursor: pointer; font: inherit; }
+.play-call.playing { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.mic-choice { margin: 10px 0 0; }
+.mic-choice .segmented { margin: 4px 0 0; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.segmented button[aria-checked="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+.segmented button:disabled { opacity: 0.55; cursor: default; }
+.heard .row-text { flex: 1; min-width: 0; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+/* With two buttons beside it a name wraps on a narrow phone, rather than pushing the row off the screen. */
+.rows > li { min-width: 0; }
+.heard .row-text strong, .heard .row-text em { white-space: normal; }
 .heard .row-text a { color: inherit; text-decoration: none; }
 .confidence { display: block; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--accent), var(--gold)); margin-top: 4px; }
 

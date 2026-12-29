@@ -20,7 +20,10 @@ saw it. Fill the album one species at a time — 595 Australian birds to find.
   date, place and suggested bird, and the list is checked before it is saved.
 - **Identify by sound** — listen through the microphone, or analyse a
   recording, and BirdNET names the birds calling. It runs on the device, so
-  audio never leaves it. Tap a bird to log the sighting.
+  audio never leaves it. Tap a bird to log the sighting. It
+  listens through the phone's own microphone unless you pick a connected
+  headset or other microphone, and each bird heard has a button to play its
+  call, so you can check the match by ear (listening pauses meanwhile).
 - **Nearby** — every bird spotted within 5 km of where you are: your own
   sightings, plus what other people reported in the last 30 days. On the web
   that comes from iNaturalist with no key needed (and from eBird too if you

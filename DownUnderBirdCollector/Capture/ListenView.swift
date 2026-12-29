@@ -1,6 +1,55 @@
 import SwiftUI
+import AVFoundation
+import Combine
 import CoreLocation
 import UniformTypeIdentifiers
+
+/// Plays a bird's call from the list of birds heard, to check a match. One at a time.
+@MainActor
+final class CallPlayback: ObservableObject {
+    /// The code of the bird whose call is playing.
+    @Published private(set) var playing: String?
+    /// Runs when a call stops, also one that couldn't be played (`failed`).
+    var onFinish: (@MainActor (_ failed: Bool) -> Void)?
+    private var player: AVPlayer?
+    private var endObserver: NSObjectProtocol?
+
+    func play(_ species: Species) {
+        guard let url = species.call else { return }
+        end()
+        // Play even when the ring/silent switch is on, like any audio app.
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+        try? AVAudioSession.sharedInstance().setActive(true)
+        let item = AVPlayerItem(url: url)
+        let player = AVPlayer(playerItem: item)
+        self.player = player
+        playing = species.ebirdCode
+        endObserver = NotificationCenter.default.addObserver(
+            forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.stop() }
+        }
+        player.play()
+        Task {
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            if self.player === player, item.status == .failed { stop(failed: true) }
+        }
+    }
+
+    func stop(failed: Bool = false) {
+        guard playing != nil else { return }
+        end()
+        onFinish?(failed)
+    }
+
+    private func end() {
+        player?.pause()
+        player = nil
+        playing = nil
+        if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
+        endObserver = nil
+    }
+}
 
 /// How loud the microphone's sound is. Kept apart from the results so a
 /// moving meter doesn't redraw the whole list.
@@ -60,6 +109,13 @@ final class ListenViewModel: ObservableObject {
     @Published private(set) var note: String?
     /// Length of the analysed recording (nil when listening live).
     @Published private(set) var fileSeconds: Double?
+    /// The microphones connected, the iPhone's own among them.
+    @Published private(set) var microphones: [Microphone] = []
+    /// Another microphone to listen through; nil for the iPhone's own.
+    @Published var microphoneID: String?
+    /// A call is playing to check a match. The microphone is off meanwhile, so
+    /// the call isn't taken for the bird itself.
+    @Published private(set) var isPausedForCall = false
 
     /// Loaded once and kept for the app's lifetime (the model is ~50 MB).
     private static var sharedIdentifier: SoundIdentifier?
@@ -98,13 +154,29 @@ final class ListenViewModel: ObservableObject {
         return ranked.filter { identifier.codes[$0.index] == nil }.count
     }
 
-    func startListening(species: [Species], findPlace: @escaping () async -> (CLLocationCoordinate2D, Place)?) async {
+    /// Looks again at which microphones are connected. `settingUp`: get the phone ready to list them.
+    func refreshMicrophones(settingUp: Bool = false) {
+        if settingUp { try? AudioListener.prepare() }
+        guard let found = AudioListener.microphones() else { return }
+        microphones = found
+        if let microphoneID, !found.contains(where: { $0.id == microphoneID }) { self.microphoneID = nil } // unplugged
+    }
+
+    /// `keepResults`: carry on with what has been heard, as after changing microphone.
+    func startListening(species: [Species], keepResults: Bool = false,
+                        findPlace: @escaping () async -> (CLLocationCoordinate2D, Place)?) async {
         isWanted = true
         do {
             let identifier = try await load(species: species)
             guard isWanted else { return mode = .idle }
-            begin(source: nil)
-            Task { await weighByPlace(findPlace, with: identifier) } // doesn't hold up listening
+            let carryOn = keepResults && source == nil && secondsDone > 0
+            if carryOn {
+                errorMessage = nil
+            } else {
+                begin(source: nil)
+                Task { await weighByPlace(findPlace, with: identifier) } // doesn't hold up listening
+            }
+            let before = secondsDone
             let listener = AudioListener()
             self.listener = listener
             sound.reset()
@@ -113,13 +185,14 @@ final class ListenViewModel: ObservableObject {
                 self?.stopListening()
                 self?.errorMessage = "Listening stopped, because something else needed the microphone."
             }
-            try await listener.start { [weak self] samples, at in
-                await self?.process(samples, at: at, with: identifier)
+            try await listener.start(microphone: microphoneID) { [weak self] samples, at in
+                await self?.process(samples, at: before + at, with: identifier)
             }
             guard isWanted else {
                 listener.stop()
                 return mode = .idle
             }
+            refreshMicrophones()
             mode = .listening
             UIApplication.shared.isIdleTimerDisabled = true // a locked iPhone stops the microphone
         } catch {
@@ -129,8 +202,25 @@ final class ListenViewModel: ObservableObject {
         }
     }
 
+    /// Turns the microphone off while a call plays; `resumeAfterCall` turns it back on.
+    func pauseForCall() {
+        guard mode == .listening, !isPausedForCall else { return }
+        isPausedForCall = true
+        listener?.stop()
+        listener = nil
+        sound.reset()
+    }
+
+    func resumeAfterCall(species: [Species], findPlace: @escaping () async -> (CLLocationCoordinate2D, Place)?) async {
+        guard isPausedForCall else { return }
+        isPausedForCall = false
+        guard mode == .listening, isWanted else { return } // stopped while the call played
+        await startListening(species: species, keepResults: true, findPlace: findPlace)
+    }
+
     func stopListening() {
         isWanted = false
+        isPausedForCall = false
         listener?.stop()
         listener = nil
         sound.reset()
@@ -227,13 +317,14 @@ struct ListenView: View {
     @EnvironmentObject private var store: SightingStore
     @EnvironmentObject private var location: LocationService
     @StateObject private var model = ListenViewModel()
+    @StateObject private var calls = CallPlayback()
     @State private var showImporter = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                ListenOrb(sound: model.sound, isLive: model.mode == .listening) {
+                ListenOrb(sound: model.sound, isLive: model.mode == .listening && !model.isPausedForCall) {
                     Task {
                         model.stopListening()
                         await listen()
@@ -247,6 +338,7 @@ struct ListenView: View {
                         .buttonStyle(PrimaryButtonStyle())
                         .disabled(model.isBusy)
                 }
+                microphoneChoice
                 status
                 if let error = model.errorMessage {
                     Text(error).font(.subheadline).foregroundStyle(Theme.danger).panel()
@@ -279,13 +371,67 @@ struct ListenView: View {
                 Task { await model.analyse(fileAt: url, species: catalogSpecies, findPlace: findPlace) }
             }
         }
-        .onDisappear { model.stopListening() }
+        .onAppear {
+            model.refreshMicrophones(settingUp: true)
+            calls.onFinish = { failed in
+                if failed { model.errorMessage = "Couldn't play that recording. Playing calls needs an internet connection." }
+                Task { await model.resumeAfterCall(species: catalogSpecies, findPlace: findPlace) }
+            }
+        }
+        .onDisappear(perform: stopEverything)
         // iOS stops the microphone in the background, so don't go on saying "Listening".
-        .onChange(of: scenePhase) { _, phase in if phase == .background { model.stopListening() } }
+        .onChange(of: scenePhase) { _, phase in if phase == .background { stopEverything() } }
+        // A microphone was connected or taken away.
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification).receive(on: RunLoop.main)) { _ in
+            model.refreshMicrophones()
+        }
+        // Another microphone was chosen (or the chosen one unplugged) while listening: carry on with it.
+        .onChange(of: model.microphoneID) { _, _ in
+            guard model.mode == .listening, !model.isPausedForCall else { return }
+            Task {
+                model.stopListening()
+                await model.startListening(species: catalogSpecies, keepResults: true, findPlace: findPlace)
+            }
+        }
     }
 
     private func listen() async {
         await model.startListening(species: catalogSpecies, findPlace: findPlace)
+    }
+
+    private func stopEverything() {
+        model.stopListening()
+        calls.stop()
+    }
+
+    /// Which microphone to listen through: the iPhone's own unless another is picked.
+    @ViewBuilder
+    private var microphoneChoice: some View {
+        if model.microphones.count > 1, model.microphones.contains(where: \.isBuiltIn) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Microphone").font(.footnote).foregroundStyle(Theme.muted)
+                Picker("Microphone", selection: $model.microphoneID) {
+                    ForEach(model.microphones) { microphone in
+                        Text(microphone.name).tag(microphone.isBuiltIn ? String?.none : String?.some(microphone.id))
+                    }
+                }
+                .pickerStyle(.segmented)
+                .disabled(model.isBusy)
+            }
+        } else {
+            Text("Microphone: the \(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone")'s own. Connect a headset or another microphone to choose it here.")
+                .font(.footnote).foregroundStyle(Theme.muted)
+        }
+    }
+
+    /// Plays or stops a heard bird's call. The microphone is off while it plays.
+    private func toggleCall(_ species: Species) {
+        if calls.playing == species.ebirdCode {
+            calls.stop()
+        } else {
+            model.pauseForCall()
+            calls.play(species)
+        }
     }
 
     @ViewBuilder
@@ -346,9 +492,15 @@ struct ListenView: View {
         case .loading:
             HStack { ProgressView(); Text("Loading BirdNET…").foregroundStyle(Theme.muted) }
         case .listening:
-            Label("Listening… \(Int(model.secondsDone.rounded()))s analysed", systemImage: "waveform")
-                .symbolEffect(.variableColor.iterative)
-                .foregroundStyle(Color.accentColor)
+            if model.isPausedForCall {
+                Text("Paused while the call plays, so it isn't taken for the bird.")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.accentColor)
+            } else {
+                Label("Listening… \(Int(model.secondsDone.rounded()))s analysed", systemImage: "waveform")
+                    .symbolEffect(.variableColor.iterative)
+                    .foregroundStyle(Color.accentColor)
+            }
         case .analysing(let progress):
             ProgressView(value: progress) {
                 Text("Analysing \(model.source ?? "recording")…")
@@ -387,8 +539,22 @@ struct ListenView: View {
                     if species == nil {
                         Text("Not in the field guide").font(.caption).foregroundStyle(Theme.muted)
                     }
+                    if let species, calls.playing == species.ebirdCode, let credit = species.callCredit {
+                        Text("Recording: \(credit)").font(.caption).foregroundStyle(Theme.muted)
+                    }
                 }
                 Spacer(minLength: 0)
+                if let species, species.call != nil {
+                    let isPlaying = calls.playing == species.ebirdCode
+                    Button { toggleCall(species) } label: {
+                        Image(systemName: isPlaying ? "stop.fill" : "speaker.wave.2.fill")
+                            .frame(width: 40, height: 40)
+                            .background(isPlaying ? Theme.accentSoft : Theme.surface2, in: Circle())
+                            .foregroundStyle(isPlaying ? Color.accentColor : Theme.muted)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(isPlaying ? "Stop" : "Play") the call of the \(species.commonName)")
+                }
                 if let species {
                     Button("Log it") { onLog(species, entry.confidence) }
                         .buttonStyle(PrimaryButtonStyle(wide: false))

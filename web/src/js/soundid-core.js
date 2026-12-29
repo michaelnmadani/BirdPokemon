@@ -295,3 +295,27 @@ export function amrFrom3gp(bytes) {
   }
   return null;
 }
+
+// ── Microphones ─────────────────────────────────────────────────────────────
+
+// Names browsers give microphones. Android Chrome calls the phone's own
+// "Speakerphone" and "Headset earpiece", and the rest "Bluetooth headset",
+// "Wired headset" and "USB audio"; iPhones say "iPhone Microphone"; computers
+// "Built-in" or "Internal". "Headset earpiece" is the phone, not a headset.
+const OUTSIDE_MIC = /bluetooth|airpods|buds\b|headphone|headset(?! earpiece)|hands-?free|wired|usb|external|line in/i;
+const OWN_MIC = /speakerphone|earpiece|iphone|ipad|\bphone\b|built-?in|internal|macbook|imac|microphone array/i;
+
+/**
+ * The browser's list of devices (`enumerateDevices()`), sorted into this
+ * device's own microphone and the others: { builtIn: { id, label } | null,
+ * others: [{ id, label }] }. Names are blank until microphone access is
+ * allowed, and nameless ones are left out, so both are empty before then.
+ */
+export function microphones(devices) {
+  const inputs = (devices ?? []).filter((d) => d.kind === 'audioinput' && d.label && d.deviceId
+    && d.deviceId !== 'default' && d.deviceId !== 'communications'); // those two repeat another entry
+  const own = inputs.filter((d) => OWN_MIC.test(d.label) && !OUTSIDE_MIC.test(d.label));
+  const entry = (d) => ({ id: d.deviceId, label: d.label.replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)$/i, '') });
+  const builtIn = own.find((d) => /speakerphone/i.test(d.label)) ?? own[0] ?? null;
+  return { builtIn: builtIn && entry(builtIn), others: inputs.filter((d) => !own.includes(d)).map(entry) };
+}
