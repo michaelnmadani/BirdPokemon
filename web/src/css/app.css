@@ -465,6 +465,8 @@ label.btn[aria-disabled="true"] { opacity: 0.55; pointer-events: none; }
 .heard { cursor: default; gap: 10px; }
 .heard .btn, .heard .iconbtn { flex: 0 0 auto; }
 .play-call { border: 1px solid var(--line); cursor: pointer; font: inherit; }
+.heard-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.heard .logged { flex: 0 0 auto; font-size: 0.85rem; font-weight: 600; color: var(--muted); padding: 0 4px; }
 .play-call.playing { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 .mic-choice { margin: 10px 0 0; }
 .mic-choice .segmented { margin: 4px 0 0; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }

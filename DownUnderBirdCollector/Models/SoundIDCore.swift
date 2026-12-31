@@ -29,6 +29,12 @@ struct SoundResult: Equatable {
     let unusual: Bool
 }
 
+/// A bird heard for sure, to save with "Log all".
+struct HeardBird: Equatable {
+    let code: String
+    let confidence: Double
+}
+
 /// Pure helpers for BirdNET sound identification, so they can be unit tested
 /// without the model. Mirrors `web/src/js/soundid-core.js`; how the numbers
 /// were chosen is in `scripts/birdnet/README.md`.
@@ -228,6 +234,19 @@ enum SoundIDCore {
 
     /// What was heard, best first. `chances[index]` is each class's chance of
     /// being here now (nil = don't weigh by place).
+    /// The birds "Log all" saves, from the ranked results: those heard for sure
+    /// (never the possibly heard), in the field guide (`codes[index]`), not
+    /// logged already, each once.
+    static func heardToLog(_ results: [SoundResult], codes: [String?], logged: Set<String> = []) -> [HeardBird] {
+        var seen = logged
+        var birds: [HeardBird] = []
+        for result in results where result.confidence >= minConfidence && codes.indices.contains(result.index) {
+            guard let code = codes[result.index], seen.insert(code).inserted else { continue }
+            birds.append(HeardBird(code: code, confidence: result.confidence))
+        }
+        return birds
+    }
+
     static func rank(_ heard: [Int: [SoundHearing]], chances: [Float]? = nil, min minimum: Double = minConfidence) -> [SoundResult] {
         let windowSeconds = Double(window) / sampleRate
         var out: [SoundResult] = []

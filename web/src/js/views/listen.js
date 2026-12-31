@@ -2,7 +2,8 @@
 // with BirdNET and list the birds heard, ready to log as sightings.
 import { MODEL_MB, Listener, SoundID, decodeFile, isAvailable, isDownloaded, listMicrophones } from '../soundid.js';
 import { callCredit } from '../model.js';
-import { MIN_CONFIDENCE, SAMPLE_RATE, WINDOW, noteWindow, rank, week48, windows } from '../soundid-core.js';
+import { unlocked } from '../rewards.js';
+import { MIN_CONFIDENCE, SAMPLE_RATE, WINDOW, heardToLog, noteWindow, rank, week48, windows } from '../soundid-core.js';
 import { backButton, h, icon, speciesImage, toast } from '../ui.js';
 import { beginSoundSighting } from './capture.js';
 
@@ -34,6 +35,8 @@ function freshState() {
     silent: false,          // listening, but no sound is arriving from the microphone
     microphone: null,       // the id of another microphone to listen through; null: the device's own
     mics: null,             // { builtIn, others } once the browser names them (soundid-core.js)
+    logged: new Set(),      // birds of this list already saved with "Log all"
+    loggingAll: false,
   };
 }
 
@@ -265,6 +268,7 @@ async function startListening(app, state, { keep = false } = {}) {
     await ensureEngine(app, state);
     if (left()) return;
     if (!keep || state.source !== 'mic') {
+      state.logged = new Set();
       state.heard = new Map();
       state.windowsDone = 0;
       state.secondsDone = 0;
@@ -302,7 +306,7 @@ async function startListening(app, state, { keep = false } = {}) {
 async function analyseFile(app, state, file) {
   try {
     await ensureEngine(app, state);
-    Object.assign(state, { mode: 'analysing', heard: new Map(), windowsDone: 0, secondsDone: 0, error: '', note: '', source: file.name, progress: 0 });
+    Object.assign(state, { mode: 'analysing', heard: new Map(), logged: new Set(), windowsDone: 0, secondsDone: 0, error: '', note: '', source: file.name, progress: 0 });
     rerender();
     const { samples, sourceRate } = await decodeFile(file);
     state.note = lowQualityNote(sourceRate);
@@ -320,6 +324,89 @@ async function analyseFile(app, state, file) {
     state.mode = 'idle';
     state.error = `Couldn’t analyse that recording: ${err.message}`;
   }
+  rerender();
+}
+
+/**
+ * The birds under "Heard" still to log: in the field guide, and not yet saved
+ * with "Log all". Never the possibly heard ones, which BirdNET isn't sure of.
+ */
+function toLog(app, state) {
+  if (!engine) return [];
+  return heardToLog(ranked(state), engine.codes, state.logged)
+    .map(({ code, confidence }) => ({ species: app.catalog.get(code), confidence }))
+    .filter((bird) => bird.species);
+}
+
+/** Where the phone is now: { coordinate, accuracy }, or null when it can't say. */
+function devicePlace() {
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) return resolve(null);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => resolve({ coordinate: { lat: coords.latitude, lon: coords.longitude }, accuracy: coords.accuracy }),
+      () => resolve(null),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+    );
+  });
+}
+
+/** Saves a sighting of every bird heard, here and now, without going through each one. */
+async function logAll(app, state) {
+  const birds = toLog(app, state);
+  if (state.loggingAll || birds.length < 2) return;
+  state.loggingAll = true;
+  rerender();
+  // The place usually comes at once. If it is slow the sightings are saved, and given their place when it arrives.
+  const place = devicePlace();
+  const fix = await Promise.race([place, new Promise((resolve) => { setTimeout(resolve, 2000); })]);
+  const all = app.catalog.species(app.region);
+  const collected = () => all.filter((s) => app.store.isCollected(s.ebirdCode)).length;
+  const before = collected();
+  const capturedAt = new Date();
+  const saved = [];
+  const fresh = [];
+  let failed = 0;
+  for (const { species, confidence } of birds) {
+    try {
+      const isNew = !app.store.isCollected(species.ebirdCode);
+      const sighting = await app.store.add({
+        species,
+        photo: null,
+        capturedAt,
+        coordinate: fix?.coordinate ?? null,
+        accuracy: fix?.accuracy ?? null,
+        locationSource: fix ? 'device' : null,
+        notes: '',
+        identifiedBy: 'sound',
+        mlTop: { code: species.ebirdCode, confidence },
+      });
+      saved.push(sighting.id);
+      state.logged.add(species.ebirdCode);
+      if (isNew) fresh.push(species.ebirdCode);
+    } catch (err) {
+      console.warn('Couldn’t save a heard bird:', err);
+      failed += 1;
+    }
+  }
+  if (!fix) {
+    place.then((late) => {
+      if (!late) return;
+      for (const id of saved) {
+        if (app.store.get(id)?.latitude !== null) continue; // deleted, or placed by hand since
+        app.store.update(id, { coordinate: late.coordinate, accuracy: late.accuracy, locationSource: 'device' }).catch(() => {});
+      }
+    });
+  }
+  // New birds colour in on the Birds tab; there is no hatching for each one.
+  for (const code of fresh) app.fresh.add(code);
+  const badge = unlocked(before, collected(), all.length);
+  toast([
+    `${saved.length} sighting${saved.length === 1 ? '' : 's'} saved`,
+    fresh.length ? ` — ${fresh.length} new species!` : '.',
+    badge ? ` Badge earned: ${badge.name}.` : '',
+    failed ? ` ${failed} couldn’t be saved.` : '',
+  ].join(''));
+  state.loggingAll = false;
   rerender();
 }
 
@@ -470,11 +557,14 @@ function results(app, state) {
   const heard = shown.filter((e) => e.confidence >= MIN_CONFIDENCE);
   const possible = shown.filter((e) => e.confidence < MIN_CONFIDENCE);
   return [
-    heard.length ? [h('h2', 'Heard'), h('ul.rows', heard.map((entry) => h('li', resultRow(app, entry))))] : null,
+    heard.length ? [
+      h('div.heard-head', h('h2', 'Heard'), logAllButton(app, state)),
+      h('ul.rows', heard.map((entry) => h('li', resultRow(app, state, entry)))),
+    ] : null,
     possible.length ? [
       h('h2', 'Possibly heard'),
       h('p.muted.small', 'Faint or brief — BirdNET isn’t sure. Get closer or keep listening to confirm.'),
-      h('ul.rows.possible', possible.map((entry) => h('li', resultRow(app, entry)))),
+      h('ul.rows.possible', possible.map((entry) => h('li', resultRow(app, state, entry)))),
     ] : null,
     leftOut,
   ];
@@ -488,7 +578,15 @@ function leftOutNote(state, birds) {
   return n ? h('p.muted.small', `${n} possible match${n === 1 ? '' : 'es'} left out: rarely found here at this time of year. Untick “Favour birds found here at this time of year” to see ${n === 1 ? 'it' : 'them'}.`) : null;
 }
 
-function resultRow(app, entry) {
+/** "Log all 3", once two or more birds heard are still to log. */
+function logAllButton(app, state) {
+  const count = toLog(app, state).length;
+  if (state.loggingAll) return h('button.btn.small', { type: 'button', disabled: true }, 'Saving…');
+  if (count < 2) return null;
+  return h('button.btn.small', { type: 'button', onclick: () => logAll(app, state) }, `Log all ${count}`);
+}
+
+function resultRow(app, state, entry) {
   const label = engine.labels[entry.index];
   const code = engine.codes[entry.index];
   const species = code ? app.catalog.get(code) : null;
@@ -514,7 +612,8 @@ function resultRow(app, entry) {
         onclick: () => toggleCall(species),
       }, playing ? h('span', { 'aria-hidden': 'true' }, '■') : icon('speaker'))
       : null,
-    species
+    species && state.logged.has(code) ? h('span.logged', 'Logged ✓') : null,
+    species && !state.logged.has(code)
       ? h('button.btn.small.primary', { type: 'button', onclick: () => beginSoundSighting(app, species, entry.confidence) }, 'Log it')
       : null,
   );

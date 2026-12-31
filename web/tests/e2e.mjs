@@ -773,6 +773,43 @@ try {
       await page.getByRole('button', { name: /Stop listening/ }).click();
     });
 
+    await step('Every bird heard can be logged at once, without the possibly heard ones', async () => {
+      const names = (list) => page.locator(`${list} .species-row strong`).allInnerTexts();
+      // With one bird heard there is nothing to add together.
+      assert.equal(await page.locator('.heard-head + .rows .species-row').count(), 1);
+      assert.equal(await page.getByRole('button', { name: /^Log all/ }).count(), 0);
+      await page.getByRole('button', { name: /Start listening/ }).click();
+      for (const name of ['Laughing Kookaburra', 'Australian Raven']) {
+        await page.locator('.heard-head + .rows .species-row', { hasText: name }).waitFor({ timeout: 60_000 });
+      }
+      await page.getByRole('button', { name: /Stop listening/ }).click();
+      const heard = await names('.heard-head + .rows');
+      const possible = await names('.rows.possible');
+      assert.ok(heard.includes('Laughing Kookaburra') && heard.includes('Australian Raven'), `heard: ${heard}`);
+      const before = await page.evaluate(() => window.dubc.store.sightings.map((s) => s.id));
+      await page.getByRole('button', { name: `Log all ${heard.length}`, exact: true }).click();
+      await page.getByText(new RegExp(`^${heard.length} sightings saved`)).waitFor();
+      const added = await page.evaluate((ids) => window.dubc.store.sightings.filter((s) => !ids.includes(s.id)), before);
+      assert.deepEqual(added.map((s) => s.speciesCommonName).sort(), [...heard].sort());
+      assert.ok(added.every((s) => !possible.includes(s.speciesCommonName)));
+      for (const s of added) {
+        assert.equal(s.identifiedBy, 'sound');
+        assert.equal(s.mlTopPrediction, s.speciesCode);
+        assert.ok(s.mlTopConfidence >= 0.25 && s.hasPhoto === false);
+        assert.ok(Math.abs(s.latitude + 33.8688) < 0.001 && s.locationSource === 'device', 'logged where the phone is');
+      }
+      // Each is marked, so a second tap can't log them twice.
+      assert.equal(await page.locator('.heard-head + .rows .logged').count(), heard.length);
+      assert.equal(await page.locator('.heard-head + .rows').getByRole('button', { name: 'Log it' }).count(), 0);
+      assert.equal(await page.getByRole('button', { name: /^Log all/ }).count(), 0);
+      // Put the collection back as it was for the checks that follow.
+      await page.evaluate(async (ids) => {
+        const mine = window.dubc.store.sightings.filter((s) => !ids.includes(s.id));
+        for (const s of mine) window.dubc.fresh.delete(s.speciesCode);
+        await window.dubc.store.delete(mine.map((s) => s.id));
+      }, before);
+    });
+
     await step('Voice-recorder AMR files (raw and 3GP) are analysed, with a quality warning', async () => {
       for (const [file, rate] of [['noise-nb.amr', '8 kHz'], ['noise-wb.amr', '16 kHz'], ['noise-nb.3gp', '8 kHz']]) {
         await page.locator('#sound-file').setInputFiles(fixture(file));

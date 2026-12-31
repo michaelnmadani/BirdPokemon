@@ -116,6 +116,8 @@ final class ListenViewModel: ObservableObject {
     /// A call is playing to check a match. The microphone is off meanwhile, so
     /// the call isn't taken for the bird itself.
     @Published private(set) var isPausedForCall = false
+    /// Birds of this list already saved with "Log all".
+    @Published private(set) var logged: Set<String> = []
 
     /// Loaded once and kept for the app's lifetime (the model is ~50 MB).
     private static var sharedIdentifier: SoundIdentifier?
@@ -266,8 +268,11 @@ final class ListenViewModel: ObservableObject {
         return loaded
     }
 
+    func markLogged(_ code: String) { logged.insert(code) }
+
     private func begin(source: String?) {
         heard = [:]
+        logged = []
         secondsDone = 0
         rerank()
         errorMessage = nil
@@ -319,6 +324,9 @@ struct ListenView: View {
     @StateObject private var model = ListenViewModel()
     @StateObject private var calls = CallPlayback()
     @State private var showImporter = false
+    @State private var isLoggingAll = false
+    /// What "Log all" saved, to tell the person.
+    @State private var logSummary: String?
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -370,6 +378,11 @@ struct ListenView: View {
             if case .success(let url) = result {
                 Task { await model.analyse(fileAt: url, species: catalogSpecies, findPlace: findPlace) }
             }
+        }
+        .alert("Sightings saved", isPresented: Binding(get: { logSummary != nil }, set: { if !$0 { logSummary = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(logSummary ?? "")
         }
         .onAppear {
             model.refreshMicrophones(settingUp: true)
@@ -439,7 +452,24 @@ struct ListenView: View {
         let results = model.results
         let possible = model.possible
         if !results.isEmpty {
-            Heading("Heard")
+            HStack {
+                Heading("Heard")
+                Spacer()
+                let count = toLog.count
+                if isLoggingAll {
+                    ProgressView()
+                } else if count > 1 {
+                    Button { Task { await logAll() } } label: {
+                        Text("Log all \(count)")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.text)
+                            .padding(.horizontal, 14)
+                            .frame(minHeight: 40)
+                            .background(Theme.surface2, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
             ForEach(results, id: \.index) { row($0).panel(padding: 10) }
         }
         if !possible.isEmpty {
@@ -455,6 +485,74 @@ struct ListenView: View {
         if model.leftOutCount > 0 {
             Text("\(model.leftOutCount) possible \(model.leftOutCount == 1 ? "match" : "matches") left out: rarely found here at this time of year. Turn off “Favour birds found here at this time of year” to see \(model.leftOutCount == 1 ? "it" : "them").")
                 .font(.footnote).foregroundStyle(Theme.muted)
+        }
+    }
+
+    /// The birds under "Heard" still to log. Never the possibly heard ones, which BirdNET isn't sure of.
+    private var toLog: [HeardBird] {
+        guard let identifier = model.identifier else { return [] }
+        return SoundIDCore.heardToLog(model.results, codes: identifier.codes, logged: model.logged)
+            .filter { catalog.species(code: $0.code) != nil }
+    }
+
+    /// Saves a sighting of every bird heard, here and now, without going through each one.
+    private func logAll() async {
+        let birds = toLog
+        guard !isLoggingAll, birds.count > 1 else { return }
+        isLoggingAll = true
+        defer { isLoggingAll = false }
+        let all = catalogSpecies
+        let before = all.filter(store.isCaptured).count
+        // The place usually comes at once. If it is slow the sightings are saved, and given their place when it arrives.
+        let fix = try? await location.currentLocation(timeout: 2)
+        let now = Date()
+        var saved: [String] = []
+        var newSpecies = 0
+        var failed = 0
+        for bird in birds {
+            guard let species = catalog.species(code: bird.code) else { continue }
+            var draft = SightingDraft(
+                species: species,
+                photo: nil,
+                capturedAt: now,
+                notes: nil,
+                mlTopPrediction: Prediction(speciesCode: species.ebirdCode, commonName: species.commonName, confidence: bird.confidence),
+                identifiedBy: .sound
+            )
+            if let fix {
+                draft.coordinate = fix.coordinate
+                draft.locationAccuracy = fix.horizontalAccuracy
+                draft.locationSource = .device
+            }
+            let isNew = !store.isCaptured(species)
+            do {
+                let sighting = try await store.add(draft)
+                saved.append(sighting.id)
+                model.markLogged(bird.code)
+                if isNew { newSpecies += 1 }
+            } catch {
+                failed += 1
+            }
+        }
+        if fix == nil { addPlace(to: saved) }
+        let badge = Rewards.unlocked(from: before, to: all.filter(store.isCaptured).count, total: all.count)?.name
+        logSummary = ImportViewModel.Summary(saved: saved.count, newSpecies: newSpecies, badge: badge).message
+            + (failed > 0 ? " \(failed) couldn't be saved." : "")
+    }
+
+    /// Saved before the phone knew where it was: the place is added when it does.
+    private func addPlace(to ids: [String]) {
+        guard !ids.isEmpty else { return }
+        Task { [store = store, location = location] in
+            guard let fix = try? await location.currentLocation() else { return }
+            for id in ids {
+                guard let saved = store.sightings.first(where: { $0.id == id }), saved.coordinate == nil else { continue }
+                try? store.update(id, SightingEdit(
+                    capturedAt: saved.capturedAt,
+                    location: .moved(fix.coordinate, accuracy: fix.horizontalAccuracy, source: .device),
+                    notes: saved.notes ?? ""
+                ))
+            }
         }
     }
 
@@ -555,7 +653,11 @@ struct ListenView: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel("\(isPlaying ? "Stop" : "Play") the call of the \(species.commonName)")
                 }
-                if let species {
+                if let species, model.logged.contains(species.ebirdCode) {
+                    Label("Logged", systemImage: "checkmark")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Theme.muted)
+                } else if let species {
                     Button("Log it") { onLog(species, entry.confidence) }
                         .buttonStyle(PrimaryButtonStyle(wide: false))
                 }

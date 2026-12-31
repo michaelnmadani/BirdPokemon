@@ -16,6 +16,28 @@ final class SoundIDCoreTests: XCTestCase {
         XCTAssertNil(AudioListener.choose(nil, from: []))
     }
 
+    func testLogAllTakesTheBirdsHeardForSureInTheFieldGuideEachOnce() {
+        let codes: [String?] = ["laukoo1", "ausrav1", nil, "galah", "laukoo1"]
+        func heard(_ index: Int, _ confidence: Double) -> SoundResult {
+            SoundResult(index: index, confidence: confidence, count: 1, lastAt: 0, unusual: false)
+        }
+        let results = [
+            heard(0, 0.93),
+            heard(1, SoundIDCore.minConfidence),
+            heard(2, 0.8),   // not in the field guide
+            heard(3, 0.24),  // only possibly heard
+            heard(4, 0.5),   // a second label for the same bird
+        ]
+        XCTAssertEqual(SoundIDCore.heardToLog(results, codes: codes), [
+            HeardBird(code: "laukoo1", confidence: 0.93),
+            HeardBird(code: "ausrav1", confidence: SoundIDCore.minConfidence),
+        ])
+        // Not twice.
+        XCTAssertEqual(SoundIDCore.heardToLog(results, codes: codes, logged: ["laukoo1"]),
+                       [HeardBird(code: "ausrav1", confidence: SoundIDCore.minConfidence)])
+        XCTAssertEqual(SoundIDCore.heardToLog([], codes: codes), [])
+    }
+
     func testParseLabels() {
         XCTAssertEqual(SoundIDCore.parseLabels("BN03311\tDacelo novaeguineae\tLaughing Kookaburra\n"),
                        [SoundLabel(scientificName: "Dacelo novaeguineae", commonName: "Laughing Kookaburra")])

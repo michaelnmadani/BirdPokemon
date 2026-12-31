@@ -319,3 +319,17 @@ export function microphones(devices) {
   const builtIn = own.find((d) => /speakerphone/i.test(d.label)) ?? own[0] ?? null;
   return { builtIn: builtIn && entry(builtIn), others: inputs.filter((d) => !own.includes(d)).map(entry) };
 }
+
+/**
+ * The birds "Log all" saves, from the ranked results: those heard for sure
+ * (never the possibly heard), in the field guide (`codes[index]`), not logged
+ * already, each once.
+ */
+export function heardToLog(results, codes, logged = new Set()) {
+  const birds = new Map();
+  for (const { index, confidence } of results) {
+    const code = codes[index];
+    if (code && confidence >= MIN_CONFIDENCE && !logged.has(code) && !birds.has(code)) birds.set(code, { code, confidence });
+  }
+  return [...birds.values()];
+}
