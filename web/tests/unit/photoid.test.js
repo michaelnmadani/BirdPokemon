@@ -9,7 +9,7 @@ const species = JSON.parse(readFileSync(new URL('Seeds/taxonomy_AU.json', resour
 const labels = parseLabels(readFileSync(new URL('ML/BirdPhotoClassifier_labels.txt', resources), 'utf8'));
 
 test('labels parse into scientific and common names', () => {
-  assert.equal(labels.length, 592);
+  assert.equal(labels.length, 779);
   assert.deepEqual(parseLabels('Dacelo novaeguineae (Laughing Kookaburra)\nbackground\n'), [
     { sci: 'Dacelo novaeguineae', common: 'Laughing Kookaburra' },
     { sci: 'background', common: '' },
@@ -22,7 +22,7 @@ test('Latin gender endings are ignored when matching', () => {
 
 test('every model class is a different field-guide species', () => {
   const codes = mapLabels(labels, species);
-  assert.equal(new Set(codes.filter(Boolean)).size, 592);
+  assert.equal(new Set(codes.filter(Boolean)).size, 779);
   assert.ok(codes.every(Boolean));
   const codeOf = (sci) => codes[labels.findIndex((l) => l.sci === sci)];
   assert.equal(codeOf('Dacelo novaeguineae'), 'laukoo1');

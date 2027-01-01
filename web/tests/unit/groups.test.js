@@ -26,8 +26,17 @@ test('genus labels come from the shared part of common names', () => {
   assert.equal(genusLabel(['Carpentarian Grasswren (alt)', 'Dusky Grasswren']), 'Grasswrens');
 });
 
-test('flightless birds are Emu, Cassowary and Little Penguin', () => {
-  assert.deepEqual(names(group('flightless')).sort(), ['Emu', 'Little Penguin', 'Southern Cassowary']);
+test('flightless birds are the Emu, the Cassowary, the penguins and the Lord Howe Rail', () => {
+  const flightless = names(group('flightless'));
+  assert.equal(flightless.length, 12);
+  for (const name of ['Emu', 'Southern Cassowary', 'Little Penguin', 'King Penguin', 'Lord Howe Rail']) assert.ok(flightless.includes(name), name);
+  assert.ok(flightless.every((name) => /Penguin$/.test(name) || ['Emu', 'Southern Cassowary', 'Lord Howe Rail'].includes(name)));
+});
+
+test('skuas and tropicbirds are seabirds, not shorebirds', () => {
+  const seabirds = names(group('seabirds'));
+  for (const name of ['Brown Skua', 'Pomarine Jaeger', 'Red-tailed Tropicbird', "Wilson's Storm-Petrel"]) assert.ok(seabirds.includes(name), name);
+  assert.ok(!names(group('shorebirds')).some((name) => /Skua|Jaeger/.test(name)));
 });
 
 test('parrots group covers cockatoos and lorikeets', () => {

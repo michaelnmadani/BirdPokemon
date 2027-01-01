@@ -187,8 +187,8 @@ final class BirdNETModelTests: XCTestCase {
         let recording = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "australian-birds", withExtension: "wav"))
         let catalog = SpeciesCatalog(bundle: Bundle(for: SpeciesCatalog.self))
         let identifier = try SoundIdentifier(species: catalog.species(in: .australia))
-        XCTAssertEqual(identifier.labels.count, 1130)
-        XCTAssertEqual(Set(identifier.codes.compactMap { $0 }).count, 579)
+        XCTAssertEqual(identifier.labels.count, 1166)
+        XCTAssertEqual(Set(identifier.codes.compactMap { $0 }).count, 739)
 
         let (samples, sourceRate) = try SoundIdentifier.decode(url: recording)
         XCTAssertEqual(samples.count, 12 * 32_000)
@@ -198,7 +198,7 @@ final class BirdNETModelTests: XCTestCase {
         let raven = try XCTUnwrap(identifier.labels.firstIndex { $0.commonName == "Australian Raven" })
 
         let first = try await identifier.classify(windows[0].samples)
-        XCTAssertEqual(first.count, 1130)
+        XCTAssertEqual(first.count, 1166)
         XCTAssertEqual(SoundIDCore.sigmoid(first[kookaburra]), 0.842, accuracy: 0.02)
         XCTAssertEqual(SoundIDCore.detections(first).map(\.index), [kookaburra])
 

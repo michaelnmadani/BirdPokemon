@@ -166,7 +166,7 @@ try {
     // Grouping and picture size live in the "View & filter" sheet.
     await page.getByRole('button', { name: 'View & filter' }).click();
     await page.getByLabel('Group by').selectOption('group');
-    await page.locator('.section-head', { hasText: 'Flightless birds' }).getByText('0 / 3').waitFor();
+    await page.locator('.section-head', { hasText: 'Flightless birds' }).getByText('0 / 12').waitFor();
     assert.equal(await page.locator('.card').count(), TOTAL, 'every bird still shown once');
     await page.getByLabel('Group by').selectOption('rarity');
     assert.deepEqual(await page.locator('.section-head .section-title').allTextContents(),
@@ -241,7 +241,8 @@ try {
     await page.locator('.group-chip', { hasText: 'Flightless birds' }).click();
     await page.getByRole('heading', { name: /Flightless birds/ }).waitFor();
     const flightless = await page.locator('.rows .species-row strong').allTextContents();
-    assert.deepEqual(flightless.sort(), ['Emu', 'Little Penguin', 'Southern Cassowary']);
+    assert.equal(flightless.length, 12);
+    for (const name of ['Emu', 'Little Penguin', 'Southern Cassowary', 'King Penguin', 'Lord Howe Rail']) assert.ok(flightless.includes(name), name);
     await goGuide();
     await page.getByRole('searchbox').fill('rosel');
     await page.locator('.group-row', { hasText: 'Rosellas' }).click();

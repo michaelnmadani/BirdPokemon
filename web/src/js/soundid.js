@@ -6,7 +6,7 @@ import { HOP, SAMPLE_RATE, WINDOW, amrFrom3gp, amrKind, findTwins, isSilent, map
 
 // The service worker keeps models by URL and drops the folders of older ones
 // (sw.js): a new model needs a new folder.
-export const BIRDNET_DIR = 'birdnet-3.0';
+export const BIRDNET_DIR = 'birdnet-3.0-au2';
 const file = (name) => new URL(`../models/${BIRDNET_DIR}/${name}`, import.meta.url).href;
 export const MODEL_URL = file('BirdNET_V3.0_Australia_float32.tflite.gz');
 // How likely each bird is at a latitude, longitude and week of the year.

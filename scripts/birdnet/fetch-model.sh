@@ -15,11 +15,11 @@ SOUND_RELEASE="https://zenodo.org/records/24362980/files"
 PLACES_RELEASE="https://github.com/birdnet-team/geomodel/releases/download/v4.0"
 
 MODEL="BirdNET_V3.0_Australia.tflite"                      # for the iPhone app
-MODEL_SHA="e4bc8f96904c730170b85679463f80cfbc284bf935c45e3739488b826ff4199e"
+MODEL_SHA="6f3b3fa6cde9d79a7a71c0839bdf7125c0719e3ef62dfa865a9e715ac78aa9f1"
 WEB_MODEL="BirdNET_V3.0_Australia_float32.tflite.gz"       # the same with 32-bit weights, for browsers
-WEB_MODEL_SHA="bee7edd9da823ae31b2cfb30de3141c09a0b71e03bbaf7f39f8219a24f72a41d" # once unpacked
+WEB_MODEL_SHA="c67684b34facb7d1216fba7fb77e74dc8098362a076d93198ac470cf672caf0f" # once unpacked
 PLACES="BirdNET_Geomodel_V4.0_Australia.tflite"            # how likely each bird is at a latitude, longitude and week
-PLACES_SHA="b65e11b1ef1ce37629eeaae44c1545ca8e014ed1cdb993629b8b1853fec2630a"
+PLACES_SHA="3562e0967f469f587db4fbd4b4469ccc3c5b2b7151972735301501510bbba4c2"
 LABELS="australian-birds.txt"
 
 sha256() {
@@ -41,7 +41,7 @@ if ! ready; then
   trap 'rc=$?; rm -rf "$TMP"; exit $rc' EXIT
   fetch() { # url file expected-sha
     echo "Downloading $2..."
-    curl -fsSL --retry 4 --retry-all-errors "$1" -o "$TMP/$2"
+    curl -fsSL --retry 6 --retry-delay 20 --retry-all-errors "$1" -o "$TMP/$2"
     verify "$TMP/$2" "$3" || { echo "Checksum mismatch for $2" >&2; exit 1; }
   }
   fetch "$SOUND_RELEASE/BirdNET+_V3.0_Global_12K_FP16_pruned.tflite?download=1" sound.tflite \

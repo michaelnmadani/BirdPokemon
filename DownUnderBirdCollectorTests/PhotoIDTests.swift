@@ -11,7 +11,7 @@ final class PhotoIDTests: XCTestCase {
     }
 
     func testLabelsParse() throws {
-        XCTAssertEqual(try labels().count, 592)
+        XCTAssertEqual(try labels().count, 779)
         XCTAssertEqual(PhotoIDCore.parseLabels("Dacelo novaeguineae (Laughing Kookaburra)\nbackground\n"), [
             PhotoLabel(scientificName: "Dacelo novaeguineae", commonName: "Laughing Kookaburra"),
             PhotoLabel(scientificName: "background", commonName: ""),
@@ -21,7 +21,7 @@ final class PhotoIDTests: XCTestCase {
     func testEveryModelClassIsADifferentFieldGuideSpecies() throws {
         let labels = try labels()
         let codes = PhotoIDCore.mapLabels(labels, to: catalog.species(in: .australia))
-        XCTAssertEqual(Set(codes.compactMap { $0 }).count, 592)
+        XCTAssertEqual(Set(codes.compactMap { $0 }).count, 779)
         XCTAssertFalse(codes.contains(nil))
         func code(_ sci: String) -> String? { labels.firstIndex { $0.scientificName == sci }.flatMap { codes[$0] } }
         XCTAssertEqual(code("Dacelo novaeguineae"), "laukoo1")
@@ -77,7 +77,7 @@ final class PhotoIDTests: XCTestCase {
         let sydney = try await model.chances(latitude: -33.87, longitude: 151.21, date: summer)
         let sydneyInWinter = try await model.chances(latitude: -33.87, longitude: 151.21, date: winter)
         let alice = try await model.chances(latitude: -23.7, longitude: 133.88, date: summer)
-        XCTAssertEqual(sydney.count, 579)
+        XCTAssertEqual(sydney.count, 739)
         XCTAssertGreaterThan(try XCTUnwrap(cairns["soucas1"]), 0.2)
         XCTAssertLessThan(try XCTUnwrap(hobart["soucas1"]), 0.02)
         XCTAssertGreaterThan(try XCTUnwrap(sydney["laukoo1"]), 0.5)

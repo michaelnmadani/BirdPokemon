@@ -50,7 +50,49 @@ the label counts in the two apps' photo ID tests.
 Both apps read the model from `DownUnderBirdCollector/Resources/ML/` (the web
 build copies it), and match labels to species by scientific name.
 
-## Results (28 December 2026 run)
+## Results (1 January 2027 run)
+
+Retrained when 187 rarer native birds joined the field guide (seabirds, island
+birds, rare visitors and hard-to-find inland birds): 147,028 photos of 779
+species, 10% of each species held back. Only the added birds' photos were
+picked and downloaded (steps 2 to 4 with just their taxa, from the 27 December
+2026 data); the other 592 birds kept the photos and features of the run below.
+The three birds it doesn't know are the same: Buff-breasted Buttonquail, Night
+Parrot and White-throated Grasswren.
+
+| Held-back iNaturalist photos | First guess right | Right bird in top 3 |
+| --- | --- | --- |
+| The 187 added birds (2,845 photos) | 47% | 66% |
+| The other 592 birds (11,474 photos) | 57% (58% before) | 72% (74% before) |
+| All, best guess ≥ 50% (40% of photos) → right | 90% | |
+
+The added birds are harder: many are look-alike petrels, prions and waders, and
+54 have under 100 training photos (32 under 50; the fewest are 4 for the
+Chestnut-backed Buttonquail, 5 for the Kimberley Honeyeater and 6 for the Black
+Grasswren), where half of all birds have the full 220. On the other birds'
+held-back photos the first guess was one of the added birds 692 times in 11,474
+(6%), going by the photo alone. The field guide's own photos: 83% first guess,
+94% in the top three (779 photos; see the note on them below).
+
+Against the model it replaced, on the same 2,013 photos of 326 species as in
+the run below (none is of an added bird, and none was trained on):
+
+| | Earlier model (592 birds) | This model (779 birds) |
+| --- | --- | --- |
+| Photo alone: first guess right / in top 3 | 59.3% / 73.9% | 57.7% / 72.9% |
+| With place and week: first guess right / in top 3 | 67.4% / 82.0% | 67.0% / 81.0% |
+| With place and week: sure (≥ 50%) but wrong | 7.5% | 6.9% |
+
+With place and week the first guess became right on 26 photos and wrong on 34,
+and named an added bird on 16. So 187 more birds to choose between cost the
+others about half a point, once the place model knows how unlikely most of them
+are. That needed the 36 added birds BirdNET has to be in its list
+(`scripts/birdnet/australian-birds.txt`): before they were, a bird without a
+place chance counted as an even bet, the first guess was right on 66.4% and
+named an added bird on 43 photos. The 27 added birds BirdNET doesn't have still
+count as an even bet.
+
+## Earlier results (28 December 2026 run)
 
 Retrained when 41 birds joined the field guide: 117,759 photos of 592 species
 (up to 220 per species, 27 December 2026 data), 10% of each species held back.
@@ -160,11 +202,12 @@ can't do are done by hand or by `sparse.py`:
 - **Birds almost never recorded** have no count to rank by. Four checked by hand
   are listed in `rarity.py` as very rare.
 
-The 41 birds added on 28 December 2026 were fitted in without a new download:
+The 41 birds added on 28 December 2026, and the 187 added on 1 January 2027,
+were fitted in without a new download:
 each took its place in `rarity_AU.json` from its research-grade count in
 Australia from the iNaturalist API, with the tier of the birds it landed
 between, so nobody else's tier moved; `sparse.py` gave them their zones, and
-the API's month histogram their calendar where they have 300 sightings. They
+the API's month histogram their calendar where they have 300 sightings.
 Their look-alikes came with the retrained model (`facts.py -`). A full run of
 `rarity.py` and `facts.py` replaces all of this.
 
