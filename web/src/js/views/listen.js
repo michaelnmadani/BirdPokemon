@@ -3,7 +3,7 @@
 import { MODEL_MB, Listener, SoundID, decodeFile, isAvailable, isDownloaded, listMicrophones } from '../soundid.js';
 import { callCredit } from '../model.js';
 import { unlocked } from '../rewards.js';
-import { MIN_CONFIDENCE, SAMPLE_RATE, WINDOW, heardToLog, noteWindow, rank, week48, windows } from '../soundid-core.js';
+import { MIN_CONFIDENCE, SAMPLE_RATE, WINDOW, heardToLog, isHeard, noteWindow, rank, week48, windows } from '../soundid-core.js';
 import { backButton, h, icon, speciesImage, toast } from '../ui.js';
 import { beginSoundSighting } from './capture.js';
 
@@ -554,8 +554,8 @@ function results(app, state) {
   if (!shown.length) {
     return [h('p.muted.small', `No field-guide birds heard. ${birds.length} other bird${birds.length === 1 ? '' : 's'} — untick “Only birds in the field guide” to see ${birds.length === 1 ? 'it' : 'them'}.`), leftOut];
   }
-  const heard = shown.filter((e) => e.confidence >= MIN_CONFIDENCE);
-  const possible = shown.filter((e) => e.confidence < MIN_CONFIDENCE);
+  const heard = shown.filter(isHeard);
+  const possible = shown.filter((e) => !isHeard(e));
   return [
     heard.length ? [
       h('div.heard-head', h('h2', 'Heard'), logAllButton(app, state)),
@@ -563,7 +563,7 @@ function results(app, state) {
     ] : null,
     possible.length ? [
       h('h2', 'Possibly heard'),
-      h('p.muted.small', 'Faint or brief — BirdNET isn’t sure. Get closer or keep listening to confirm.'),
+      h('p.muted.small', 'Faint, or heard only once — BirdNET isn’t sure. Get closer or keep listening to confirm.'),
       h('ul.rows.possible', possible.map((entry) => h('li', resultRow(app, state, entry)))),
     ] : null,
     leftOut,

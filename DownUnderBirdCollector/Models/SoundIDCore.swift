@@ -44,8 +44,10 @@ enum SoundIDCore {
     static let window = 96_000
     /// A new window starts this often, so they overlap.
     static let hop = 48_000
-    /// Listed as heard.
+    /// Listed as heard, once heard often enough.
     static let minConfidence = 0.25
+    /// Separate hearings before a bird is listed as heard.
+    static let minHearings = 2
     /// Between this and `minConfidence`, a bird is only possibly heard.
     static let possibleConfidence = 0.1
     /// Below this chance of being here now, a bird is called unusual.
@@ -234,13 +236,20 @@ enum SoundIDCore {
 
     /// What was heard, best first. `chances[index]` is each class's chance of
     /// being here now (nil = don't weigh by place).
+    /// Heard for sure: confident, and heard more than once. One hearing, however
+    /// clear, is only "possibly heard": a single window is where BirdNET mistakes
+    /// one bird, or a noise, for another.
+    static func isHeard(_ result: SoundResult) -> Bool {
+        result.confidence >= minConfidence && result.count >= minHearings
+    }
+
     /// The birds "Log all" saves, from the ranked results: those heard for sure
     /// (never the possibly heard), in the field guide (`codes[index]`), not
     /// logged already, each once.
     static func heardToLog(_ results: [SoundResult], codes: [String?], logged: Set<String> = []) -> [HeardBird] {
         var seen = logged
         var birds: [HeardBird] = []
-        for result in results where result.confidence >= minConfidence && codes.indices.contains(result.index) {
+        for result in results where isHeard(result) && codes.indices.contains(result.index) {
             guard let code = codes[result.index], seen.insert(code).inserted else { continue }
             birds.append(HeardBird(code: code, confidence: result.confidence))
         }

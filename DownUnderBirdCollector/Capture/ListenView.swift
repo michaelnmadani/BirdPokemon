@@ -139,10 +139,10 @@ final class ListenViewModel: ObservableObject {
     }
 
     /// Birds heard, best first, honouring the field-guide filter.
-    var results: [SoundResult] { ranked.filter { isShown($0.index) && $0.confidence >= SoundIDCore.minConfidence } }
+    var results: [SoundResult] { ranked.filter { isShown($0.index) && SoundIDCore.isHeard($0) } }
 
-    /// Faint or brief birds, worth another listen.
-    var possible: [SoundResult] { ranked.filter { isShown($0.index) && $0.confidence < SoundIDCore.minConfidence } }
+    /// Faint birds, and those heard only once: worth another listen.
+    var possible: [SoundResult] { ranked.filter { isShown($0.index) && !SoundIDCore.isHeard($0) } }
 
     var leftOutCount: Int { leftOut.filter { isShown($0) }.count }
 
@@ -474,7 +474,7 @@ struct ListenView: View {
         }
         if !possible.isEmpty {
             Heading("Possibly heard")
-            Text("Faint or brief — BirdNET isn't sure. Get closer or keep listening to confirm.")
+            Text("Faint, or heard only once — BirdNET isn't sure. Get closer or keep listening to confirm.")
                 .font(.footnote).foregroundStyle(Theme.muted)
             ForEach(possible, id: \.index) { row($0).panel(padding: 10) }
         }

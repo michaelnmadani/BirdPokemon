@@ -37,6 +37,10 @@ The same code is in `web/src/js/soundid-core.js` and
 3. A bird with less than a 10% chance of being here this week is marked down by
    `0.5 * ln(chance / 0.1)`. Likely birds are not marked up. Without a location
    this step is skipped. The location never leaves the device.
+4. A bird is listed as *heard* at 25% or more, and only once it has been heard
+   twice, in windows that don't overlap. One hearing, however clear, stays
+   under *possibly heard* (which starts at 10%): a single window is where one
+   bird, or a noise, gets mistaken for another.
 
 ## How well it does
 
@@ -54,6 +58,11 @@ are counted.
 | Birds not found there in that season, per 100 recordings | 2.8 | 1.4 | 3.1 | 2.1 |
 
 Read these with care:
+
+- **The two-hearings rule in step 4 came later** (January 2027) and these
+  figures were not measured again. With it, fewer birds are listed as heard,
+  right and wrong ones alike: on a recording this short, a bird that calls
+  once is only possibly heard.
 
 - **BirdNET 3.0 was partly trained on iNaturalist recordings**, probably
   including some of these. So the comparison was repeated on 568 iNaturalist

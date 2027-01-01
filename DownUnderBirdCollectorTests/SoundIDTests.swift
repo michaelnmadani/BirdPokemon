@@ -17,16 +17,17 @@ final class SoundIDCoreTests: XCTestCase {
     }
 
     func testLogAllTakesTheBirdsHeardForSureInTheFieldGuideEachOnce() {
-        let codes: [String?] = ["laukoo1", "ausrav1", nil, "galah", "laukoo1"]
-        func heard(_ index: Int, _ confidence: Double) -> SoundResult {
-            SoundResult(index: index, confidence: confidence, count: 1, lastAt: 0, unusual: false)
+        let codes: [String?] = ["laukoo1", "ausrav1", nil, "galah", "laukoo1", "galah"]
+        func heard(_ index: Int, _ confidence: Double, _ count: Int) -> SoundResult {
+            SoundResult(index: index, confidence: confidence, count: count, lastAt: 0, unusual: false)
         }
         let results = [
-            heard(0, 0.93),
-            heard(1, SoundIDCore.minConfidence),
-            heard(2, 0.8),   // not in the field guide
-            heard(3, 0.24),  // only possibly heard
-            heard(4, 0.5),   // a second label for the same bird
+            heard(0, 0.93, 2),
+            heard(1, SoundIDCore.minConfidence, 4),
+            heard(2, 0.8, 3),   // not in the field guide
+            heard(3, 0.24, 5),  // too faint: only possibly heard
+            heard(4, 0.5, 2),   // a second label for the same bird
+            heard(5, 0.99, 1),  // heard once: only possibly heard
         ]
         XCTAssertEqual(SoundIDCore.heardToLog(results, codes: codes), [
             HeardBird(code: "laukoo1", confidence: 0.93),
@@ -36,6 +37,23 @@ final class SoundIDCoreTests: XCTestCase {
         XCTAssertEqual(SoundIDCore.heardToLog(results, codes: codes, logged: ["laukoo1"]),
                        [HeardBird(code: "ausrav1", confidence: SoundIDCore.minConfidence)])
         XCTAssertEqual(SoundIDCore.heardToLog([], codes: codes), [])
+    }
+
+    func testABirdIsHeardForSureOnlyWhenConfidentAndHeardMoreThanOnce() {
+        func result(_ confidence: Double, _ count: Int) -> SoundResult {
+            SoundResult(index: 0, confidence: confidence, count: count, lastAt: 0, unusual: false)
+        }
+        XCTAssertTrue(SoundIDCore.isHeard(result(0.93, 2)))
+        XCTAssertTrue(SoundIDCore.isHeard(result(SoundIDCore.minConfidence, 2)))
+        XCTAssertFalse(SoundIDCore.isHeard(result(0.99, 1)))  // one hearing, however clear
+        XCTAssertFalse(SoundIDCore.isHeard(result(0.24, 9)))  // often, but faint
+        // Two windows that overlap hear one call; two a window apart are two hearings.
+        let once = SoundIDCore.rank([0: [SoundHearing(at: 0, logit: 3), SoundHearing(at: 1.5, logit: 3)]])
+        let twice = SoundIDCore.rank([0: [SoundHearing(at: 0, logit: 3), SoundHearing(at: 3, logit: 3)]])
+        XCTAssertEqual(once.first?.count, 1)
+        XCTAssertEqual(once.first.map(SoundIDCore.isHeard), false)
+        XCTAssertEqual(twice.first?.count, 2)
+        XCTAssertEqual(twice.first.map(SoundIDCore.isHeard), true)
     }
 
     func testParseLabels() {
