@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.michaelnmadani.birdcollector",
+      "sha256_cert_fingerprints": [
+        "9B:F2:A1:BF:71:BE:2F:19:50:60:95:61:97:57:F3:46:85:37:A7:56:AF:2E:0E:74:19:24:1E:C7:13:F1:80:DF"
+      ]
+    }
+  }
+]

@@ -129,6 +129,8 @@ testing on a phone.
   web. See [`supabase/README.md`](supabase/README.md).
 - **App Store**: what's ready, what's left and the licence questions are in
   [`DEPLOYMENT.md`](DEPLOYMENT.md#before-submitting-to-the-app-store).
+- **Android app**: a thin shell that opens the website full-screen. How it
+  is built, signed and put on Google Play is in [`ANDROID.md`](ANDROID.md).
 
 ## Tests
 
