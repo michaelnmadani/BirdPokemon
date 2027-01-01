@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bird Collector</string>
+    <string name="launch_url" translatable="false">https://michaelnmadani.github.io/BirdPokemon/</string>
+    <string name="provider_authority" translatable="false">io.github.michaelnmadani.birdcollector.fileprovider</string>
+    <string name="asset_statements" translatable="false">
+        [{
+            \"relation\": [\"delegate_permission/common.handle_all_urls\"],
+            \"target\": {
+                \"namespace\": \"web\",
+                \"site\": \"https://michaelnmadani.github.io\"
+            }
+        }]
+    </string>
+</resources>
