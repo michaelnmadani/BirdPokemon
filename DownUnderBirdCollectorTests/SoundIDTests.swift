@@ -16,6 +16,46 @@ final class SoundIDCoreTests: XCTestCase {
         XCTAssertNil(AudioListener.choose(nil, from: []))
     }
 
+    func testLogAllTakesTheBirdsHeardForSureInTheFieldGuideEachOnce() {
+        let codes: [String?] = ["laukoo1", "ausrav1", nil, "galah", "laukoo1", "galah"]
+        func heard(_ index: Int, _ confidence: Double, _ count: Int) -> SoundResult {
+            SoundResult(index: index, confidence: confidence, count: count, lastAt: 0, unusual: false)
+        }
+        let results = [
+            heard(0, 0.93, 2),
+            heard(1, SoundIDCore.minConfidence, 4),
+            heard(2, 0.8, 3),   // not in the field guide
+            heard(3, 0.24, 5),  // too faint: only possibly heard
+            heard(4, 0.5, 2),   // a second label for the same bird
+            heard(5, 0.99, 1),  // heard once: only possibly heard
+        ]
+        XCTAssertEqual(SoundIDCore.heardToLog(results, codes: codes), [
+            HeardBird(code: "laukoo1", confidence: 0.93),
+            HeardBird(code: "ausrav1", confidence: SoundIDCore.minConfidence),
+        ])
+        // Not twice.
+        XCTAssertEqual(SoundIDCore.heardToLog(results, codes: codes, logged: ["laukoo1"]),
+                       [HeardBird(code: "ausrav1", confidence: SoundIDCore.minConfidence)])
+        XCTAssertEqual(SoundIDCore.heardToLog([], codes: codes), [])
+    }
+
+    func testABirdIsHeardForSureOnlyWhenConfidentAndHeardMoreThanOnce() {
+        func result(_ confidence: Double, _ count: Int) -> SoundResult {
+            SoundResult(index: 0, confidence: confidence, count: count, lastAt: 0, unusual: false)
+        }
+        XCTAssertTrue(SoundIDCore.isHeard(result(0.93, 2)))
+        XCTAssertTrue(SoundIDCore.isHeard(result(SoundIDCore.minConfidence, 2)))
+        XCTAssertFalse(SoundIDCore.isHeard(result(0.99, 1)))  // one hearing, however clear
+        XCTAssertFalse(SoundIDCore.isHeard(result(0.24, 9)))  // often, but faint
+        // Two windows that overlap hear one call; two a window apart are two hearings.
+        let once = SoundIDCore.rank([0: [SoundHearing(at: 0, logit: 3), SoundHearing(at: 1.5, logit: 3)]])
+        let twice = SoundIDCore.rank([0: [SoundHearing(at: 0, logit: 3), SoundHearing(at: 3, logit: 3)]])
+        XCTAssertEqual(once.first?.count, 1)
+        XCTAssertEqual(once.first.map(SoundIDCore.isHeard), false)
+        XCTAssertEqual(twice.first?.count, 2)
+        XCTAssertEqual(twice.first.map(SoundIDCore.isHeard), true)
+    }
+
     func testParseLabels() {
         XCTAssertEqual(SoundIDCore.parseLabels("BN03311\tDacelo novaeguineae\tLaughing Kookaburra\n"),
                        [SoundLabel(scientificName: "Dacelo novaeguineae", commonName: "Laughing Kookaburra")])
@@ -147,8 +187,8 @@ final class BirdNETModelTests: XCTestCase {
         let recording = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "australian-birds", withExtension: "wav"))
         let catalog = SpeciesCatalog(bundle: Bundle(for: SpeciesCatalog.self))
         let identifier = try SoundIdentifier(species: catalog.species(in: .australia))
-        XCTAssertEqual(identifier.labels.count, 1130)
-        XCTAssertEqual(Set(identifier.codes.compactMap { $0 }).count, 579)
+        XCTAssertEqual(identifier.labels.count, 1166)
+        XCTAssertEqual(Set(identifier.codes.compactMap { $0 }).count, 739)
 
         let (samples, sourceRate) = try SoundIdentifier.decode(url: recording)
         XCTAssertEqual(samples.count, 12 * 32_000)
@@ -158,7 +198,7 @@ final class BirdNETModelTests: XCTestCase {
         let raven = try XCTUnwrap(identifier.labels.firstIndex { $0.commonName == "Australian Raven" })
 
         let first = try await identifier.classify(windows[0].samples)
-        XCTAssertEqual(first.count, 1130)
+        XCTAssertEqual(first.count, 1166)
         XCTAssertEqual(SoundIDCore.sigmoid(first[kookaburra]), 0.842, accuracy: 0.02)
         XCTAssertEqual(SoundIDCore.detections(first).map(\.index), [kookaburra])
 

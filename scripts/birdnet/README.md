@@ -7,7 +7,7 @@ chance of being at a latitude and longitude in a given week.
 `fetch-tflite-ios.sh` fetches the runtime the iPhone app uses.
 
 BirdNET knows 11,725 sounds from all over the world. `slim-model.py` keeps the
-1,130 birds in `australian-birds.txt`: every field-guide bird BirdNET has, and
+1,166 birds in `australian-birds.txt`: every field-guide bird BirdNET has, and
 any other it expects in Australia, on its islands or just offshore
 (`choose-birds.py` makes the list). Their scores are exactly the same as in the
 full model, and it matters for phones:
@@ -37,11 +37,16 @@ The same code is in `web/src/js/soundid-core.js` and
 3. A bird with less than a 10% chance of being here this week is marked down by
    `0.5 * ln(chance / 0.1)`. Likely birds are not marked up. Without a location
    this step is skipped. The location never leaves the device.
+4. A bird is listed as *heard* at 25% or more, and only once it has been heard
+   twice, in windows that don't overlap. One hearing, however clear, stays
+   under *possibly heard* (which starts at 10%): a single window is where one
+   bird, or a noise, gets mistaken for another.
 
 ## How well it does
 
-Measured in December 2026 on 886 recordings of 186 Australian field-guide
-species from [iNatSounds 2024](https://github.com/visipedia/inat_sounds) (first
+Measured in December 2026, when the list had 1,130 birds (36 rare visitors
+joined it in January 2027 and the figures weren't measured again), on 886
+recordings of 186 Australian field-guide species from [iNatSounds 2024](https://github.com/visipedia/inat_sounds) (first
 18 seconds of each; every species counts equally). Settings were picked on half
 the species and checked on the other half. Only the birds both versions know
 are counted.
@@ -54,6 +59,11 @@ are counted.
 | Birds not found there in that season, per 100 recordings | 2.8 | 1.4 | 3.1 | 2.1 |
 
 Read these with care:
+
+- **The two-hearings rule in step 4 came later** (January 2027) and these
+  figures were not measured again. With it, fewer birds are listed as heard,
+  right and wrong ones alike: on a recording this short, a bird that calls
+  once is only possibly heard.
 
 - **BirdNET 3.0 was partly trained on iNaturalist recordings**, probably
   including some of these. So the comparison was repeated on 568 iNaturalist
@@ -82,9 +92,17 @@ Tried and left out:
   helped, on clean recordings or with loud wind mixed in.
 - **Marking likely birds up**, with 2.4. It mostly listed more birds.
 
-579 of the 595 Australian field-guide species are in BirdNET 3.0. The other 16
+739 of the 782 Australian field-guide species are in BirdNET 3.0. The other 43
 can't be identified by sound: Australian Bustard, Australian Painted-snipe,
 Black Falcon, Black-breasted Buzzard, Black-faced Cormorant, Black-necked Stork,
 Blue-billed Duck, Buff-breasted Buttonquail, Inland Dotterel, Lesser
 Frigatebird, Night Parrot, Partridge Pigeon, Spotted Harrier, White-quilled
-Rock-Pigeon, White-throated Grasswren and Yellow-billed Spoonbill.
+Rock-Pigeon, White-throated Grasswren and Yellow-billed Spoonbill; and, of the
+rarer birds added in January 2027, Red Goshawk, White-faced Storm-Petrel,
+Red-chested Buttonquail, Providence Petrel, Grey Noddy, Yellow-rumped Munia,
+Black-banded Fruit-Dove, White-headed Petrel, Great-winged Petrel, Grey-headed
+Albatross, Princess Parrot, White-bellied Storm-Petrel, Gould's Petrel, Buller's
+Shearwater, Southern Fulmar, Blue Petrel, Soft-plumaged Petrel, White-necked
+Petrel, Grey-backed Storm-Petrel, Sooty Albatross, Moseley's Rockhopper Penguin,
+Grey Petrel, Salvin's Prion, Collared Imperial-Pigeon, Barau's Petrel,
+Pale-headed Munia and New Caledonian Storm-Petrel.

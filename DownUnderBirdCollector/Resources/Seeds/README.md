@@ -4,14 +4,14 @@
 app bundles it, the web app copies it at build time, and
 `scripts/seed-ebird/seed.ts` can mirror it into Firestore.
 
-`taxonomy_AU.json` holds 595 Australian species with hand-tagged colours,
+`taxonomy_AU.json` holds 782 Australian species with hand-tagged colours,
 size categories and, for most, an iNaturalist photo.
 
 Each record:
 
 | Field | Notes |
 | --- | --- |
-| `ebirdCode` | the bird's permanent id, e.g. `laukoo1`: sightings are saved under it, so never change or reuse one. New birds get their eBird species code. Most older codes aren't eBird's, and some are eBird's code for another bird, so go through `ebird_<REGION>.json` |
+| `ebirdCode` | the bird's permanent id, e.g. `laukoo1`: sightings are saved under it, so never change or reuse one. New birds get their eBird species code (one exception: the Slaty-backed Thornbill is `slabth1`, as its eBird code `slbtho1` was already the Slender-billed Thornbill's id here). Most older codes aren't eBird's, and some are eBird's code for another bird, so go through `ebird_<REGION>.json` |
 | `commonName`, `scientificName` | eBird English and scientific names |
 | `order`, `family`, `familyCommonName` | eBird taxonomy |
 | `sizeCategory` | `tiny` `small` `medium` `large` `huge` |

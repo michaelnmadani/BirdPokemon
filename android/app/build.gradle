@@ -1,0 +1,53 @@
+// The Android app is a thin shell: it opens the website full-screen through
+// the phone's browser (a Trusted Web Activity), so there is no code here.
+// What it opens, and how it looks while opening, is in AndroidManifest.xml.
+
+plugins {
+    id 'com.android.application'
+}
+
+// The signing key is kept outside the repository (see ANDROID.md). Without
+// one, the build is signed with a throwaway key: fine to try on a phone, but
+// it can't be updated in place or put on Google Play.
+def keystore = System.getenv("ANDROID_KEYSTORE_FILE")
+
+android {
+    namespace "io.github.michaelnmadani.birdcollector"
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "io.github.michaelnmadani.birdcollector"
+        minSdk 24
+        targetSdk 36
+        // Google Play wants a higher number for every upload: the build's number on GitHub.
+        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1") as int)
+        versionName "1.0"
+    }
+
+    signingConfigs {
+        if (keystore) {
+            release {
+                storeFile file(keystore)
+                storeType "pkcs12"
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS") ?: "upload"
+                keyPassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig keystore ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

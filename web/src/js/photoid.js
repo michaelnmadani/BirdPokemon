@@ -8,7 +8,7 @@ import { placeChances, preparePlaces } from './soundid.js';
 
 // Bump with each new model: the service worker keeps models by URL, and
 // deletes other photo-model folders when it updates.
-export const PHOTO_MODEL_DIR = 'photo-au4';
+export const PHOTO_MODEL_DIR = 'photo-au5';
 const MODEL_URL = new URL(`../models/${PHOTO_MODEL_DIR}/BirdPhotoClassifier.tflite`, import.meta.url).href;
 const LABELS_URL = new URL(`../models/${PHOTO_MODEL_DIR}/BirdPhotoClassifier_labels.txt`, import.meta.url).href;
 

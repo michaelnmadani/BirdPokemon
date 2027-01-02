@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  HOP, SAMPLE_RATE, WINDOW, amrFrom3gp, amrKind, combine, findTwins, isSilent, mapLabels, mergeTwins, microphones, mixToMono, noteWindow, parseLabels, placeShift,
+  HOP, MIN_CONFIDENCE, SAMPLE_RATE, WINDOW, amrFrom3gp, amrKind, combine, findTwins, heardToLog, isHeard, isSilent, mapLabels, mergeTwins, microphones, mixToMono, noteWindow, parseLabels, placeShift,
   rank, resample, sigmoid, toLogits, week48, windows,
 } from '../../src/js/soundid-core.js';
 import { normalizeSpecies } from '../../src/js/model.js';
@@ -30,8 +30,8 @@ test('labels map to field-guide species by common or scientific name', () => {
 
 test('the real BirdNET label list covers nearly all Australian species', () => {
   const labels = parseLabels(readFileSync(labelsPath, 'utf8'));
-  assert.equal(labels.length, 1130);
-  assert.equal(new Set(mapLabels(labels, species).filter(Boolean)).size, 579);
+  assert.equal(labels.length, 1166);
+  assert.equal(new Set(mapLabels(labels, species).filter(Boolean)).size, 739);
 });
 
 test('two classes of the same bird become one', () => {
@@ -137,4 +137,37 @@ test('microphones are sorted into the device’s own and the others', () => {
   // Before microphone access is allowed the browser gives no names: nothing to choose between.
   assert.deepEqual(microphones([mic('', ''), mic('', 'abc')]), { builtIn: null, others: [] });
   assert.deepEqual(microphones(undefined), { builtIn: null, others: [] });
+});
+
+test('Log all takes the birds heard for sure, in the field guide, each once', () => {
+  const codes = ['laukoo1', 'ausrav1', null, 'galah', 'laukoo1'];
+  const codes5 = [...codes, 'galah'];
+  const results = [
+    { index: 0, confidence: 0.93, count: 2 },
+    { index: 1, confidence: MIN_CONFIDENCE, count: 4 },
+    { index: 2, confidence: 0.8, count: 3 },    // not in the field guide
+    { index: 3, confidence: 0.24, count: 5 },   // too faint: only possibly heard
+    { index: 4, confidence: 0.5, count: 2 },    // a second label for the same bird
+    { index: 5, confidence: 0.99, count: 1 },   // heard once: only possibly heard
+  ];
+  assert.equal(codes5.length, 6);
+  assert.deepEqual(heardToLog(results, codes5), [
+    { code: 'laukoo1', confidence: 0.93 },
+    { code: 'ausrav1', confidence: MIN_CONFIDENCE },
+  ]);
+  // Not twice.
+  assert.deepEqual(heardToLog(results, codes5, new Set(['laukoo1'])), [{ code: 'ausrav1', confidence: MIN_CONFIDENCE }]);
+  assert.deepEqual(heardToLog([], codes), []);
+});
+
+test('a bird is heard for sure only when confident and heard more than once', () => {
+  assert.equal(isHeard({ confidence: 0.93, count: 2 }), true);
+  assert.equal(isHeard({ confidence: MIN_CONFIDENCE, count: 2 }), true);
+  assert.equal(isHeard({ confidence: 0.99, count: 1 }), false);   // one hearing, however clear
+  assert.equal(isHeard({ confidence: 0.24, count: 9 }), false);   // often, but faint
+  // Two windows that overlap hear one call; two a window apart are two hearings.
+  const once = rank(new Map([[0, [{ at: 0, logit: 3 }, { at: 1.5, logit: 3 }]]]));
+  const twice = rank(new Map([[0, [{ at: 0, logit: 3 }, { at: 3, logit: 3 }]]]));
+  assert.deepEqual([once[0].count, isHeard(once[0])], [1, false]);
+  assert.deepEqual([twice[0].count, isHeard(twice[0])], [2, true]);
 });

@@ -77,8 +77,10 @@ BN00449	Anarhynchus mongolus	Siberian Sand Plover
 BN00455	Anarhynchus peronii	Malaysian Plover
 BN00456	Anarhynchus ruficapillus	Red-capped Plover
 BN00468	Anas castanea	Chestnut Teal
+BN09378	Spatula clypeata	Northern Shoveler
 BN00477	Anas gibberifrons	Sunda Teal
 BN00478	Anas gracilis	Grey Teal
+BN05656	Mareca penelope	Eurasian Wigeon
 BN00483	Anas platyrhynchos	Mallard
 BN00487	Anas superciliosa	Pacific Black Duck
 BN00503	Anhinga melanogaster	Oriental Darter
@@ -97,6 +99,7 @@ BN00553	Anthracoceros albirostris	Oriental Pied Hornbill
 BN00571	Anthreptes malacensis	Brown-throated Sunbird
 BN00582	Anthus australis	Australian Pipit
 BN00588	Anthus campestris	Tawny Pipit
+BN00589	Anthus cervinus	Red-throated Pipit
 BN00609	Anthus novaeseelandiae	New Zealand Pipit
 BN00619	Anthus rufulus	Paddyfield Pipit
 BN00627	Antigone antigone	Sarus Crane
@@ -144,6 +147,7 @@ BN01027	Atrichornis clamosus	Noisy Scrubbird
 BN01028	Atrichornis rufescens	Rufous Scrubbird
 BN01068	Aviceda subcristata	Pacific Baza
 BN01072	Aythya australis	Hardhead
+BN01076	Aythya fuligula	Tufted Duck
 BN01101	Barnardius zonarius	Australian Ringneck
 BN01161	Biziura lobata	Musk Duck
 BN01177	Bolemoreus frenatus	Bridled Honeyeater
@@ -178,14 +182,18 @@ BN01378	Calamanthus montanellus	Western Fieldwren
 BN04736	Hylacola pyrrhopygia	Chestnut-rumped Heathwren
 BN01405	Calidris acuminata	Sharp-tailed Sandpiper
 BN01406	Calidris alba	Sanderling
+BN01408	Calidris bairdii	Baird's Sandpiper
 BN01409	Calidris canutus	Red Knot
 BN01410	Calidris falcinellus	Broad-billed Sandpiper
 BN01411	Calidris ferruginea	Curlew Sandpiper
+BN01412	Calidris fuscicollis	White-rumped Sandpiper
+BN01413	Calidris himantopus	Stilt Sandpiper
 BN01416	Calidris melanotos	Pectoral Sandpiper
 BN01417	Calidris minuta	Little Stint
 BN01420	Calidris pugnax	Ruff
 BN01423	Calidris ruficollis	Red-necked Stint
 BN01424	Calidris subminuta	Long-toed Stint
+BN01425	Calidris subruficollis	Buff-breasted Sandpiper
 BN01427	Calidris tenuirostris	Great Knot
 BN01430	Caligavis chrysops	Yellow-faced Honeyeater
 BN01431	Caligavis obscura	Obscure Honeyeater
@@ -231,6 +239,8 @@ BN01884	Chalcophaps stephani	Stephan's Emerald Dove
 BN01886	Chalcopsitta cardinalis	Cardinal Lory
 BN01888	Chalcopsitta fuscata	Dusky Lory
 BN01889	Chalcopsitta scintillata	Yellow-streaked Lory
+BN01911	Charadrius hiaticula	Common Ringed Plover
+BN01913	Charadrius semipalmatus	Semipalmated Plover
 BN00459	Anarhynchus veredus	Oriental Plover
 BN01920	Charmosyna stellae	Stella's Lorikeet
 BN01931	Chenonetta jubata	Maned Duck
@@ -241,6 +251,7 @@ BN01952	Chlamydera maculata	Spotted Bowerbird
 BN01953	Chlamydera nuchalis	Great Bowerbird
 BN01958	Chlidonias hybrida	Whiskered Tern
 BN01959	Chlidonias leucopterus	White-winged Tern
+BN01960	Chlidonias niger	Black Tern
 BN01961	Chloebia gouldiae	Gouldian Finch
 BN01973	Chloris chloris	European Greenfinch
 BN02064	Chroicocephalus novaehollandiae	Silver Gull
@@ -341,6 +352,7 @@ BN03078	Dasyornis longirostris	Western Bristlebird
 BN03126	Dendrocygna arcuata	Wandering Whistling Duck
 BN03129	Dendrocygna eytoni	Plumed Whistling Duck
 BN03130	Dendrocygna guttata	Spotted Whistling Duck
+BN03135	Dendronanthus indicus	Forest Wagtail
 BN03158	Devioeca papuana	Canary Flyrobin
 BN03174	Dicaeum geelvinkianum	Red-capped Flowerpecker
 BN03177	Dicaeum hirundinaceum	Mistletoebird
@@ -410,6 +422,7 @@ BN03671	Eudynamys scolopaceus	Asian Koel
 BN03670	Eudynamys orientalis	Pacific Koel
 BN03673	Eudyptes chrysolophus	Macaroni Penguin
 BN03676	Eudyptes pachyrhynchus	Fiordland Penguin
+BN03677	Eudyptes robustus	Snares Penguin
 BN03678	Eudyptes schlegeli	Royal Penguin
 BN03680	Eudyptula minor	Little Penguin
 BN03683	Eugerygone rubra	Garnet Robin
@@ -424,6 +437,7 @@ BN03822	Falco longipennis	Australian Hobby
 BN03824	Falco moluccensis	Spotted Kestrel
 BN03828	Falco peregrinus	Peregrine Falcon
 BN03834	Falco severus	Oriental Hobby
+BN03836	Falco subbuteo	Eurasian Hobby
 BN03842	Falcunculus frontatus	Eastern Shriketit
 BN03843	Falcunculus leucogaster	Western Shriketit
 BN03844	Falcunculus whitei	Northern Shriketit
@@ -484,6 +498,7 @@ BN04207	Gerygone sulphurea	Golden-bellied Gerygone
 BN04208	Gerygone tenebrosa	Dusky Gerygone
 BN04210	Glareola isabella	Australian Pratincole
 BN04212	Glareola maldivarum	Oriental Pratincole
+BN04216	Glareola pratincola	Collared Pratincole
 BN04249	Gliciphila melanops	Tawny-crowned Honeyeater
 BN04253	Glycichaera fallax	Green-backed Honeyeater
 BN04264	Goura victoria	Victoria Crowned Pigeon
@@ -534,13 +549,17 @@ BN05044	Lalage nigra	Pied Triller
 BN05047	Lalage sueurii	White-shouldered Triller
 BN05048	Lalage tricolor	White-winged Triller
 BN05138	Lanius schach	Long-tailed Shrike
+BN05156	Larus crassirostris	Black-tailed Gull
 BN05158	Larus dominicanus	Kelp Gull
 BN05159	Larus fuscus	Lesser Black-backed Gull
 BN05169	Larus pacificus	Pacific Gull
+BN05170	Larus schistisagus	Slaty-backed Gull
 BN05192	Lathamus discolor	Swift Parrot
 BN05208	Leipoa ocellata	Malleefowl
 BN05245	Leptocoma aspasia	Black Sunbird
 BN05282	Leucocarbo atriceps	Imperial Shag
+BN05300	Leucophaeus atricilla	Laughing Gull
+BN05303	Leucophaeus pipixcan	Franklin's Gull
 BN05311	Leucosarcia melanoleuca	Wonga Pigeon
 BN05320	Lewinia pectoralis	Lewin's Rail
 BN05322	Lichenostomus cratitius	Purple-gaped Honeyeater
@@ -548,7 +567,9 @@ BN05323	Lichenostomus melanops	Yellow-tufted Honeyeater
 BN05324	Lichmera alboauricularis	Silver-eared Honeyeater
 BN05327	Lichmera flavicans	Flame-eared Honeyeater
 BN05329	Lichmera indistincta	Brown Honeyeater
+BN05337	Limnodromus scolopaceus	Long-billed Dowitcher
 BN05338	Limnodromus semipalmatus	Asian Dowitcher
+BN05342	Limosa haemastica	Hudsonian Godwit
 BN05343	Limosa lapponica	Bar-tailed Godwit
 BN05344	Limosa limosa	Black-tailed Godwit
 BN05388	Locustella montis	Javan Bush Warbler
@@ -658,11 +679,15 @@ BN06091	Monachella muelleriana	Torrent Flyrobin
 BN06093	Monarcha cinerascens	Island Monarch
 BN06094	Monarcha frater	Black-winged Monarch
 BN06096	Monarcha melanopsis	Black-faced Monarch
+BN06121	Monticola solitarius	Blue Rock Thrush
 BN06129	Morus capensis	Cape Gannet
 BN06130	Morus serrator	Australasian Gannet
+BN06132	Motacilla alba	White Wagtail
 BN06135	Motacilla cinerea	Grey Wagtail
+BN06136	Motacilla citreola	Citrine Wagtail
 BN06143	Motacilla tschutschensis	Eastern Yellow Wagtail
 BN06152	Muscicapa dauurica	Asian Brown Flycatcher
+BN06162	Muscicapa sibirica	Dark-sided Flycatcher
 BN06205	Myiagra alecto	Shining Flycatcher
 BN06211	Myiagra cyanoleuca	Satin Flycatcher
 BN06217	Myiagra inquieta	Restless Flycatcher
@@ -715,6 +740,7 @@ BN06688	Nymphicus hollandicus	Cockatiel
 BN06695	Oceanites oceanicus	Wilson's Storm Petrel
 BN06716	Ocyphaps lophotes	Crested Pigeon
 BN06734	Oedistoma iliolophus	Spectacled Longbill
+BN06751	Oenanthe isabellina	Isabelline Wheatear
 BN06785	Onychoprion aleuticus	Aleutian Tern
 BN06786	Onychoprion anaethetus	Bridled Tern
 BN06787	Onychoprion fuscatus	Sooty Tern
@@ -778,6 +804,7 @@ BN08363	Psitteuteles porphyrocephalus	Purple-crowned Lorikeet
 BN08364	Psitteuteles pusillus	Little Lorikeet
 BN07155	Passer domesticus	House Sparrow
 BN07169	Passer montanus	Eurasian Tree Sparrow
+BN07187	Pastor roseus	Rosy Starling
 BN07210	Pavo cristatus	Indian Peafowl
 BN07212	Pedionomus torquatus	Plains-wanderer
 BN07215	Pelargopsis capensis	Stork-billed Kingfisher
@@ -796,6 +823,7 @@ BN07330	Petroica rodinogaster	Pink Robin
 BN07331	Petroica rosea	Rose Robin
 BN07335	Petrophassa rufipennis	Chestnut-quilled Rock Pigeon
 BN07347	Pezoporus wallicus	Ground Parrot
+BN07370	Phaethon aethereus	Red-billed Tropicbird
 BN07371	Phaethon lepturus	White-tailed Tropicbird
 BN07372	Phaethon rubricauda	Red-tailed Tropicbird
 BN07405	Phalacrocorax carbo	Great Cormorant
@@ -831,6 +859,7 @@ BN07795	Pitta concinna	Ornate Pitta
 BN07796	Pitta elegans	Elegant Pitta
 BN07798	Pitta iris	Rainbow Pitta
 BN07802	Pitta novaeguineae	Eastern Hooded Pitta
+BN07803	Pitta nympha	Fairy Pitta
 BN07809	Pitta versicolor	Noisy Pitta
 BN07819	Platalea regia	Royal Spoonbill
 BN07820	Platycercus adscitus	Pale-headed Rosella
@@ -844,6 +873,7 @@ BN07850	Plegadis falcinellus	Glossy Ibis
 BN07852	Plesiodryas albonotata	Black-throated Robin
 BN07896	Ploceus manyar	Streaked Weaver
 BN07908	Ploceus philippinus	Baya Weaver
+BN07929	Pluvialis dominica	American Golden Plover
 BN07930	Pluvialis fulva	Pacific Golden Plover
 BN07931	Pluvialis squatarola	Grey Plover
 BN07937	Pnoepyga pusilla	Pygmy Cupwing
@@ -937,12 +967,14 @@ BN08619	Pycnonotus goiavier	Yellow-vented Bulbul
 BN08620	Pycnonotus jocosus	Red-whiskered Bulbul
 BN08639	Pycnoptilus floccosus	Pilotbird
 BN08640	Pycnopygius stictocephalus	Streak-headed Honeyeater
+BN08645	Pygoscelis adeliae	Adelie Penguin
 BN08646	Pygoscelis antarcticus	Chinstrap Penguin
 BN08647	Pygoscelis papua	Gentoo Penguin
 BN08673	Pyrrholaemus brunneus	Redthroat
 BN08674	Pyrrholaemus sagittatus	Speckled Warbler
 BN08728	Radjah radjah	Radjah Shelduck
 BN08729	Rallicula forbesi	Forbes's Forest Rail
+BN08735	Rallina fasciata	Red-legged Crake
 BN08736	Rallina tricolor	Red-necked Crake
 BN08789	Ramsayornis fasciatus	Bar-breasted Honeyeater
 BN08790	Ramsayornis modestus	Brown-backed Honeyeater
@@ -1036,6 +1068,7 @@ BN09800	Synoicus ypsilophorus	Brown Quail
 BN09823	Tachybaptus novaehollandiae	Australasian Grebe
 BN09825	Tachybaptus ruficollis	Little Grebe
 BN09877	Tadorna tadornoides	Australian Shelduck
+BN09878	Tadorna variegata	Paradise Shelduck
 BN09881	Taeniopygia guttata	Zebra Finch
 BN09885	Talegalla fuscirostris	Black-billed Brushturkey
 BN09886	Talegalla jobiensis	Collared Brushturkey
@@ -1080,6 +1113,7 @@ BN10297	Trichoglossus haematodus	Coconut Lorikeet
 BN10302	Trichoglossus moluccanus	Rainbow Lorikeet
 BN10307	Trichoglossus rubritorquis	Red-collared Lorikeet
 BN10321	Tringa brevipes	Grey-tailed Tattler
+BN10323	Tringa flavipes	Lesser Yellowlegs
 BN10324	Tringa glareola	Wood Sandpiper
 BN10325	Tringa guttifer	Nordmann's Greenshank
 BN10326	Tringa incana	Wandering Tattler
@@ -1105,10 +1139,12 @@ BN10598	Tyto tenebricosa	Sooty Owl
 BN10625	Urodynamis taitensis	Long-tailed Koel
 BN10626	Uroglaux dimorpha	Papuan Hawk-Owl
 BN10636	Urosphena subulata	Timor Stubtail
+BN10645	Vanellus cinereus	Grey-headed Lapwing
 BN10657	Vanellus miles	Masked Lapwing
 BN10663	Vanellus tricolor	Banded Lapwing
 BN10769	Xanthotis flaviventer	Tawny-breasted Honeyeater
 BN10770	Xanthotis macleayanus	Macleay's Honeyeater
+BN10772	Xema sabini	Sabine's Gull
 BN10798	Xenus cinereus	Terek Sandpiper
 BN10832	Yungipicus moluccensis	Sunda Pygmy Woodpecker
 BN10837	Zanda baudinii	Baudin's Black Cockatoo

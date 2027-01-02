@@ -25,8 +25,13 @@ final class SpeciesGroupingTests: XCTestCase {
     }
 
     func testCuratedGroupsFromBundle() throws {
-        XCTAssertEqual(Set(try group("flightless").species.map(\.commonName)),
-                       ["Emu", "Southern Cassowary", "Little Penguin"])
+        let flightless = Set(try group("flightless").species.map(\.commonName))
+        XCTAssertEqual(flightless.count, 12)
+        XCTAssertTrue(flightless.isSuperset(of: ["Emu", "Southern Cassowary", "Little Penguin", "King Penguin", "Lord Howe Rail"]))
+        XCTAssertTrue(flightless.allSatisfy { $0.hasSuffix("Penguin") || ["Emu", "Southern Cassowary", "Lord Howe Rail"].contains($0) })
+        let seabirds = Set(try group("seabirds").species.map(\.commonName))
+        XCTAssertTrue(seabirds.isSuperset(of: ["Brown Skua", "Pomarine Jaeger", "Red-tailed Tropicbird"]))
+        XCTAssertFalse(try group("shorebirds").species.contains { $0.commonName.contains("Skua") || $0.commonName.contains("Jaeger") })
         let parrots = Set(try group("parrots").species.map(\.commonName))
         XCTAssertTrue(parrots.isSuperset(of: ["Galah", "Rainbow Lorikeet", "Sulphur-crested Cockatoo"]))
         XCTAssertEqual(try group("introduced").species.count, 12)

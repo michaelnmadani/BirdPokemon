@@ -5,7 +5,8 @@
 export const SAMPLE_RATE = 32000;
 export const WINDOW = 3 * SAMPLE_RATE; // BirdNET is fed 3-second chunks
 export const HOP = 1.5 * SAMPLE_RATE;  // a new window starts this often, so they overlap
-export const MIN_CONFIDENCE = 0.25;    // listed as heard
+export const MIN_CONFIDENCE = 0.25;    // listed as heard, once heard often enough
+export const MIN_HEARINGS = 2;         // separate hearings before a bird is listed as heard
 export const POSSIBLE_CONFIDENCE = 0.1; // listed as "possibly heard" (BirdNET Analyzer's default threshold)
 
 /** The model's classes, from scripts/birdnet/australian-birds.txt: BirdNET's id, scientific and common name. */
@@ -318,4 +319,27 @@ export function microphones(devices) {
   const entry = (d) => ({ id: d.deviceId, label: d.label.replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)$/i, '') });
   const builtIn = own.find((d) => /speakerphone/i.test(d.label)) ?? own[0] ?? null;
   return { builtIn: builtIn && entry(builtIn), others: inputs.filter((d) => !own.includes(d)).map(entry) };
+}
+
+/**
+ * Heard for sure: confident, and heard more than once. One hearing, however
+ * clear, is only "possibly heard": a single window is where BirdNET mistakes
+ * one bird, or a noise, for another.
+ */
+export function isHeard({ confidence, count }) {
+  return confidence >= MIN_CONFIDENCE && count >= MIN_HEARINGS;
+}
+
+/**
+ * The birds "Log all" saves, from the ranked results: those heard for sure
+ * (never the possibly heard), in the field guide (`codes[index]`), not logged
+ * already, each once.
+ */
+export function heardToLog(results, codes, logged = new Set()) {
+  const birds = new Map();
+  for (const result of results) {
+    const code = codes[result.index];
+    if (code && isHeard(result) && !logged.has(code) && !birds.has(code)) birds.set(code, { code, confidence: result.confidence });
+  }
+  return [...birds.values()];
 }

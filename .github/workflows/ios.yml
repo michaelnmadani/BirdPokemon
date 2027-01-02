@@ -5,6 +5,8 @@ on:
     branches: ['**']
     paths-ignore:
       - 'web/**'
+      - 'android/**'
+      - '.github/workflows/android.yml'
       - '**/*.md'
   pull_request:
   workflow_dispatch:
@@ -57,7 +59,7 @@ jobs:
           path: |
             models/birdnet
             Vendor
-          key: birdnet-ios-${{ hashFiles('scripts/birdnet/*') }}
+          key: birdnet-ios-${{ hashFiles('scripts/birdnet/*', '!scripts/birdnet/README.md') }}
 
       - name: Fetch BirdNET model and TensorFlow Lite
         run: |
